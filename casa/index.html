@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Esquema da casa</title>
+<style>
+:root{--tinta:#14333d;--tinta2:#1f4955;--papel:#fdf6e0;--sol:#ffcf4d;--coral:#ff6b4a;--borda:#261820}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--tinta);color:var(--papel);font:17px/1.45 Verdana,"DejaVu Sans",sans-serif;padding-bottom:40px}
+main{max-width:980px;margin:auto;padding:0 16px}h1{font-size:clamp(26px,6vw,38px);line-height:1.1;margin:22px 0 6px;color:var(--sol)}h2{font-size:21px;margin:34px 0 10px;color:var(--sol)}
+button{font:inherit;font-weight:bold;border:3px solid var(--borda);background:var(--papel);color:var(--borda);min-height:48px;padding:0 16px;border-radius:24px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sol);outline-offset:2px}button.forte{background:var(--sol)}
+#cena{position:relative;border:4px solid var(--borda);margin-top:14px}canvas{display:block;width:100%;image-rendering:pixelated}
+#fala{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:92%;background:#fff;color:var(--borda);border:3px solid var(--borda);padding:8px 14px;text-align:center}
+#fala.ceu{background:#fff6cf;border-color:var(--sol)}#abrigo{position:absolute;right:10px;bottom:10px;background:var(--coral)}
+.linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}input[type=range]{flex:1 1 100%;height:44px;accent-color:var(--sol)}
+#nivel{font-size:26px;font-weight:bold;flex:1;min-width:150px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin-top:12px}dt{color:#a9c9c9}
+.fases{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}.fases button{border-radius:0;padding:0;background:var(--tinta2);color:var(--papel);display:flex;flex-direction:column;text-align:center;font-size:14px}
+.fases canvas{background:#86b957}.fases span{padding:7px 4px;width:100%}
+ol{list-style:none;padding:0}li{display:flex;gap:14px;padding:7px 0;border-bottom:1px solid #2a5561}li b{color:var(--sol);min-width:88px}
+#mapa{max-width:520px;border:4px solid var(--borda)}
+</style></head><body><main>
+<h1>A casa, do nível 1 ao 100</h1><p>Esquema para você aprovar. Nada disto está no jogo ainda.</p>
+<div id="cena"><canvas id="tela" width="360" height="220" aria-label="Desenho da casa no nível escolhido"></canvas><div id="fala" hidden></div><button id="abrigo" hidden>1. Construir um abrigo</button></div>
+<div class="linha"><span id="nivel"></span><button id="menos">− 1</button><button id="maisUm">+ 1</button><button id="chuva" class="forte">Ver a cena da chuva</button>
+<input type="range" id="barra" min="1" max="100" value="1" aria-label="Nível da casa"></div>
+<dl><dt>Fase</dt><dd id="fase"></dd><dt>Novidade</dt><dd id="novo"></dd><dt>Material</dt><dd id="custo"></dd><dt>Área da base</dt><dd id="area"></dd></dl>
+<h2>As 10 fases</h2><p style="margin-bottom:12px">Cada fase tem 10 níveis. Toque para ver.</p><div class="fases" id="fases"></div>
+<h2>Quanto da ilha a base ocupa</h2><canvas id="mapa" width="260" height="164"></canvas><p id="mapaTxt" style="margin-top:8px"></p>
+<h2>O que cada nível libera</h2><ol id="marcos"></ol>
+</main><script src="../sprites.js"></script><script src="casa.js"></script><script>
+const $=i=>document.getElementById(i);let N=1,chovendo=0,escuro=0,t=0,cena=0,temCasa=true,pose='parado';
+const acaso=i=>{const s=Math.sin(i*127.1+3)*43758.5453;return s-Math.floor(s)};const g=$('tela').getContext('2d');
+function mostra(n){N=Math.max(1,Math.min(100,n));$('barra').value=N;const f=Math.ceil(N/10),d=(N-1)%10,a=areaBase(N),m=MARCOS.find(x=>x[0]===N);
+$('nivel').textContent='Nível '+N;$('fase').textContent=f+' de 10: '+FASES[f-1].n;$('novo').textContent=DETALHES[d][0].toUpperCase()+DETALHES[d].slice(1)+(m?'. Libera: '+m[1]:'');$('custo').textContent='uns '+custoNivel(N)+' itens de '+FASES[f-1].mat;
+$('area').textContent=Math.round(a.w/16)+' por '+Math.round(a.h/16)+' quadrados';mapa(a)}
+function mapa(a){const c=$('mapa').getContext('2d'),grande=a.w>560,k=(grande?.5:1)*260/820;c.fillStyle='#1b7f90';c.fillRect(0,0,260,164);const el=(w,h,cor)=>{c.fillStyle=cor;c.beginPath();c.ellipse(130,82,w,h,0,0,7);c.fill()};
+if(grande){el(126,76,'#f0dca4');el(119,70,'#86b957')}el(353*k,216*k*.95,'#f0dca4');el(330*k,196*k*.95,'#78ad4e');c.fillStyle='rgba(255,207,77,.55)';c.strokeStyle='#261820';const w=a.w*k,h=a.h*k;c.fillRect(130-w/2,82-h/2,w,h);c.strokeRect(130-w/2,82-h/2,w,h);
+$('mapaTxt').textContent=grande?'A base não cabe mais com folga na ilha de hoje. A partir daqui o mapa precisa crescer (verde mais claro).':'Amarelo é a base. Verde é a ilha de hoje.'}
+function pinta(ms){t=ms/1000;const W=360,H=220,chao=176;escuro+=((chovendo?.5:0)-escuro)*.03;g.fillStyle='#86b957';g.fillRect(0,0,W,H);g.fillStyle='#78ad4e';for(let i=0;i<26;i++)g.fillRect(acaso(i)*W-10,acaso(i+50)*H,20+acaso(i+9)*26,8);
+g.fillStyle='#d2b377';g.fillRect(168,chao,24,H-chao);
+if(temCasa){const c=desenhaCasa(N),x=(W-c.width)>>1;g.fillStyle='rgba(25,45,35,.25)';g.fillRect(x+16,chao-3,c.width-32,6);g.drawImage(c,x,chao+6-c.height);
+if((N-1)%10>=5&&N>10){const F=FASES[Math.ceil(N/10)-1];for(let i=0;i<4;i++){const s=(t*.4+i/4)%1;g.fillStyle=`rgba(240,240,240,${.7*(1-s)})`;g.fillRect(((W-F.L)>>1)+F.L*.22+2+Math.sin(s*6+i)*4,chao-F.p-F.t-8-s*28,4+s*4,4+s*4)}}}
+const P=POSES[pose],q=quadroHeroi(pose,Math.floor(t*P.v)%P.q,'baixo',N>5&&!cena,null),hx=cena===3?158:temCasa?Math.max(26,((W-FASES[Math.ceil(N/10)-1].L)>>1)-34):180;g.fillStyle='rgba(25,45,35,.25)';g.fillRect(hx-8,chao+14,16,4);g.drawImage(q,hx-28,chao+16-48);
+if(escuro>.02){g.fillStyle=`rgba(18,28,58,${escuro})`;g.fillRect(0,0,W,H);for(let i=0;i<7;i++){const x=((i*83+t*9)%(W+140))-90;g.fillStyle=`rgba(52,60,82,${escuro*1.7})`;g.fillRect(x,0,96,13+i%3*5);g.fillRect(x+14,8,62,15+i%2*6)}}
+if(chovendo>1){g.fillStyle='rgba(190,220,240,.75)';for(let i=0;i<110;i++)g.fillRect((acaso(i)*W-t*60%W+W)%W,(acaso(i+200)*H+t*(300+i%5*20))%H,1,6);if(t%5<.09){g.fillStyle='rgba(255,255,255,.5)';g.fillRect(0,0,W,H)}}
+requestAnimationFrame(pinta)}
+const dorme=ms=>new Promise(r=>setTimeout(r,ms));function diz(x,ceu){$('fala').hidden=!x;$('fala').textContent=x||'';$('fala').className=ceu?'ceu':''}
+$('chuva').onclick=async()=>{if(cena)return;cena=1;mostra(1);temCasa=false;pose='parado';$('cena').scrollIntoView({behavior:'smooth',block:'center'});await dorme(700);chovendo=1;await dorme(1800);pose='olhar';diz('Ih... parece que vai chover.',true);await dorme(2600);pose='susto';diz('Oh, meu Deus! Olha essas nuvens! Já está escurecendo!');await dorme(3200);chovendo=2;pose='falar';diz('O que eu faço?');$('abrigo').hidden=false;cena=2};
+$('abrigo').onclick=async()=>{$('abrigo').hidden=true;pose='martelar';diz('Um abrigo! Boa ideia!');await dorme(2600);temCasa=true;cena=3;pose='feliz';diz('Ufa! Minha primeira casa!');await dorme(3500);diz('');chovendo=0;pose='parado';cena=0};
+const vai=n=>{if(!cena)mostra(n)};$('barra').oninput=e=>cena?e.target.value=N:mostra(+e.target.value);$('menos').onclick=()=>vai(N-1);$('maisUm').onclick=()=>vai(N+1);
+FASES.forEach((F,i)=>{const b=document.createElement('button'),c=criaTela(270,170),s=document.createElement('span'),im=desenhaCasa(i*10+10),x=c.getContext('2d');s.textContent=`${i*10+1} a ${i*10+10}: ${F.n}`;x.drawImage(im,(270-im.width)>>1,166-im.height);x.drawImage(quadroHeroi('parado',0,'baixo',i>0,null),0,120);b.append(c,s);b.onclick=()=>{vai(i*10+10);$('cena').scrollIntoView({behavior:'smooth',block:'center'})};$('fases').append(b)});
+MARCOS.forEach(([n,x])=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent='Nível '+n;l.append(b,x);$('marcos').append(l)});
+mostra(1);requestAnimationFrame(pinta);
+</script></body></html>
