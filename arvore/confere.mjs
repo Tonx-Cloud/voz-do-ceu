@@ -29,18 +29,24 @@ vm.runInContext(`${ler('../sprites.js')}\n${ler('dados.js')}\n${ler('artes.js')}
 const { MATERIAIS_ARVORE: MAT, ARVORE, ARTES, PONTOS_INICIAIS, PONTOS_POR_NIVEL, NIVEL_FINAL, XP_ERA, xpHoje, xpProposto, simula, eraDoNivel, PREMISSA, materiaisDaCasa, ERAS_ARVORE } = mundo.X;
 const itens = Object.entries(ARVORE), nvDe = k => (ARVORE[k] || MAT[k])?.nv;
 
-/* 1. O que já está no jogo não mudou */
+/* 1. O que muda no jogo: a lista sai da comparação, e só pode mudar o que está previsto aqui */
 {
   const jogo = ler('../jogo.js'), pega = nome => vm.runInNewContext('(' + jogo.match(new RegExp(`const ${nome} = (\\{[\\s\\S]*?\\});`))[1] + ')');
-  const R = pega('RECEITAS'), D = pega('RESISTE'), e = [];
+  const R = pega('RECEITAS'), D = pega('RESISTE'), e = [], mudou = [], iguais = [];
+  const PREVISTO = ['bancada', 'machado', 'lanca', 'picareta', 'horta', 'fogueira', 'bau', 'elixir', 'fornalha', 'barra', 'machadoF', 'picaretaF'];
+  const custo = c => Object.entries(c).map(([k, n]) => `${n} ${k}`).join(' + ');
   for (const [k, r] of Object.entries(R)) {
     const a = ARVORE[k]; if (!a) { e.push(`falta ${k}`); continue; }
-    for (const c of ['n', 'art', 'onde', 'vem', 'repete']) if (a[c] !== r[c]) e.push(`${k}.${c}: jogo ${r[c]}, árvore ${a[c]}`);
-    if (JSON.stringify(a.c) !== JSON.stringify(r.c)) e.push(`${k}: custo diferente`);
-    if (a.nv !== (r.nv ?? R[r.vem].nv)) e.push(`${k}: nível diferente`);
-    if ((D[k] || undefined) !== a.dura) e.push(`${k}: resistência diferente`);
+    const d = [], nv = r.nv ?? R[r.vem].nv;
+    if (a.nv !== nv) d.push(`nível ${nv} > ${a.nv}`);
+    if (custo(a.c) !== custo(r.c)) d.push(`${custo(r.c)} > ${custo(a.c)}`);
+    if (a.onde !== r.onde) d.push(`feito em ${r.onde || 'chão'} > ${a.onde || 'chão'}`);
+    if ((D[k] || undefined) !== a.dura) d.push(`dura ${D[k]} > ${a.dura}`);
+    for (const c of ['n', 'art', 'vem', 'repete']) if (a[c] !== r[c]) d.push(`${c}: ${r[c]} > ${a[c]}`);
+    if (!d.length) iguais.push(k); else { mudou.push(`${k}: ${d.join('; ')}`); if (!PREVISTO.includes(k)) e.push(`${k} mudou sem estar previsto: ${d.join('; ')}`); }
   }
-  prova('receitas de hoje iguais às do jogo.js', e, `${Object.keys(R).length} receitas`);
+  prova('só mudam no jogo as receitas previstas', e, `${iguais.length} ficam iguais, ${mudou.length} mudam`);
+  mudou.forEach(m => console.log('        ' + m));
   const hoje = jogo.match(/const xpDoNivel = n => (.*?);/)[1], pt = jogo.match(/S\.pontos \+= (\d+)/)[1], casa = ler('../casa/casa.js').match(/const custoNivel = n => (.*?);/)[1], f = vm.runInNewContext(`n => ${casa}`), g = vm.runInNewContext(`n => ${hoje}`);
   const d = []; for (let n = 1; n <= 100; n++) { if (f(n) !== materiaisDaCasa(n)) d.push(`casa nível ${n}`); if (g(n) !== xpHoje(n)) d.push(`XP nível ${n}`); } if (+pt !== PONTOS_POR_NIVEL) d.push(`pontos por nível: ${pt}`);
   prova('curva de XP, pontos por nível e custo da casa iguais aos do código', d, `hoje: ${hoje}, ${pt} pontos por nível`);
@@ -51,7 +57,7 @@ const itens = Object.entries(ARVORE), nvDe = k => (ARVORE[k] || MAT[k])?.nv;
   const e = [];
   for (const [k, r] of itens) {
     for (const x of [...Object.keys(r.c), ...(r.pre || []), ...(r.onde ? [r.onde] : []), ...(r.vem ? [r.vem] : [])]) if (nvDe(x) === undefined) e.push(`${k} pede ${x}, que não existe`); else if (nvDe(x) > r.nv) e.push(`${k} (nv ${r.nv}) pede ${x} (nv ${nvDe(x)})`);
-    if (r.onde && ARVORE[r.onde].cat !== 'estação') e.push(`${k}: ${r.onde} não é estação`);
+    if (r.onde && ARVORE[r.onde].cat !== 'estação' && !ARVORE[r.onde].alcanca) e.push(`${k}: ${r.onde} não é estação`);
     if (!r.vem && r.nv > 1 && !r.p) e.push(`${k}: sem custo em pontos`);
     if (['ferramenta', 'arma'].includes(r.cat) && !r.dura && k !== 'canhao') e.push(`${k}: sem resistência`);
   }
@@ -91,7 +97,32 @@ const temMaterial = (k, tem, inteiro = () => true) => { const m = MAT[k]; return
   prova('ferramenta quebrada sempre tem conserto, mesmo com todas quebradas juntas', e, `${ferr.length} ferramentas e armas, em cada nível`);
 }
 
-/* 5. Pontos */
+/* 5. Fogo: cada receita cabe no calor da estação dela, e nenhuma estação nasce antes da anterior */
+{
+  const e = [], est = itens.filter(([, r]) => r.alcanca).sort((a, b) => a[1].nv - b[1].nv), semFogo = ['lampada', 'dardo', 'chip', 'bateria', 'pilha', 'vacina', 'painel', 'radio', 'filtro', 'paraRaio'];
+  for (const [k, r] of itens) {
+    if (!r.como || !/[.!]$/.test(r.como)) e.push(`${k}: falta dizer como se faz`);
+    if (r.calor) {
+      const f = ARVORE[r.onde]; if (!f?.alcanca) { e.push(`${k}: pede ${r.calor} graus fora do fogo`); continue; }
+      if (r.calor > f.alcanca) e.push(`${k}: pede ${r.calor} graus e ${r.onde} chega a ${f.alcanca}`);
+      const melhor = Math.max(...est.filter(([, x]) => x.nv <= r.nv).map(([, x]) => x.alcanca)); if (r.calor > melhor) e.push(`${k}: no nível ${r.nv} o mais quente é ${melhor}`);
+    } else if (ARVORE[r.onde]?.alcanca && !semFogo.includes(k)) e.push(`${k}: feito em ${r.onde} sem dizer o calor`);
+  }
+  const ordem = ['lasca', 'acendedor', 'fogueira', 'panela', 'fornoBarro', 'carvao', 'fornoMetal', 'bronze', 'fornalha', 'altoForno', 'fornoE'];
+  ordem.forEach((k, i) => { if (i && nvDe(k) < nvDe(ordem[i - 1])) e.push(`${k} chega antes de ${ordem[i - 1]}`); });
+  const metal = { cobreB: 'fornoBarro', barra: 'fornoMetal', aco: 'fornalha', silicio: 'altoForno' };
+  for (const [k, f] of Object.entries(metal)) if (ARVORE[k].calor <= ARVORE[f].alcanca) e.push(`${k} já sairia no ${f}: a estação nova não faria falta`);
+  // Tudo que entra na cadeia do ferro tem que existir sem ferro, e a do bronze sem bronze.
+  const cadeia = (k, v = new Set()) => { if (!v.has(k)) { v.add(k); const r = ARVORE[k]; if (r) [...Object.keys(r.c), ...(r.pre || []), ...(r.onde ? [r.onde] : []), ...(r.vem ? [r.vem] : [])].forEach(x => cadeia(x, v)); } return v; };
+  for (const k of ['fornalha']) if (cadeia(k).has('barra')) e.push('a fornalha pede ferro pra existir');
+  if (cadeia('fornoMetal').has('cobreB') || cadeia('fornoMetal').has('bronze')) e.push('o forno de metal pede metal pra existir');
+  if (!cadeia('barra').has('bronze')) e.push('dá pra chegar no ferro sem passar pelo bronze');
+  if (!cadeia('aco').has('barra')) e.push('dá pra chegar no aço sem passar pelo ferro');
+  prova('nenhuma receita pede mais calor do que o fogo dele alcança, e todo item diz como se faz', e, `${itens.filter(([, r]) => r.calor).length} receitas de fogo, ${itens.filter(([, r]) => r.licenca).length} licenças marcadas`);
+  console.log('        ' + est.map(([k, r]) => `${r.n} nv ${r.nv}: ${r.alcanca}`).join(' | '));
+}
+
+/* 6. Pontos */
 const custoAte = nv => itens.reduce((a, [, r]) => a + (r.nv <= nv ? r.p || 0 : 0), 0), ganhosAte = (nv, ini = PONTOS_INICIAIS) => ini + PONTOS_POR_NIVEL * (nv - 1);
 {
   const e = [], faltaHoje = []; let menor = 1e9, maior = 0;
@@ -101,7 +132,7 @@ const custoAte = nv => itens.reduce((a, [, r]) => a + (r.nv <= nv ? r.p || 0 : 0
   console.log(`        com 0 ponto inicial (regra de hoje) faltaria ponto nos níveis: ${faltaHoje.join(', ') || 'nenhum'}`);
 }
 
-/* 6. Novidade em toda faixa */
+/* 7. Novidade em toda faixa */
 {
   const nvs = [...new Set(itens.map(([, r]) => r.nv))].sort((a, b) => a - b), e = []; let buraco = 0;
   nvs.forEach((n, i) => { if (i) { const b = n - nvs[i - 1] - 1; buraco = Math.max(buraco, b); if (b > 1) e.push(`do ${nvs[i - 1]} ao ${n} não tem nada`); } });
@@ -110,13 +141,13 @@ const custoAte = nv => itens.reduce((a, [, r]) => a + (r.nv <= nv ? r.p || 0 : 0
   ERAS_ARVORE.forEach(E => console.log(`        ${E.n} (${E.de} a ${E.ate}): ${itens.filter(([, r]) => r.era === E.k).length} itens`));
 }
 
-/* 7. Casa */
+/* 8. Casa */
 {
-  const CASA = [[6, 'cama', 'cabana'], [11, 'argila'], [16, 'machado'], [21, 'corda', 'poco'], [26, 'telha'], [31, 'prego', 'telha'], [36, 'moinho'], [41, 'cal'], [46, 'vidro'], [51, 'barra'], [56, 'guindaste'], [61, 'vidro'], [66, 'tijolo', 'vidro'], [71, 'vapor', 'carvao', 'fabrica'], [76, 'concreto', 'aco', 'lampada'], [81, 'aluminio', 'concreto', 'bombaAgua'], [82, 'painel'], [86, 'cobre', 'aco', 'internet'], [87, 'carroE'], [91, 'chip', 'robo'], [96, 'drone', 'painel', 'turbina']];
+  const CASA = [[6, 'cama', 'cabana'], [11, 'argila'], [16, 'machado'], [21, 'corda', 'poco'], [26, 'telha'], [31, 'prego', 'telha', 'sabao'], [36, 'moinho'], [41, 'cal'], [46, 'vidro'], [51, 'barra', 'cal'], [56, 'guindaste'], [61, 'vidro'], [66, 'tijolo', 'vidro'], [71, 'vapor', 'carvao', 'fabrica'], [76, 'concreto', 'aco', 'lampada'], [81, 'aluminio', 'concreto', 'bombaAgua'], [82, 'painel'], [86, 'cobre', 'aco', 'internet'], [87, 'carroE'], [91, 'chip', 'robo'], [96, 'drone', 'painel', 'turbina']];
   prova('material e tecnologia chegam antes ou junto da casa que usa', CASA.flatMap(([nv, ...l]) => l.filter(k => !(nvDe(k) <= nv)).map(k => `casa do nível ${nv} usa ${k}, que é do ${nvDe(k)}`)));
 }
 
-/* 8. Artes */
+/* 9. Artes */
 {
   const e = [], chaves = [...Object.keys(ARVORE), ...Object.keys(MAT)], fig = {};
   for (const k of chaves) {
@@ -142,13 +173,13 @@ const custoAte = nv => itens.reduce((a, [, r]) => a + (r.nv <= nv ? r.p || 0 : 0
   console.log('        silhuetas mais parecidas: ' + perto.slice(0, 4).map(p => `${p[2]}/${p[3]} ${Math.round(p[0] * 100)}%`).join(', '));
 }
 
-/* 9. Segredo da história */
+/* 10. Segredo da história */
 {
   const txt = ler('dados.js') + ler('index.html');
   prova('nada da história secreta nos textos', ['reencarn', 'renasc', 'pandemia', 'vírus', 'hospital', '10 mil anos'].filter(p => txt.toLowerCase().includes(p)));
 }
 
-/* 10. Horas */
+/* 11. Horas */
 {
   const h = (l, nv) => l.find(x => x.nv === nv).horas, rep = (s, xp) => s.reduce((a, l) => a + l.falta / (xp(eraDoNivel(l.nv).k).golpe * 37) * PREMISSA.pausa / 60, 0);
   const deHoje = () => ({ golpe: 1, refino: 3, obra: 8, missao: 9 }), deProposta = e => XP_ERA[e], A = simula(xpHoje, deHoje), B = simula(xpProposto, deProposta);
