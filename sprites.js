@@ -66,6 +66,7 @@ const POSES = {
   beber: { nome: 'Bebendo', q: 6, v: 4 },
   assar: { nome: 'Assando no espeto', q: 4, v: 3 },
   mexer: { nome: 'Mexendo o caldo', q: 4, v: 5 },
+  ferver: { nome: 'Fervendo com pedra quente', q: 4, v: 2 },
   tecer: { nome: 'Trançando fibra', q: 4, v: 5 },
   esfregar: { nome: 'Fazendo fogo', q: 4, v: 9 },
   cavar: { nome: 'Cavando', q: 3, v: 5 },
@@ -91,7 +92,7 @@ const DANCAS = {
 };
 for (const [k, d] of Object.entries(DANCAS)) POSES[k] = { nome: d.nome, q: 4, v: d.v };
 const GOLPES = new Set(['cortar', 'minerar', 'martelar', 'cavar']);
-const DE_LADO = new Set(['assar', 'mexer', 'esfregar', 'empilhar', 'regar', 'espreitar', 'fincar', 'lancar', 'atirar']), AGACHA = { assar: 5, mexer: 4, esfregar: 6, espreitar: 1, regar: 1 };
+const DE_LADO = new Set(['assar', 'mexer', 'ferver', 'esfregar', 'empilhar', 'regar', 'espreitar', 'fincar', 'lancar', 'atirar']), AGACHA = { assar: 5, ferver: 5, mexer: 4, esfregar: 6, espreitar: 1, regar: 1 };
 // Gesto que acontece uma vez só: acompanha o andamento da tarefa em vez de repetir.
 const UMA_VEZ = new Set(['fincar', 'lancar', 'atirar']);
 const SO_FRENTE = new Set(['olhar', 'pensar', 'falar', 'susto', 'vergonha', 'comer', 'beber', 'feliz', 'dormir', 'tecer', 'banho']);
@@ -175,6 +176,7 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (golpe) m = [[[14, 17], [14, 17]], [[26, 20], [27, 21]], [[29, 33], [30, 33]]][f];
     if (danca) m = danca.maos[f];
     if (pose === 'assar') m = [[25, 36], [28, 35]];
+    if (pose === 'ferver') m = [[27, [27, 31, 34, 31][f]], [26, [29, 33, 36, 33][f]]];
     if (pose === 'mexer') m = [[28 + [0, 2, 3, 1][f], 32 + [0, 1, 0, -1][f]], [26, 37]];
     if (pose === 'tecer') m = [[[13, 36], [15, 33], [13, 36], [16, 38]][f], [[25, 33], [27, 36], [24, 38], [26, 36]][f]];
     if (pose === 'esfregar') { const d = [0, 3, 6, 3][f]; m = [[f % 2 ? 29 : 27, 31 + d], [f % 2 ? 27 : 29, 31 + d]]; }
@@ -236,7 +238,12 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
       else if (oq === 'carneA') { r(34, 29 - sobe, 9, 7, cor); r(35, 29 - sobe, 6, 2, luz); r(37, 32 - sobe, 2, 2, '#fdf6e0'); }
       else { r(34, 30 - sobe, 8, 5, cor); r(34, 30 - sobe, 8, 1, luz); r(31, 29 - sobe, 3, 7, cor); r(40, 31 - sobe, 1, 1, PRETO); }
     }
-    if (pose === 'mexer') { const a = [0, 2, 3, 1][f]; linha(28 + a, 28, 36 - a, 42, 2, '#a06f45'); }
+    const cuia = (x, y, caldo) => { r(x - 7, y, 15, 2, caldo); r(x - 7, y + 2, 15, 3, '#8a5a33'); r(x - 7, y + 2, 15, 1, '#c98a4a'); r(x - 5, y + 5, 11, 2, '#6d4229'); };
+    if (pose === 'mexer') { const a = [0, 2, 3, 1][f]; cuia(36, 39, '#e0705c'); linha(28 + a, 28, 37 - a, 39, 2, '#a06f45'); r(33 + f, 33 - f * 2, 2, 2, '#fff'); }
+    // Pinça de galho soltando a pedra em brasa dentro da cuia.
+    if (pose === 'ferver') { const y = [27, 32, 38, 38][f]; cuia(36, 39, '#9fe0f0'); linha(27, m[0][1], 34, y, 1, '#a06f45'); linha(27, m[0][1] + 3, 34, y + 3, 1, '#a06f45'); if (f < 2) { r(34, y, 5, 5, '#e8622a'); r(35, y, 3, 2, '#ffd45c'); } else { r(32, 36, 3, 3, '#fff'); r(38, 34 - f, 3, 3, '#fff'); r(35, 30 - f, 2, 2, '#dff3f5'); } }
+    if (pose === 'pegar' && ferramenta === 'cuia') cuia(lado ? 31 : 20, 38, '#9fe0f0');
+    if (pose === 'pegar' && ferramenta === 'semente') { const x = lado ? 30 : 20; r(x - 5, 43, 11, 2, '#7b4f30'); r(x - 2, 37 + f * 3, 4, 4, '#d8344a'); r(x - 2, 37 + f * 3, 2, 1, '#ff9aa6'); }
     if (pose === 'tecer') { r(14, 36, 12, 5, '#8faf45'); for (let i = 0; i < 4; i++) r(14 + i * 3 + f % 2, 36, 1, 5, '#c3cf5d'); linha(20, 37, m[0][0], m[0][1], 1, '#c3cf5d'); linha(20, 37, m[1][0], m[1][1], 1, '#c3cf5d'); }
     if (pose === 'esfregar') { linha(28, 26, 28, 43, 2, f % 2 ? '#a06f45' : '#8a5a33'); r(22, 43, 14, 3, '#7b4f30'); r(22, 43, 14, 1, '#a06f45'); r(27, 42, 3, 1, f % 2 ? '#ff9b3d' : '#ffd45c'); r(31 + f % 2, 39 - f * 3, 2, 2, '#dfe5e6'); }
     if (pose === 'empilhar') { const [x, y] = m[1]; r(x - 3, y - 6, 10, 7, '#8f9c9f'); r(x - 2, y - 6, 8, 2, '#c3cbc9'); }

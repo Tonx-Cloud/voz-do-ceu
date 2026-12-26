@@ -9,11 +9,13 @@ FALAS = json.loads(subprocess.run(['node', '-e', JS], capture_output=True, check
 FF = sorted(glob.glob(os.path.expandvars(r'%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg*\ffmpeg-*\bin\ffmpeg.exe')))[-1]
 # Sereno, não sinistro: engrossar a garganta ou somar uma oitava abaixo vira voz de monstro.
 # Tom um pouco mais baixo com o timbre preservado, eco claro de igreja e um brilho bem baixinho uma oitava acima.
-FILTRO = ('[0]aresample=44100,rubberband=pitch=0.88:formant=preserved,highpass=f=70,equalizer=f=180:t=q:w=1:g=3,equalizer=f=3200:t=q:w=1.2:g=2.5,apad=pad_dur=1.4,asplit=3[s][e][o];'
+FILTRO = ('[0]aresample=44100,rubberband=pitch=0.94:formant=preserved,highpass=f=70,equalizer=f=180:t=q:w=1:g=3,equalizer=f=3200:t=q:w=1.2:g=2.5,apad=pad_dur=1.4,asplit=3[s][e][o];'
           '[e]highpass=f=350,aecho=0.8:0.85:43|71|113|173|251|367|521:0.5|0.45|0.4|0.32|0.25|0.18|0.12,lowpass=f=6500,volume=0.16[r];'
-          '[o]rubberband=pitch=2:formant=preserved,highpass=f=500,aecho=0.7:0.85:90|190|310|470|650:0.5|0.42|0.34|0.26|0.18,lowpass=f=5000,volume=0.03[b];'
+          '[o]rubberband=pitch=2:formant=preserved,highpass=f=500,aecho=0.7:0.85:90|190|310|470|650:0.5|0.42|0.34|0.26|0.18,lowpass=f=5000,volume=0.035[b];'
           '[s][r][b]amix=3:normalize=0,loudnorm=I=-16:TP=-1.5,aresample=44100')
-nome = lambda t: hashlib.md5((t + FILTRO).encode()).hexdigest()[:10] + '.mp3'
+# Escolhida pelo Ton entre três amostras; na amostra (-8%) ele achou um pouco lenta.
+VOZ = dict(voice='en-US-BrianMultilingualNeural', rate='+3%', pitch='+0Hz')
+nome = lambda t: hashlib.md5((t + FILTRO + json.dumps(VOZ)).encode()).hexdigest()[:10] + '.mp3'
 
 
 async def grava(t, vez):
@@ -24,7 +26,7 @@ async def grava(t, vez):
         cru = fim + '.cru'
         for i in range(5):
             try:
-                await edge_tts.Communicate(t, 'pt-BR-AntonioNeural', rate='-10%', pitch='-4Hz').save(cru)
+                await edge_tts.Communicate(t, **VOZ).save(cru)
                 break
             except edge_tts.exceptions.NoAudioReceived:
                 await asyncio.sleep(1 + i)

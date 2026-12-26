@@ -32,7 +32,7 @@ const Oficina = (() => {
     if (guarda.k !== k) guarda = { k };
     const B = 5, { p, w, h } = grande(arte(k), 84), W = w + B * 2, H = h + B * 2, c = criaTela(W, H), g = c.getContext('2d'), d = g.createImageData(W, H), out = new Uint32Array(d.data.buffer);
     const cheio = (x, y) => x >= 0 && y >= 0 && x < w && y < h && p[y * w + x] >>> 24 > 100;
-    const mat = BRUTO[Object.keys(RECEITAS[k].c).filter(r => BRUTO[r]).sort((a, b) => RECEITAS[k].c[b] - RECEITAS[k].c[a])[0]] || BRUTO.madeira, assa = quente(modo(k));
+    const mat = BRUTO[{ arco: 'madeira', cabaca: 'madeira', lanca: 'madeira' }[k]] || BRUTO[Object.keys(RECEITAS[k].c).filter(r => BRUTO[r]).sort((a, b) => RECEITAS[k].c[b] - RECEITAS[k].c[a])[0]] || BRUTO.madeira, assa = quente(modo(k));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const px = x - B, py = y - B, dentro = cheio(px, py);
       // A forma aparece por pedaços, do cabo pra ponta, e não numa linha reta.
@@ -65,11 +65,16 @@ const Oficina = (() => {
     const r = (x, y, a, b, cor) => { ctx.fillStyle = cor; ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(a), Math.ceil(b)); };
     if (quente(m)) {
       r(0, 0, w, h, '#2b1a22');
-      for (let i = 0; i < w; i += 4) { const a = 34 + Math.sin(t * 7 + i * .5) * 9 + Math.sin(t * 11 + i * .23) * 10 - Math.abs(i - w / 2) * .28; [['#a8321f', 1.25], ['#e8622a', 1], ['#ffb03a', .66], ['#ffe58a', .32]].forEach(([c, q]) => a > 0 && r(i, cy + 58 - a * q, 4, a * q, c)); }
+      for (let i = 0; i < w; i += 4) { const a = 34 + Math.sin(t * 7 + i * .5) * 9 + Math.sin(t * 11 + i * .23) * 10 - Math.abs(i - w / 2) * .28 - (m === 'fogo' ? 22 : 0); [['#a8321f', 1.25], ['#e8622a', 1], ['#ffb03a', .66], ['#ffe58a', .32]].forEach(([c, q]) => a > 0 && r(i, cy + 58 - a * q, 4, a * q, c)); }
       if (m === 'fogo') { const b = giro(t); for (let i = -76; i < 76; i++) { r(w / 2 + i, cy + 2 - b * i / 74, 1, 5, '#8a5a33'); r(w / 2 + i, cy + 2 - b * i / 74, 1, 1, '#c98a4a'); } }
       else { r(w / 2 - 44, cy + 34, 88, 9, '#647178'); r(w / 2 - 44, cy + 34, 88, 3, '#aab6bd'); }
       for (let i = -3; i < 4; i++) { r(w / 2 + i * 22 - 14, cy + 56 + (i & 1) * 3, 28, 8, '#5a3325'); r(w / 2 + i * 22 - 14, cy + 56 + (i & 1) * 3, 28, 2, '#8a5a33'); }
       for (let y = cy + 66; y < h; y += 6) for (let x = 0; x < w; x += 6) r(x, y, 6, 6, ruido(x, y) > .5 ? '#3a2430' : '#33202a');
+      // Fornalha é fogo fechado: parede de pedra com a boca em arco.
+      if (k === 'barra') for (let j = 0, y = 0; y < h; y += 14, j++) for (let x = j % 2 ? -12 : 0; x < w; x += 24) {
+        const mx = x + 12 - w / 2, my = y + 7 - (cy + 14); if (my < 52 && Math.abs(mx) < 82 && (my > 0 || Math.hypot(mx / 82, my / 78) < 1)) continue;
+        const n = ruido(x, y); r(x, y, 24, 14, '#3b3f49'); r(x + 1, y + 1, 22, 12, n > .5 ? '#8f9c9f' : '#7d8890'); r(x + 1, y + 1, 22, 2, '#aab6bd');
+      }
       return;
     }
     if (CHAO.has(k)) {
@@ -106,7 +111,7 @@ const Oficina = (() => {
       const mx = cx + 48 + alto * 12, my = cy + 34 - alto * 30, ang = -2.62 + alto * 1.15, fx = mx + Math.cos(ang) * 46, fy = my + Math.sin(ang) * 46;
       braco(cx + 82, mx, my);
       linha(mx - Math.cos(ang) * 16, my - Math.sin(ang) * 16, fx, fy, 6, '#8a5a33'); linha(mx, my - 1, fx, fy - 1, 2, '#c98a4a');
-      const px = -Math.sin(ang), py = Math.cos(ang); if (m === 'cava') { linha(fx, fy, fx + px * -20, fy + py * -20, 11, '#7d8890'); linha(fx, fy - 3, fx + px * -18, fy + py * -18 - 3, 3, '#c3cbc9'); linha(fx - 3, fy - 5, fx + 3, fy + 5, 3, '#c3cf5d'); mao(mx, my, -1); return fecha(); }
+      const px = -Math.sin(ang), py = Math.cos(ang); if (m === 'cava') { for (let i = 0; i < 34; i++) { const e = 4 + i * .28; linha(fx - px * i, fy - py * i, fx - px * i, fy - py * i, e, '#7d8890'); linha(fx - px * i, fy - py * i - e / 2 + 1, fx - px * i, fy - py * i - e / 2 + 1, 2, '#c3cbc9'); } linha(fx - 3, fy - 5, fx + 3, fy + 5, 3, '#c3cf5d'); mao(mx, my, -1); return fecha(); }
       linha(fx - px * 12, fy - py * 12, fx + px * 12, fy + py * 12, 13, '#7d8890'); linha(fx - px * 11, fy - py * 11 - 3, fx + px * 9, fy + py * 9 - 3, 4, '#c3cbc9'); linha(fx - 3, fy - 5, fx + 3, fy + 5, 3, '#c3cf5d');
       mao(mx, my, -1);
     } else if (m === 'tranca') {
@@ -129,9 +134,9 @@ const Oficina = (() => {
       braco(cx - 92, cx - 66, cy + 8 + b); mao(cx - 66, cy + 5 + b, 1); braco(cx + 92, cx + 66, cy + 8 - b); mao(cx + 66, cy + 5 - b, -1);
     } else {
       // Uma mão segura firme, a outra mexe com a vareta.
-      const a = calmo.matches ? 0 : fase * Math.PI * 2, x = cx + 34 + Math.cos(a) * 9, y = cy - 8 + Math.sin(a) * 4;
+      const a = calmo.matches ? 0 : fase * Math.PI * 2, x = cx + 34 + Math.cos(a) * 9, y = cy - 34 + Math.sin(a) * 4;
       braco(cx - 86, cx - 50, cy + 24); mao(cx - 50, cy + 21, 1);
-      linha(x, y, cx + Math.cos(a) * 9, cy - 20 + Math.sin(a) * 3, 4, '#8a5a33'); braco(cx + 86, x, y); mao(x, y, -1);
+      linha(x, y, cx + Math.cos(a) * 11, cy + 2 + Math.sin(a) * 4, 4, '#8a5a33'); braco(cx + 86, x, y); mao(x, y, -1);
     }
     fecha();
     function fecha() {
@@ -234,11 +239,17 @@ const Oficina = (() => {
       // O material que ainda falta usar vai sumindo do lado.
       const mats = Object.keys(RECEITAS[atual.k].c).filter(r => ICONES[r] && r !== 'moeda');
       mats.forEach((r, i) => { for (let j = 0; j < Math.min(3, RECEITAS[atual.k].c[r]); j++) if (feitos / G < (3 - j) / 3) ctx.drawImage(ICONES[r], Math.round(cx - 66 + i * 34 + (j % 2) * 9), Math.round(cy - 56 + (j >> 1) * -7 + (j % 2) * 4)); });
-      const q = peca(atual.k, feitos / G), pronto = feitos >= G, pula = pronto && !calmo.matches ? Math.round(Math.abs(Math.sin((atual.p - .84) / .16 * Math.PI)) * 7) : 0;
+      const q = peca(atual.k, atual.conserto ? .6 + .4 * feitos / G : feitos / G), pronto = feitos >= G, pula = pronto && !calmo.matches ? Math.round(Math.abs(Math.sin((atual.p - .84) / .16 * Math.PI)) * 7) : 0;
       if (!quente(m)) { ctx.fillStyle = 'rgba(40,20,20,.28)'; ctx.beginPath(); ctx.ellipse(cx, cy + q.height / 2 - 5, q.width * .46, 7, 0, 0, 7); ctx.fill(); }
       if (pronto) { ctx.fillStyle = '#ffe58a'; for (let i = 0; i < 12; i++) { const g = i * Math.PI / 6 + (calmo.matches ? 0 : t); for (let d = 52; d < 66; d += 4) ctx.fillRect(Math.round(cx + Math.cos(g) * d), Math.round(cy - pula + Math.sin(g) * d), 2, 2); } }
       // Fogo só existe depois da faísca: até lá é tábua, palha e uma brasa crescendo.
-      if (m === 'esfrega' && !pronto) {
+      if (m === 'mexe' && atual.k !== 'barra' && !pronto) {
+        // A cuia está lá desde o começo; o que muda é o caldo: água clara, fruta desmanchando, cor de pronto.
+        const E = (x, y, a, b, cor) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y), a, b, 0, 0, 7); ctx.fill(); }, q = feitos / G, fim = atual.k === 'soro' ? [240, 180, 120] : [224, 69, 106], de = [159, 224, 240];
+        E(cx, cy + 14, 47, 31, CONTORNO_CSS); E(cx, cy + 13, 46, 30, '#8a5a33'); E(cx, cy + 3, 46, 17, '#c98a4a'); E(cx, cy + 4, 41, 13, `rgb(${de.map((c, i) => Math.round(c + (fim[i] - c) * q))})`);
+        for (let i = 0; i < 6; i++) if (i / 6 >= q - .15) { const g = i * 1.05 + (calmo.matches ? 0 : t * 1.4); ctx.fillStyle = '#d8344a'; ctx.fillRect(Math.round(cx + Math.cos(g) * 26) - 3, Math.round(cy + 3 + Math.sin(g) * 7) - 2, 6, 5); }
+        for (let i = 0; i < 6; i++) { const g = (t * .6 + i / 6) % 1; ctx.fillStyle = `rgba(255,255,255,${(.7 * (1 - g)).toFixed(2)})`; ctx.fillRect(Math.round(cx - 26 + i * 10 + Math.sin(g * 7 + i) * 4), Math.round(cy - 4 - g * 46), 4, 4); }
+      } else if (m === 'esfrega' && !pronto) {
         const R = (x, y, a, b, cor) => { ctx.fillStyle = cor; ctx.fillRect(Math.round(x), Math.round(y), a, b); }, br = 2 + Math.round(feitos / G * 9);
         R(cx - 46, cy + 2, 92, 16, CONTORNO_CSS); R(cx - 45, cy + 3, 90, 14, '#8a5a33'); R(cx - 45, cy + 3, 90, 3, '#c98a4a');
         for (let i = 0; i < 16; i++) R(cx - 30 + i * 4, cy - 4 + (i * 7) % 6, 3, 9, i % 2 ? '#c3cf5d' : '#dba869');

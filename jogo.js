@@ -625,7 +625,7 @@ function pintaMenu() {
 // Degradê embaixo avisa que ainda tem opção pra rolar.
 function marcaRolagem() { const o = $('opcoes'); o.classList.toggle('mais', o.scrollHeight - o.scrollTop - o.clientHeight > 12); }
 $('opcoes').onscroll = marcaRolagem;
-const FAZENDO = { soro: () => 'tomando soro', moita: () => 'correndo pra moita', reparar: f => `consertando ${RECEITAS[f.k].n}`, limpar: f => `limpando a área: ${f.feitos || 0} de ${f.total || '...'}`, guardar: () => 'guardando no baú', mover: () => 'mexendo no baú', preparar: () => 'se preparando pra expedição', curar: () => 'tomando elixir', pescar: f => `pescando: ${f.feito || 0} de ${f.n}`, cacar: () => 'caçando', beber: () => S.achouRio ? 'indo beber água' : 'procurando água doce', covo: () => 'recolhendo a armadilha', fugir: () => 'fugindo da onça', fazer: f => `fazendo ${RECEITAS[f.k].n}`, horta: () => 'cuidando da horta', explorar: () => 'procurando pista', passear: () => 'passeando', ir: () => 'andando', comer: () => 'comendo', dormir: () => 'dormindo', banho: () => 'tomando banho de mar', dancar: f => `dançando ${DANCAS[f.d].nome.toLowerCase()}` };
+const FAZENDO = { soro: () => 'tomando soro', moita: () => 'correndo pra moita', reparar: f => `consertando ${RECEITAS[f.k].n}`, limpar: f => `limpando a área: ${f.feitos || 0} de ${f.total || '...'}`, guardar: () => 'guardando no baú', mover: () => 'mexendo no baú', preparar: () => 'se preparando pra expedição', curar: () => 'tomando elixir', pescar: f => `pescando: ${f.feito || 0} de ${f.n}`, cacar: () => 'caçando', beber: f => f.ferveu ? 'bebendo água' : f.coou ? 'fervendo a água' : f.busca ? 'filtrando a água' : S.achouRio ? 'indo beber água' : 'procurando água doce', covo: () => 'recolhendo a armadilha', fugir: () => 'fugindo da onça', fazer: f => `fazendo ${RECEITAS[f.k].n}`, horta: () => 'cuidando da horta', explorar: () => 'procurando pista', passear: () => 'passeando', ir: () => 'andando', comer: () => 'comendo', dormir: () => 'dormindo', banho: () => 'tomando banho de mar', dancar: f => `dançando ${DANCAS[f.d].nome.toLowerCase()}` };
 const agora = f => { const x = f.t === 'pegar' ? `pegando ${NOMES[f.r][1]}: ${f.sempre ? f.feito : `${Math.min(f.feito, f.n)} de ${f.n}`}` : FAZENDO[f.t](f); return x[0].toUpperCase() + x.slice(1); };
 const urls = {};
 function icone(k) { const i = new Image(); i.src = urls[k] || (urls[k] = (ICONES[k] || [].concat(OBJ[k]).pop()).toDataURL()); i.alt = ''; return i; }
@@ -1015,7 +1015,7 @@ const FAZ = {
     if (tf.r === 'minerio' && !f) return responde({ t: 'pegar', r: 'minerio', n: 5 });
     const pose = f ? (tf.r === 'madeira' ? 'cortar' : 'minerar') : 'pegar';
     tf.bate = (tf.bate || 0) + dt;
-    if (tf.bate > .42) { tf.bate = 0; n.treme = .2; SOM.bate(); if (f) lascas(n.x, n.y - 10, tf.r === 'madeira' ? ['#a06f45', '#dba869'] : ['#8f9c9f', '#c3cbc9'], 4); }
+    if (tf.bate > .42) { tf.bate = 0; n.treme = .2; if (f) SOM.bate(); else bip([260 + Math.random() * 80, 0, .05, 'triangle', .035]); if (f) lascas(n.x, n.y - 10, tf.r === 'madeira' ? ['#a06f45', '#dba869'] : ['#8f9c9f', '#c3cbc9'], 4); }
     if (!trabalha(tf, dt, tf.r === 'fruta' || tf.r === 'fibra' ? .8 : 1.25, pose, f)) return false;
     const ganho = f ? (f.endsWith('F') ? 3 : tf.r === 'minerio' ? 1 : 2) : 1;
     gasta(f);
@@ -1042,11 +1042,11 @@ const FAZ = {
     ganhaXp(R.repete ? 3 : 8); SOM.pronto(); lascas(l.x, l.y - 16, ['#ffd45c', '#fff', '#ff9b3d'], 14);
     if (--tf.resta > 0) return false;
     if (S.alvo && S.alvo.k === tf.k) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = !auto; }
-    return { diz: tf.k === 'roupa' ? 'Finalmente vestido! Descanse em paz, tanguinha.' : `${rabugento() ? varia('fizRab', ['Pronto. Satisfeito?', 'Tá aí. Não precisa agradecer, você nunca agradece.', 'Fiz. Ficou bom, infelizmente.']) : varia('fiz', ['Eu que fiz!', 'Ficou melhor do que eu esperava.', 'Pode aplaudir, voz.', 'Obra-prima!'])} ${tf.n > 1 ? `Saíram ${qtd(tf.k, tf.n)}.` : `Olha só que ${R.n}!`}`, pose: 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
+    return { diz: tf.k === 'roupa' ? 'Finalmente vestido! Descanse em paz, tanguinha.' : `${rabugento() ? varia('fizRab', ['Pronto. Satisfeito?', 'Tá aí. Não precisa agradecer, você nunca agradece.', 'Fiz. Ficou bom, infelizmente.']) : varia('fiz', ['Eu que fiz!', 'Ficou melhor do que eu esperava.', 'Pode aplaudir, voz.', 'Obra-prima!'])} ${tf.n > 1 ? `Saíram ${qtd(tf.k, tf.n)}.` : `Olha só que ${R.n}!`}`, pose: rabugento() && tf.k !== 'roupa' ? 'falar' : 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
   },
   horta(tf, dt) {
     if (!S.tem.horta) return responde({ t: 'horta' });
-    if (!andaAte(tf, LUGAR.horta.x + 38, LUGAR.horta.y - 8, dt)) return false;
+    if (!andaAte(tf, LUGAR.horta.x + 32, LUGAR.horta.y - 8, dt)) return false;
     heroi.dir = 'esq';
     const H = S.horta;
     if (H.t >= 40) {
@@ -1056,7 +1056,9 @@ const FAZ = {
     }
     if (H.t < 0) {
       if (!S.inv.fruta) return { diz: 'Plantar o quê, ar? Não tem nem uma frutinha pra semente.', menu: [{ txt: 'Buscar frutinha e plantar', ordens: [{ t: 'pegar', r: 'fruta', n: 1 }, { t: 'horta' }] }], pergunta: 'Busco a semente?' };
-      if (!trabalha(tf, dt, 2.2, 'pegar')) return false;
+      // Primeiro abre a cova, depois põe a semente.
+      if (!tf.cavou) { if (!trabalha(tf, dt, 1.7, 'cavar')) return false; tf.cavou = true; }
+      if (!trabalha(tf, dt, 1.3, 'pegar', 'semente')) return false;
       S.inv.fruta--; H.t = 0; H.regada = false; ganhaXp(3);
       return { diz: 'Plantei! Se eu regar, cresce no dobro da velocidade.', pose: 'feliz', festa: 'broto' };
     }
@@ -1126,7 +1128,7 @@ const FAZ = {
     tf.alvo = 'bancada';
     if (!andaAte(tf, LUGAR.bancada.x - 30, LUGAR.bancada.y + 2, dt)) return false;
     heroi.dir = 'dir';
-    if (!fabrica(tf, dt, 4)) { closeDe = { k: tf.k, p: progresso }; return false; }
+    if (!fabrica(tf, dt, 4)) { closeDe = { k: tf.k, p: progresso, conserto: true }; return false; }
     custoReparo(tf.k).forEach(([r, c]) => S.inv[r] -= c); S.uso[tf.k] = 100; ganhaXp(3);
     return { diz: `Consertei! ${RECEITAS[tf.k].n[0].toUpperCase() + RECEITAS[tf.k].n.slice(1)} com 100% de resistência.`, pose: 'feliz', festa: tf.k };
   },
@@ -1157,11 +1159,11 @@ const FAZ = {
     if (!S.inv.elixir) return responde({ t: 'curar' });
     if (!serve(tf, dt, 2.2, 'beber', 'elixir')) return false;
     S.inv.elixir--; S.vida = Math.min(100, S.vida + 60); SOM.gole();
-    return { diz: 'Que gosto horrível! Mas já me sinto melhor.', pose: 'feliz', festa: 'elixir' };
+    return { diz: 'Que gosto horrível! Mas já me sinto melhor.', pose: 'vergonha', festa: 'elixir' };
   },
   soro(tf, dt) {
     if (!S.inv.soro) return responde({ t: 'soro' });
-    if (!serve(tf, dt, 2.2, 'beber', 'soro')) return false;
+    if (!serve(tf, dt, 4.5, 'beber', 'soro', 3)) return false;
     S.inv.soro--; S.sede = Math.min(100, S.sede + 40); S.vida = Math.min(100, S.vida + 20); S.energia = Math.min(100, S.energia + 20); SOM.gole();
     if (!S.virose) return { diz: 'Docinho e salgado ao mesmo tempo. Que coisa estranha!', pose: 'feliz' };
     S.virose = 0; S.enjoo = 0; S.cru = 0; S.incuba = 0; S.sabe.filtro = true; ganhaXp(6);
@@ -1182,10 +1184,17 @@ const FAZ = {
       return S.sede >= 85 && { diz: 'Aah, água da cabaça. Que invenção boa!', pose: 'feliz', festa: 'agua' };
     }
     if (tf.busca) { // com filtro: a água vem do rio e ferve do lado da fogueira
-      if (!andaAte(tf, LUGAR.filtro.x + 24, LUGAR.filtro.y - 8, dt)) return false;
-      heroi.dir = tf.f > 2 ? 'dir' : 'esq'; tf.f = (tf.f || 0) + dt; tf.vapor = (tf.vapor || 0) + dt;
-      if (tf.f > 2 && !tf.ferveu && tf.vapor > .25) { tf.vapor = 0; lascas(S.x + 8, S.y - 18, ['#fff', '#dff3f5'], 2); }
-      if (!tf.ferveu) { if (!trabalha(tf, dt, 4, tf.f > 2 ? 'mexer' : 'regar')) return false; tf.ferveu = true; }
+      if (!tf.coou) {
+        if (!andaAte(tf, LUGAR.filtro.x + 24, LUGAR.filtro.y - 8, dt)) return false;
+        heroi.dir = 'esq'; if (!trabalha(tf, dt, 2, 'regar')) return false;
+        tf.coou = true; tf.andando = 0;
+      }
+      if (!tf.ferveu) {
+        if (!andaAte(tf, LUGAR.fogueira.x - 34, LUGAR.fogueira.y + 4, dt)) return false;
+        heroi.dir = 'dir'; if (Math.random() < dt * 9) lascas(S.x + 14, S.y - 10, ['#fff', '#dff3f5'], 1);
+        if (!trabalha(tf, dt, 3, 'ferver')) return false;
+        tf.ferveu = true;
+      }
       if (!serve(tf, dt, 2.4, 'beber', 'cuia')) return false;
       S.sede = 100; if (S.tem.cabaca) S.inv.agua = 4; SOM.gole();
       if (!S.aulas.ferveu) { S.aulas.ferveu = true; return { diz: 'Pedra quente dentro da água... e ela FERVEU! Sem panela!', pose: 'susto', festa: 'agua', cena: CENAS.ferveu }; }
@@ -1194,10 +1203,10 @@ const FAZ = {
     if (tf.y === undefined) tf.y = Math.max(180, Math.min(350, S.y));
     if (!andaAte(tf, rioX(tf.y) - 14, tf.y, dt)) return false;
     heroi.dir = 'dir';
-    if (S.tem.filtro && S.tem.fogueira) { if (!trabalha(tf, dt, 1.4, 'pegar')) return false; SOM.gole(); S.achouRio = true; tf.busca = true; tf.andando = 0; return false; }
+    if (S.tem.filtro && S.tem.fogueira) { if (!trabalha(tf, dt, 1.4, 'pegar', 'cuia')) return false; SOM.gole(); S.achouRio = true; tf.busca = true; tf.andando = 0; return false; }
     if (!serve(tf, dt, 3.4, 'beber', 'mao', 2)) return false;
     S.cru++; S.enjoo = 45; S.sede = 100; if (S.tem.cabaca) S.inv.agua = 4;
-    if (S.achouRio) return { diz: S.tem.cabaca ? 'Matei a sede e enchi a cabaça!' : varia('crua', ['Matei a sede! Mas essa água desceu dando cambalhota.', 'Aah! Geladinha... Ué, por que minha barriga roncou?', 'Refrescou. Só que agora eu tô meio enjoado.', 'A sede foi embora e chegou o enjoo. Que troca, hein?']), pose: 'feliz', festa: 'agua' };
+    if (S.achouRio) return { diz: S.tem.cabaca ? 'Matei a sede e enchi a cabaça!' : varia('crua', ['Matei a sede! Mas essa água desceu dando cambalhota.', 'Aah! Geladinha... Ué, por que minha barriga roncou?', 'Refrescou. Só que agora eu tô meio enjoado.', 'A sede foi embora e chegou o enjoo. Que troca, hein?']), pose: S.tem.cabaca ? 'feliz' : 'pensar', festa: 'agua' };
     S.achouRio = true; ganhaXp(5);
     return { diz: 'Água doce! Achei um riozinho! Agora eu não morro de sede.', pose: 'feliz', festa: 'agua', cartao: { selo: 'Descoberta!', ic: 'agua', nome: 'Riozinho', txt: 'Água doce que vem de dentro da neblina.', efeitos: ['Mata a sede toda vez que ele beber', 'Tem peixe aqui'] } };
   },
@@ -1268,7 +1277,7 @@ const FAZ = {
     alegra(tf.noite ? (S.tem.cabana ? 18 : 10) : 3);
     if (tf.dentro) S.y = LUGAR.cabana.y + 14;
     if (!tf.noite) return { diz: varia('cochilo', ['Um cochilo e pronto. Tô novo... quase.', 'Fechei o olho um minutinho. Foi um minutinho, né?']), pose: 'feliz' };
-    if (!temSonho()) return { diz: varia('acordou', S.tem.cabana ? ['Aah, dormi que nem uma pedra!', 'Acordei junto com o sol. Que chique!', 'Uaaah! Bom dia, mundo sem café.'] : ['Ai, minhas costas. O chão não é cama.', 'Acordei com uma formiga no nariz.', 'O sol nasceu na minha cara. Tá bom, levantei!']), pose: 'feliz', festa: 'lua' };
+    if (!temSonho()) return { diz: varia('acordou', S.tem.cabana ? ['Aah, dormi que nem uma pedra!', 'Acordei junto com o sol. Que chique!', 'Uaaah! Bom dia, mundo sem café.'] : ['Ai, minhas costas. O chão não é cama.', 'Acordei com uma formiga no nariz.', 'O sol nasceu na minha cara. Tá bom, levantei!']), pose: S.tem.cabana ? 'feliz' : 'vergonha', festa: 'lua' };
     const m = SONHOS[S.sonhos++]; S.ultimoSonho = S.tempo;
     return { diz: m.txt, pose: 'pensar', festa: 'lua', cartao: { selo: `Sonho ${S.sonhos} de ${SONHOS.length}`, ic: 'lua', nome: m.n, txt: m.txt, efeitos: [] } };
   },
@@ -1301,9 +1310,13 @@ const FAZ = {
   },
   banho(tf, dt) {
     if (!tf.y) { tf.y = 404; while (altura(384, tf.y) > -.05) tf.y++; }
-    if (!andaAte(tf, 384, tf.y, dt)) return false;
-    if (Math.random() < dt * 16) lascas(S.x + (Math.random() - .5) * 20, S.y - 6, ['#e8fbf4', '#7fd6d0'], 2);
-    if (!trabalha(tf, dt, 4, 'banho')) return false;
+    if (!tf.limpo) {
+      if (!andaAte(tf, 384, tf.y, dt)) return false;
+      if (Math.random() < dt * 16) lascas(S.x + (Math.random() - .5) * 20, S.y - 6, ['#e8fbf4', '#7fd6d0'], 2);
+      if (!trabalha(tf, dt, 4, 'banho')) return false;
+      tf.limpo = true; tf.andando = 0;
+    }
+    if (!andaAte(tf, 384, 414, dt)) return false; // comemora na areia, não em cima da água
     S.energia = Math.min(100, S.energia + 12); alegra(12);
     return { diz: 'Que água boa! Me deu um gás.', pose: 'feliz', festa: 'onda' };
   },
