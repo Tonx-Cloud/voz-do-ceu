@@ -168,6 +168,9 @@ function mexeAmigo(dt) {
   if (!S.gente.felicio) { amigo.pose = 'pensar'; return; }
   const h = hora();
   if (S.tem.cabana && S.viu.amigo_noite && (h >= 20.4 || h < 5.4)) { if (andaAmigo(LUGAR.cabana.x + 6, LUGAR.cabana.y + 6, dt)) amigo.some = true; return; }
+  if (h > 5.6 && h < 20 && viu('amigo_trato') && livreProPapo() && relogio - ultimoPapo > 130 && Math.hypot(S.x - amigo.x, S.y - amigo.y) < 130) {
+    ultimoPapo = relogio; return void conversa(() => cenaGente(rabugento() ? (S.viu.fuiChato = S.tempo, Math.random() < .5 ? 'junto_ranzinza' : 'junto_rabugento') : viu('fuiChato') && S.feliz > 45 ? (delete S.viu.fuiChato, 'junto_desculpa') : Math.random() < .45 ? 'junto_admira' : fila.length ? 'junto_trabalho' : 'junto_mania'));
+  }
   const f = fila[0], junto = ajuda() && !(S.am && !S.am.sozinho) && missaoDele();
   if (junto) {
     amigo.leva = amigo.lida = null;
@@ -187,7 +190,7 @@ function mexeAmigo(dt) {
   if (auto && ajuda() && h > 6 && h < 18 && relogio - (amigo.parou || 0) > 3) {
     const r = Object.keys(TAREFAS_AMIGO).filter(r => r !== 'peixe' || S.tem.fogueira && precisaPeixe()).sort((a, b) => S.inv[a] / TAREFAS_AMIGO[a][1] - S.inv[b] / TAREFAS_AMIGO[b][1])[0];
     if (S.inv[r] < TAREFAS_AMIGO[r][1] * 3) dividir(r, true);
-  } else if (livreProPapo() && relogio - ultimoPapo > 150 && S.viu.amigo_trato && Math.hypot(S.x - amigo.x, S.y - amigo.y) < 90) { ultimoPapo = relogio; conversa(() => cenaGente(fila.length ? 'junto_trabalho' : 'junto_mania')); }
+  }
 }
 function poeNaCena(cena, sombra, ox, oy) {
   // Com a casinha pronta, a fumaça sai pela palha dela. Antes disso, era num varal aberto.
@@ -255,10 +258,10 @@ const HISTORIA = [
   { id: 'amigo_onde', ok: () => viu('amigo_trato') && tardinha(), passos: () => [vai(naFogueira, 0, 64, -4), diz('amigo_onde')] },
   // A casa cai, e eles decidem.
   { id: 'lerdeza_ataque', ok: () => outroDia('amigo_onde') && tardinha() && S.tem.cabana, passos: () => [vai(() => [LUGAR.cabana.x - 34, LUGAR.cabana.y + 34], 0, 30, 6),
-    faz(() => { const p = aPreguica(); Object.assign(p, { x: LUGAR.cabana.x + 58, y: LUGAR.cabana.y + 14, lado: -1, anda: false, t: 60 }); S.furo = 1; S.viuPreguica = true; S.horta = { t: -1, regada: false }; SOM.rosna(); lascas(LUGAR.cabana.x + 20, LUGAR.cabana.y - 12, ['#a06f45', '#dba869', '#6d4229'], 26); focaEm(() => ({ x: LUGAR.cabana.x + 20, y: LUGAR.cabana.y }), 5); }),
-    diz('lerdeza_ataque', 0, 4, i => { if (i === 3) { S.vida = Math.max(20, S.vida - 15); lascas(S.x, S.y - 20, ['#ffd45c', '#fff'], 10); } }), diz('lerdeza_ataque', 4), faz(() => { const p = aPreguica(); p.x = p.x0; p.y = p.y0; p.t = 3; })] },
+    faz(() => { const p = aPreguica(); Object.assign(p, { some: false, x: LUGAR.cabana.x + 58, y: LUGAR.cabana.y + 14, lado: -1, anda: false, t: 60 }); S.furo = 1; S.viuPreguica = true; S.horta = { t: -1, regada: false }; SOM.rosna(); lascas(LUGAR.cabana.x + 20, LUGAR.cabana.y - 12, ['#a06f45', '#dba869', '#6d4229'], 26); focaEm(() => ({ x: LUGAR.cabana.x + 20, y: LUGAR.cabana.y }), 5); }),
+    diz('lerdeza_ataque', 0, 4, i => { if (i === 3) { S.vida = Math.max(20, S.vida - 15); lascas(S.x, S.y - 20, ['#ffd45c', '#fff'], 10); } }), diz('lerdeza_ataque', 4), faz(() => { const p = aPreguica(); p.some = true; ronda = 120; })] },
   { id: 'lerdeza_decide', ok: () => outroDia('lerdeza_ataque') && claro(), passos: () => [vai(naCabana), diz('lerdeza_decide'), faz(() => { S.furo = 0; })] },
-  { id: 'lerdeza_marra', ok: () => viu('lerdeza_decide') && claro() && hora() < 15, passos: () => [vai(() => [aPreguica().x - 74, aPreguica().y + 6], 0, -30, 6), faz(() => { const p = aPreguica(); heroi.dir = 'dir'; tiro = { x: S.x, y: S.y - 20, tx: p.x - 10, ty: p.y - 22, t: 0, fim: () => { SOM.bate(); lascas(p.x - 14, p.y - 22, ['#a06f45', '#c3cbc9'], 12); } }; S.uso.lanca = 0; }), { espera: .8 }, diz('lerdeza_marra')] },
+  { id: 'lerdeza_marra', ok: () => viu('lerdeza_decide') && claro() && hora() < 15, passos: () => [faz(() => { const p = aPreguica(); if (p.some) Object.assign(p, achaPonta() || { x: p.x0, y: p.y0 }, { some: false }); p.x0 = p.x; p.y0 = p.y; }), vai(() => [aPreguica().x - 74, aPreguica().y + 6], 0, -30, 6), faz(() => { const p = aPreguica(); heroi.dir = 'dir'; tiro = { x: S.x, y: S.y - 20, tx: p.x - 10, ty: p.y - 22, t: 0, fim: () => { SOM.bate(); lascas(p.x - 14, p.y - 22, ['#a06f45', '#c3cbc9'], 12); } }; S.uso.lanca = 0; }), { espera: .8 }, diz('lerdeza_marra')] },
   { id: 'lerdeza_lanca', ok: () => viu('lerdeza_marra'), passos: () => [vai(() => [LUGAR.bancada.x - 30, LUGAR.bancada.y + 12], 0, 66, 0), diz('lerdeza_lanca'), faz(() => { aprendeu('lancaG'); })] },
   // Sal antes da caçada: quando a carne chegar, já dá pra guardar.
   { id: 'lerdeza_sal', ok: () => viu('lerdeza_lanca') && S.tem.panela && hora() > 5.6 && hora() < 16, passos: () => [

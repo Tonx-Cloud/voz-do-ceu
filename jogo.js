@@ -493,7 +493,7 @@ if (window.speechSynthesis) { achaVoz(); speechSynthesis.onvoiceschanged = achaV
 let foco = null, focoLivre = 0;
 const focaEm = (onde, dura) => { foco = { onde, ate: relogio + dura }; };
 const perto = l => l.reduce((m, p) => !m || Math.hypot(p.x - S.x, p.y - S.y) < Math.hypot(m.x - S.x, m.y - S.y) ? p : m, null);
-const bicho = k => () => perto(bichos.filter(b => b.k === k && !(b.volta > 0))), feito = k => () => S.tem[k] && LUGAR[k], no = (...l) => () => perto(nos.filter(n => n.q && l.includes(n.tipo)));
+const bicho = k => () => perto(bichos.filter(b => b.k === k && !(b.volta > 0) && !b.some)), feito = k => () => S.tem[k] && LUGAR[k], no = (...l) => () => perto(nos.filter(n => n.q && l.includes(n.tipo)));
 const ASSUNTOS = [
   [/pregui[çc]a/i, bicho('preguica'), 4.5], [/onça/i, () => onca, 1.6], [/capivara/i, bicho('capivara'), 3], [/cutia/i, bicho('cutia'), 3],
   [/defuma|casinha/i, feito('defumador'), 2.6], [/neblina/i, () => ({ x: S.x, y: NEBLINA + 16 }), 3], [/riozinho|\brio\b/i, () => ({ x: rioX(S.y), y: S.y }), 2.6], [/\bbaú\b/i, feito('bau'), 2.6], [/filtr/i, feito('filtro'), 2.6], [/forno/i, () => S.tem.fornoMetal ? LUGAR.fornoMetal : S.tem.fornoBarro && LUGAR.fornoBarro, 2.6],
@@ -981,7 +981,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 34;
+const VERSAO = 35;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -1165,11 +1165,11 @@ const FAZ = {
     if (tf.sempre && S.sede < 15) { fila.unshift({ t: 'beber', auto: true }); return false; }
     if (tf.sempre && S.fome < 15) { fila.unshift(comida() ? { t: 'comer', auto: true } : { t: 'pegar', r: 'fruta', n: 5, feito: 0, auto: true }); return false; }
     const dona = aPreguica(), sai = n => Math.hypot(n.x - dona.x, n.y - dona.y) > 105;
-    if (!(dona.volta > 0) && relogio > fogeDela && Math.hypot(S.x - dona.x, S.y - dona.y) < 62 && !conversando && tf === fila[0]) {
+    if (!(dona.volta > 0) && !dona.some && relogio > fogeDela && Math.hypot(S.x - dona.x, S.y - dona.y) < 62 && !conversando && tf === fila[0]) {
       S.viuPreguica = true; fogeDela = relogio + 150; tf.no = null; vira(dona.x - S.x, dona.y - S.y); focaEm(() => dona, 2.4);
       conversa(() => fala('heroi', varia('preguicona', ['Sai pra lá, preguiçona! Se essas unhas pegam em mim, eu já era!', 'Tá bom, dona, essa aqui é sua. Eu acho outra mais longe. BEM mais longe.', 'Ela tá vindo. Devagar. Isso é muito pior! Tchau!', 'Calma, dona, eu já tava de saída. Olha só eu saindo.']), 'susto')); return false;
     }
-    const medo = relogio < fogeDela && !(dona.volta > 0);
+    const medo = !(dona.volta > 0) && !dona.some;
     if (!tf.no || !tf.no.q) {
       tf.no = nos.filter(n => NOS[n.tipo].r === tf.r && n.q).sort((a, b) => Math.hypot(a.x - S.x, a.y - S.y) - Math.hypot(b.x - S.x, b.y - S.y)).sort((a, b) => medo ? sai(b) - sai(a) : (a === amigo.no) - (b === amigo.no))[0];
       if (!tf.no) { heroi.pose = 'parado'; return false; }
@@ -1719,7 +1719,7 @@ function pinta() {
   if (S.tem.armadilha) poe(OBJ.armadilha, LUGAR.armadilha.x, LUGAR.armadilha.y, 0);
   if (tiro) cena.push({ y: 999, f: () => { const { x, y, tx, ty, t: p } = tiro, d = Math.hypot(tx - x, ty - y) || 1, px = x + (tx - x) * p, py = y + (ty - y) * p - Math.sin(p * Math.PI) * 10; for (let i = 0; i < 16; i++) { ctx.fillStyle = i > 13 ? '#c3cbc9' : '#8a5a33'; ctx.fillRect(Math.round(px + (tx - x) / d * i) + ox, Math.round(py + (ty - y) / d * i) + oy, 2, 2); } } });
   if (onca) cena.push({ y: onca.y, f: () => { sombra(onca.x, onca.y, 28); ctx.save(); ctx.translate(Math.round(onca.x) + ox, Math.round(onca.y) - 19 + oy + Math.floor(relogio * 8) % 2); ctx.scale(onca.vai ? -onca.lado : onca.lado, 1); ctx.drawImage(BICHO.onca, -19, 0); ctx.restore(); } });
-  for (const b of bichos.filter(b => !(b.volta > 0))) { const im = BICHO[b.k]; cena.push({ y: b.y, f: () => { sombra(b.x, b.y, im.width - 8); ctx.save(); ctx.translate(Math.round(b.x) + ox, Math.round(b.y - im.height + 3) + oy + (b.anda ? Math.floor(relogio * 5) % 2 : 0)); ctx.scale(b.lado, b.caido ? -1 : 1); if (b.caido) ctx.translate(0, -im.height); ctx.drawImage(im, -im.width >> 1, 0); ctx.restore(); } }); }
+  for (const b of bichos.filter(b => !(b.volta > 0) && !b.some)) { const im = BICHO[b.k]; cena.push({ y: b.y, f: () => { sombra(b.x, b.y, im.width - 8); ctx.save(); ctx.translate(Math.round(b.x) + ox, Math.round(b.y - im.height + 3) + oy + (b.anda ? Math.floor(relogio * 5) % 2 : 0)); ctx.scale(b.lado, b.caido ? -1 : 1); if (b.caido) ctx.translate(0, -im.height); ctx.drawImage(im, -im.width >> 1, 0); ctx.restore(); } }); }
   const Q = f => Math.floor(relogio * 7) % f;
   if (S.tem.bau) poe(fila[0] && fila[0].abriu ? OBJ.bauAberto : OBJ.bau, LUGAR.bau.x, LUGAR.bau.y, 26);
   if (S.tem.bancada) poe(OBJ.bancada, LUGAR.bancada.x, LUGAR.bancada.y, 40);
@@ -1830,8 +1830,25 @@ function mexeOnca(dt) {
   onca.lado = Math.sign(dx) || 1; onca.x += dx / d * 72 * dt; onca.y += dy / d * 72 * dt;
   if (d < 14) { onca.vai = true; onca.lado *= -1; S.vida = Math.max(0, S.vida - (S.tem.roupaC ? 17 : 35)); alegra(-15); lascas(S.x, S.y - 20, ['#e0433c'], 8); conversa(async () => { fala('heroi', 'AI! Ela me arranhou! Isso não é um jogo, voz, isso DÓI!', 'susto'); }); }
 }
+// A preguiça-gigante mora longe: some no mato e só de vez em quando aparece numa ponta afastada de quem está trabalhando.
+const LONGE_DELA = 150;
+let ronda = 20;
+const pertoDela = (x, y) => Math.min(Math.hypot(x - S.x, y - S.y), fila[0] && fila[0].no ? Math.hypot(x - fila[0].no.x, y - fila[0].no.y) : 999, temAmigo() ? Math.hypot(x - amigo.x, y - amigo.y) : 999, Math.hypot(x - LUGAR.fogueira.x, y - LUGAR.fogueira.y));
+const naTela = b => Math.abs(b.x - cam.x) < vw / 2 + 44 && Math.abs(b.y - cam.y) < vh / 2 + 60;
+function achaPonta() {
+  const l = []; for (let i = 0; i < 160; i++) { const x = 60 + Math.random() * (L - 120), y = 130 + Math.random() * 290; if (altura(x, y) > .24 && !noRio(x, y, 34) && pertoDela(x, y) > LONGE_DELA && Math.min(...nos.map(n => Math.hypot(n.x - x, (n.y - y) * 1.4))) > 20) l.push({ x, y }); }
+  return l.sort((a, b) => Math.hypot(a.x - S.x, a.y - S.y) - Math.hypot(b.x - S.x, b.y - S.y)).find(q => !naTela(q));
+}
+function rondaDela(p, dt) {
+  if (p.volta > 0 || conversando || fila[0] && ['encena', 'dormir'].includes(fila[0].t)) return;
+  ronda -= dt;
+  if (p.some) { if (ronda > 0) return; const q = achaPonta(); if (!q) { ronda = 5; return; } Object.assign(p, q, { x0: q.x, y0: q.y, some: false, t: 1 }); ronda = 45; return; }
+  // Chegou gente perto: ela vai embora no passo dela, e só some fora da tela.
+  if (pertoDela(p.x, p.y) < LONGE_DELA - 30 || ronda <= 0) { p.lado = p.x > S.x ? 1 : -1; p.anda = true; p.t = 1; const nx = p.x + p.lado * 12 * dt; if (altura(nx, p.y) > .1 && !noRio(nx, p.y, 20)) p.x = nx; if (!naTela(p)) { p.some = true; ronda = 110 + Math.random() * 90; } }
+}
 function mexeBichos(dt) {
   for (const b of bichos) {
+    if (b.some) continue;
     if (b.volta > 0) { if ((b.volta -= dt) <= 0) { b.x = b.x0; b.caido = false; } continue; }
     if (b.caido) continue;
     if (b.foge > 0) { b.foge -= dt; const nx = b.x + b.lado * 80 * dt; if (altura(nx, b.y) > .1 && !noRio(nx, b.y, 14)) b.x = nx; else b.lado *= -1; continue; }
@@ -1839,8 +1856,8 @@ function mexeBichos(dt) {
     if (b.anda) b.x += b.lado * b.v * dt;
   }
   mexeOnca(dt); mexeAmigo(dt);
-  const p = bichos.find(b => b.k === 'preguica');
-  if (!S.viuPreguica && Math.abs(p.x - S.x) > 34 && Math.abs(p.x - S.x) < 95 && Math.abs(p.y - S.y) < 60 && !conversando && !(fila[0] && fila[0].dentro)) { S.viuPreguica = true; conversa(() => fala('heroi', 'Aquilo é uma PREGUIÇA?! Do tamanho de um carro?! Isso não existe mais há muito tempo...', 'susto')); }
+  const p = bichos.find(b => b.k === 'preguica'); rondaDela(p, dt);
+  if (!S.viuPreguica && !p.some && !(p.volta > 0) && naTela(p) && Math.hypot(p.x - S.x, p.y - S.y) > 34 && !conversando && !(fila[0] && fila[0].dentro)) { S.viuPreguica = true; conversa(() => fala('heroi', 'Aquilo é uma PREGUIÇA?! Do tamanho de um carro?! Isso não existe mais há muito tempo...', 'susto')); }
 }
 /* Dentro da casa: por enquanto, uma cama e uma mesinha de cabeceira. */
 const QUARTO = desenho(164, 100, ({ r }) => {
