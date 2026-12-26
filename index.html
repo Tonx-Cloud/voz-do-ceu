@@ -103,6 +103,7 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
 /* Celular, em pé ou deitado */
 @media (max-width:640px), (orientation:landscape) and (max-height:520px) {
   #hud { gap:6px; } #estado { padding-top:max(3px, env(safe-area-inset-top)); padding-left:max(8px, env(safe-area-inset-left)); padding-right:max(8px, env(safe-area-inset-right)); }
+  #mapinha { width:104px; }
   #blocoMissao { margin-left:max(6px, env(safe-area-inset-left)); font-size:14px; max-width:calc(100vw - 232px); padding:3px 9px; }
   .barras { font-size:13px; gap:1px 5px; } .barra { height:8px; }
   #mochila { gap:0 11px; } #mochila li { gap:2px; }
@@ -111,6 +112,10 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
 }
 @media (orientation:landscape) and (max-height:520px) { #rodape { width:min(360px, 46vw); } #opcoes.grade { grid-template-columns:repeat(6, 56px); } #inicio { padding-bottom:12px; gap:6px; } #inicio h1 { font-size:40px; } #inicio p { font-size:15px; max-width:640px; } #balao, #vozceu { max-width:42vw; } }
 #balao, #vozceu { z-index:3; } #balao.longe::after, #balao.longe::before { display:none; }
+#mapinha { position:fixed; left:max(10px, env(safe-area-inset-left)); width:134px; padding:0; border:2px solid rgba(20,51,61,.75); border-radius:8px; background:rgba(20,51,61,.38); overflow:hidden; line-height:0; cursor:pointer; }
+#mapinha canvas { width:100%; height:auto; opacity:.82; image-rendering:pixelated; }
+#mapinha.grande { width:min(300px, 52vw); }
+.comCartao #mapinha { visibility:hidden; }
 #calendario { position:fixed; left:max(10px, env(safe-area-inset-left)); display:flex; align-items:center; gap:8px; background:rgba(20,51,61,.92); border:3px solid var(--borda); padding:4px 12px 4px 6px; border-radius:24px; font-size:14px; line-height:1.2; pointer-events:none; } #calendario strong, #calendario div span { display:block; } #calendario div span { color:#cfe3e2; }
 #autoAviso { display:flex; align-items:center; gap:12px; padding-left:16px; background:var(--sol); color:var(--borda); border:3px solid var(--borda); border-radius:28px; font-weight:bold; font-size:14px; } #autoPara { min-height:44px; padding:0 16px; border-radius:22px; background:var(--papel); font-weight:bold; }
 #inventario h3 { color:var(--sol); font-size:17px; margin:12px 0 6px; } #inventario ul { list-style:none; padding:0; } .colunas { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:0 24px; margin-bottom:16px; }
@@ -152,6 +157,7 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
 </div>
 
 <div id="calendario" hidden><span id="calIcone"></span><div><strong id="calTxt"></strong><span id="calEstacao"></span></div></div>
+<button id="mapinha" hidden aria-label="Mini-mapa: toque para aumentar ou diminuir"><canvas width="256" height="160"></canvas></button>
 
 <div id="vozceu" aria-live="polite" hidden><span>Você, a voz do céu</span><p></p></div>
 <div id="balao" aria-live="polite" hidden><b>Felício</b><p></p></div>

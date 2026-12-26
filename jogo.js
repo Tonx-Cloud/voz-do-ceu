@@ -122,7 +122,7 @@ const LUGAR = {
 const novoEstado = () => ({
   nome: '', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, argila: 0, cobre: 0, estanho: 0, couro: 0, pele: 0, couroC: 0, lasca: 0, corda: 0, carvao: 0, cobreB: 0, bronze: 0, caldo: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, carneD: 0, sal: 0, elixir: 0, soro: 0 }, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
   tem: {}, gente: {}, viu: {}, vezCena: {}, pediu2: {}, am: null, fez: {}, viagens: {}, sabe: { bancada: true, machado: true, lanca: true, lasca: true, corda: true, fogueira: true, abrigo: true }, nivel: 1, xp: 0, pontos: 6,
-  fome: 60, sede: 62, achouRio: false, cru: 0, diaCru: null, idasRio: 0, ditas: {}, incuba: 0, virose: 0, viroses: 0, enjoo: 0, moita: 0, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, estacaoVista: 0, aulas: {}, pediu: '', durDia: DIA,
+  fome: 60, sede: 62, achouRio: false, cru: 0, diaCru: null, idasRio: 0, ditas: {}, visto: Array(20).fill(0), incuba: 0, virose: 0, viroses: 0, enjoo: 0, moita: 0, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, estacaoVista: 0, aulas: {}, pediu: '', durDia: DIA,
 });
 let S = novoEstado();
 const sabe = k => !!S.sabe[RECEITAS[k].vem || k];
@@ -970,7 +970,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 29;
+const VERSAO = 30;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -1910,7 +1910,32 @@ function pintaClima(ox, oy) {
 const CONTORNO_CSS = `rgb(${CONTORNO})`;
 
 let invPintado = '', invAntes = {};
+// Mini-mapa: o chão de verdade, só onde ele já andou. Cada linha de S.visto guarda 32 casas de 24 pontos.
+let mapaPronto = null;
+function clareia(x, y, r) {
+  for (let l = 0; l < 20; l++) for (let c = 0; c < 32; c++) if (Math.hypot(c * 24 + 12 - x, l * 24 + 12 - y) < r) S.visto[l] |= 1 << c;
+}
+function pintaMapinha() {
+  const c = $('mapinha').firstElementChild, g = c.getContext('2d'), e = 1 / 3;
+  if (!longe()) clareia(S.x, S.y, 72);
+  if (!mapaPronto) { mapaPronto = criaTela(256, 160); mapaPronto.getContext('2d').drawImage(chao, 0, 0, 256, 160); }
+  g.clearRect(0, 0, 256, 160); g.drawImage(mapaPronto, 0, 0);
+  for (let l = 0; l < 20; l++) for (let k = 0; k < 32; k++) if (!(S.visto[l] >>> k & 1)) g.clearRect(k * 8, l * 8, 8, 8);
+  const vista = (x, y) => S.visto[Math.min(19, Math.max(0, y / 24 | 0))] >>> Math.min(31, Math.max(0, x / 24 | 0)) & 1;
+  const ponto = (x, y, t, cor) => { x = Math.round(x * e); y = Math.round(y * e); g.fillStyle = '#14333d'; g.fillRect(x - t / 2 - 2, y - t / 2 - 2, t + 4, t + 4); g.fillStyle = cor; g.fillRect(x - t / 2, y - t / 2, t, t); };
+  g.fillStyle = '#2f6b3a'; for (const n of nos) if (existe(n) && (n.tipo === 'arvore' || n.tipo === 'palmeira') && vista(n.x, n.y)) g.fillRect(n.x * e - 2 | 0, n.y * e - 4 | 0, 5, 5);
+  for (const [k, E] of Object.entries(EXPED)) if (S.viagens[k]) ponto(E.x, E.y - 14, 6, '#ff9b3d');
+  if (S.tem.cabana || S.tem.abrigo || S.tem.fogueira) { const l = LUGAR[S.tem.cabana ? 'cabana' : S.tem.abrigo ? 'abrigo' : 'fogueira']; ponto(l.x, l.y - 10, 8, '#ffd45c'); }
+  if (temAmigo() && amigo.x && !amigo.some && vista(amigo.x, amigo.y)) ponto(amigo.x, amigo.y, 5, '#b98350');
+  if (!longe()) ponto(S.x, S.y, Math.floor(relogio * 2) % 2 && !calmo.matches ? 8 : 6, '#ff5a4d');
+}
+$('mapinha').onclick = () => { $('mapinha').classList.toggle('grande'); };
 function pintaPainel() {
+  $('mapinha').hidden = $('calendario').hidden; { // celular deitado: embaixo do dia não cabe, então ele vai pro lado do objetivo
+    const cal = $('calendario').getBoundingClientRect(), mis = $('blocoMissao').getBoundingClientRect(), lado = innerHeight < 480 && innerWidth > innerHeight;
+    $('mapinha').style.top = (lado ? mis.top : cal.bottom + 6) + 'px'; $('mapinha').style.left = lado ? Math.max(cal.right, mis.right) + 8 + 'px' : '';
+  }
+  pintaMapinha();
   // Se o objetivo está só esperando (horta crescendo), mostra o que dá pra tocar enquanto isso.
   const m = OBJETIVOS.find(o => !S.feitas[o.id] && vale(o) && o.passo()) || objetivoAtual(), p = m && m.prog && m.prog();
   $('missao').textContent = m ? m.txt + (p ? ` (${Math.min(p[0], p[1])}/${p[1]})` : '') : 'Tudo cumprido!';

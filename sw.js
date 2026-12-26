@@ -1,5 +1,5 @@
 // Rede primeiro: quem tem internet vê sempre a versão nova; sem internet, joga pela cópia guardada.
-const CAIXA = 'voz-do-ceu-29';
+const CAIXA = 'voz-do-ceu-30';
 const ARQUIVOS = ['./', 'index.html', 'sprites.js', 'tecnologia.js', 'falas.js', 'vozes.js', 'oficina.js', 'conversas.js', 'amigo.js', 'jogo.js', 'ambiente.js', 'manifest.webmanifest', 'icone.svg', 'icone-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CAIXA).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('voz-do-ceu-') && k !== CAIXA).map(k => caches.delete(k)))).then(() => self.clients.claim())));
