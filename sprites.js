@@ -76,6 +76,9 @@ const POSES = {
   fincar: { nome: 'Espetando o peixe', q: 3, v: 5 },
   lancar: { nome: 'Atirando a lança', q: 3, v: 5 },
   atirar: { nome: 'Atirando de arco', q: 4, v: 5 },
+  tocar: { nome: 'Tocando flauta', q: 4, v: 4 },
+  raspar: { nome: 'Alisando com pedra', q: 4, v: 8 },
+  remar: { nome: 'Remando', q: 4, v: 4 },
   banho: { nome: 'Tomando banho', q: 4, v: 5 },
   feliz: { nome: 'Comemorando', q: 2, v: 5 },
   dormir: { nome: 'Dormindo', q: 2, v: 1 },
@@ -92,10 +95,10 @@ const DANCAS = {
 };
 for (const [k, d] of Object.entries(DANCAS)) POSES[k] = { nome: d.nome, q: 4, v: d.v };
 const GOLPES = new Set(['cortar', 'minerar', 'martelar', 'cavar']);
-const DE_LADO = new Set(['assar', 'mexer', 'ferver', 'esfregar', 'empilhar', 'regar', 'espreitar', 'fincar', 'lancar', 'atirar']), AGACHA = { assar: 5, ferver: 5, mexer: 4, esfregar: 6, espreitar: 1, regar: 1 };
+const DE_LADO = new Set(['remar', 'raspar', 'assar', 'mexer', 'ferver', 'esfregar', 'empilhar', 'regar', 'espreitar', 'fincar', 'lancar', 'atirar']), AGACHA = { assar: 5, ferver: 5, mexer: 4, esfregar: 6, raspar: 5, espreitar: 1, regar: 1 };
 // Gesto que acontece uma vez só: acompanha o andamento da tarefa em vez de repetir.
 const UMA_VEZ = new Set(['fincar', 'lancar', 'atirar']);
-const SO_FRENTE = new Set(['olhar', 'pensar', 'falar', 'susto', 'vergonha', 'comer', 'beber', 'feliz', 'dormir', 'tecer', 'banho']);
+const SO_FRENTE = new Set(['olhar', 'pensar', 'falar', 'susto', 'vergonha', 'comer', 'beber', 'feliz', 'dormir', 'tecer', 'banho', 'tocar']);
 const guardaQuadros = new Map();
 
 // Comida e bebida na mão dele. mordida = já deu a primeira dentada.
@@ -121,7 +124,7 @@ function tinge(c, mapa) {
 }
 function quadroHeroi(pose, f, dir, vestido, ferramenta) {
   if ((GOLPES.has(pose) || DE_LADO.has(pose)) && dir !== 'esq') dir = 'dir';
-  if (pose === 'cavar') ferramenta = 'vara';
+  if (pose === 'cavar' && ferramenta !== 'enxada') ferramenta = 'vara';
   const danca = DANCAS[pose];
   if (SO_FRENTE.has(pose) || danca) dir = pose === 'giro' ? ['baixo', 'dir', 'cima', 'esq'][f] : 'baixo';
   const chave = [pose, f, dir, vestido, ferramenta].join();
@@ -194,6 +197,9 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (pose === 'fincar') m = [[[16, 19], [27, 28], [28, 32]][f], [[24, 24], [32, 33], [33, 38]][f]];
     if (pose === 'lancar') m = [[[11, 21], [18, 19], [31, 26]][f], [[29, 26], [28, 29], [17, 33]][f]];
     if (pose === 'atirar') m = [[[28, 29], [21, 28], [16, 28], [15, 26]][f], [32, 28]];
+    if (pose === 'raspar') m = [[27 + [0, 3, 6, 3][f], 35], [25, 38]];
+    if (pose === 'tocar') m = [[25, 26 + (f === 1 ? 1 : 0)], [31, 27 + (f === 3 ? 1 : 0)]];
+    if (pose === 'remar') m = [[[29, 27], [30, 30], [25, 32], [22, 29]][f], [[27, 33], [26, 36], [20, 37], [19, 35]][f]];
     if (pose === 'banho') m = [[[14, 13], [13, 16], [17, 33], [22, 32]][f], [[22, 32], [17, 33], [26, 16], [25, 13]][f]];
     const ombro = lado ? [[19, 29 + dy], [21, 29 + dy]] : [[14, 29 + dy], [25, 29 + dy]];
     const braco = i => {
@@ -211,6 +217,7 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
       if (ferramenta !== 'martelo') linha(hx, hy, x, y, 2, '#8a5a33');
       if (ferramenta === 'lanca') { linha(hx - px, hy - py, hx + px * 1.3, hy + py * 1.3, 2, '#a06f45'); linha(hx + px * 1.1, hy + py * 1.1, hx + px * 1.5, hy + py * 1.5, 3, '#c3cbc9'); }
       else if (ferramenta === 'arco') { linha(hx + 3, hy - 8, hx + 7, hy, 2, '#a06f45'); linha(hx + 7, hy, hx + 3, hy + 8, 2, '#a06f45'); linha(hx + 3, hy - 8, hx + 3, hy + 8, 1, '#fdf6e0'); }
+      else if (ferramenta === 'enxada') linha(x, y, x + (f === 2 ? -2 : 5), y + (f === 2 ? 6 : 3), 4, '#8e9aa3');
       else if (ferramenta === 'vara') { linha(hx - px * .8, hy - py * .8, x, y, 2, '#a06f45'); linha(x, y, x + px * .45, y + py * .45, 3, '#c3cbc9'); }
       else if (ferramenta === 'martelo') { const a = hx + px * .35, b = hy + py * .35; r(a - 3, b - 4, 8, 7, '#8f9c9f'); r(a - 3, b - 4, 8, 2, '#c3cbc9'); r(a + 3, b - 2, 2, 5, '#647178'); }
       else if (ferramenta.startsWith('picareta')) {
@@ -238,7 +245,9 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     r(tx + 2, ny + 2, tw - 4, vestido ? 3 : 5, vestido ? ROUPA_S : TANGA);
     if (!vestido) { r(tx + 3, ny + 3, 1, 3, TANGA_S); r(tx + tw - 4, ny + 3, 1, 2, TANGA_S); }
 
-    const maoNoRosto = pose === 'pensar' || refeicao;
+    const maoNoRosto = pose === 'pensar' || pose === 'tocar' || refeicao;
+    if (pose === 'raspar') { r(22, 40, 20, 4, '#a06f45'); r(22, 40, 20, 1, '#dba869'); r(m[0][0] - 2, 36, 8, 4, '#8f9c9f'); r(m[0][0] - 2, 36, 8, 1, '#c3cbc9'); }
+    if (pose === 'remar') { const [a, b] = m[0], [x, y] = m[1], ex = x + (x - a) * 1.5, ey = y + (y - b) * 1.6; linha(a, b, ex, ey, 2, '#a06f45'); linha(ex - 1, ey, ex + (x - a) * .5, ey + 5, 4, '#dba869'); }
     // O que ele segura enquanto trabalha.
     if (pose === 'assar') {
       const [oq, ponto = 0] = (ferramenta || 'peixeA:1').split(':'), sobe = f % 2, cor = (oq === 'assado' ? ['#d8344a', '#c8442c', '#b8582c', '#a04a24'] : oq === 'carneA' ? ['#cf4a55', '#b85a45', '#9a5528', '#8a4a24'] : ['#7fa9bd', '#a8a08a', '#c08a48', '#b8702c'])[ponto], luz = ['#ffb0b8', '#ffc0a0', '#f0b060', '#f0b060'][ponto];
@@ -257,9 +266,10 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (pose === 'esfregar') { linha(28, 26, 28, 43, 2, f % 2 ? '#a06f45' : '#8a5a33'); r(22, 43, 14, 3, '#7b4f30'); r(22, 43, 14, 1, '#a06f45'); r(27, 42, 3, 1, f % 2 ? '#ff9b3d' : '#ffd45c'); r(31 + f % 2, 39 - f * 3, 2, 2, '#dfe5e6'); }
     if (pose === 'empilhar') { const [x, y] = m[1]; r(x - 3, y - 6, 10, 7, '#8f9c9f'); r(x - 2, y - 6, 8, 2, '#c3cbc9'); }
     if (pose === 'regar') { linha(29, 28, 36, 31, 5, '#8a5a33'); linha(29, 27, 36, 30, 2, '#c98a4a'); [[37, 33], [39, 37], [38, 41]].forEach(([x, y]) => r(x + f, y + f * 2, 1, 3, '#6fd0e8')); }
-    if (pose === 'espreitar') { linha(12, 18, 38, 36, 2, '#a06f45'); linha(37, 35, 41, 38, 3, '#c3cbc9'); }
-    if (pose === 'fincar') { const [a, b, x, y] = [[10, 14, 34, 32], [22, 23, 40, 41], [24, 27, 42, 46]][f]; linha(a, b, x, y, 2, '#a06f45'); linha(x - 1, y - 1, x + 2, y + 2, 3, '#c3cbc9'); }
-    if (pose === 'lancar' && f < 2) { const [x, y] = m[0]; linha(x - 11, y - 1, x + 17, y - 3, 2, '#a06f45'); linha(x + 17, y - 3, x + 21, y - 3, 3, '#c3cbc9'); }
+    const ponta = ferramenta === 'lancaB' || ferramenta === 'arpao' ? '#e6b52e' : '#c3cbc9';
+    if (pose === 'espreitar') { linha(12, 18, 38, 36, 2, '#a06f45'); linha(37, 35, 41, 38, 3, ponta); }
+    if (pose === 'fincar') { const [a, b, x, y] = [[10, 14, 34, 32], [22, 23, 40, 41], [24, 27, 42, 46]][f]; linha(a, b, x, y, 2, '#a06f45'); linha(x - 1, y - 1, x + 2, y + 2, 3, ponta); }
+    if (pose === 'lancar' && f < 2) { const [x, y] = m[0]; linha(x - 11, y - 1, x + 17, y - 3, 2, '#a06f45'); linha(x + 17, y - 3, x + 21, y - 3, 3, ponta); }
     if (pose === 'atirar') {
       const cx = f < 3 ? m[0][0] : 31; linha(31, 17, 35, 22, 2, '#a06f45'); linha(35, 22, 35, 34, 2, '#a06f45'); linha(35, 34, 31, 39, 2, '#a06f45');
       linha(31, 17, cx, 28, 1, '#fdf6e0'); linha(cx, 28, 31, 39, 1, '#fdf6e0');
@@ -309,8 +319,9 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
       if (s) r(15, hy + 12, 10, 2, PELE_S);
     }
     if (maoNoRosto) {
-      if (refeicao) braco(0);
+      if (refeicao || pose === 'tocar') braco(0);
       braco(1);
+      if (pose === 'tocar') { linha(18, 25, 35, 28, 3, '#9cbf4a'); linha(18, 24, 35, 27, 1, '#d4e88a'); r(25, 25, 1, 1, PRETO); r(28, 26, 1, 1, PRETO); r(31, 27, 1, 1, PRETO); [m[0], m[1]].forEach(([x, y]) => r(x - 1, y - 1, 3, 2, PELE_L)); }
       if (refeicao) naMao({ r, linha }, prato || 'fruta', Math.round((m[1][0] + (m[0][0] > 13 ? m[0][0] : m[1][0])) / 2), ma - 3 + (pose === 'beber' && prato !== 'mao' ? 1 : 0), dentada === '1' || pose === 'comer' && !dentada && f > 2, f > 1 && f < 5);
     }
   });
