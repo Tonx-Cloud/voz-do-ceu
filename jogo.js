@@ -80,7 +80,7 @@ const LUGAR = {
 const novoEstado = () => ({
   nome: 'Tico', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, barra: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, elixir: 0, moeda: 0 }, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
   tem: {}, sabe: { bancada: true, machado: true, lanca: true }, nivel: 1, xp: 0, pontos: 0, carteira: 100,
-  fome: 60, sede: 62, achouRio: false, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false,
+  fome: 60, sede: 62, achouRio: false, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, aulas: {}, pediu: '',
 });
 let S = novoEstado();
 const sabe = k => !!S.sabe[RECEITAS[k].vem || k];
@@ -116,8 +116,8 @@ function passaTempo(dt) {
   S.tempo += dt * (heroi.pose === 'dormir' ? 8 : 1);
   const diz = x => conversa(async () => { fala('heroi', x); });
   if (estacao() !== e) diz(estacao().diz);
-  else if (h < 6 && hora() >= 6) diz(sorteia(['Bom dia, voz do céu!', 'O sol nasceu!', 'Mais um dia!']) + ' ' + tempoAqui());
-  else if (h < 18 && hora() >= 18 && heroi.pose !== 'dormir') diz(S.tem.fogueira ? 'Está escurecendo. Ainda bem que tem a fogueira.' : 'Está escurecendo. Que medo desse escuro!');
+  else if (h < 6 && hora() >= 6) diz(sorteia(['Bom dia, voz!', 'Amanheceu e eu tô vivo. Já é lucro!', 'Mais um dia nesse mundo maluco.']) + ' ' + tempoAqui());
+  else if (h < 18 && hora() >= 18 && heroi.pose !== 'dormir') diz(S.tem.fogueira ? 'Tá escurecendo. Hoje eu fico perto do fogo.' : 'Tá escurecendo, e eu não tenho nem uma luzinha. Isso não me cheira bem.');
 }
 
 /* ================= OBJETIVOS E SUGESTÃO ================= */
@@ -496,7 +496,7 @@ const MENUS = {
 };
 
 function abreMenu(m, pergunta) {
-  if (Array.isArray(m)) aberto = true;
+  if (Array.isArray(m)) aberto = !auto;
   menuAtual = Array.isArray(m) ? { pergunta: pergunta || 'E agora?', itens: () => m.map((o, i) => ({ ...o, sugerida: !i, principal: !i })) } : MENUS[m];
   mais = false;
   $('opcoes').scrollTop = 0;
@@ -519,9 +519,10 @@ function pintaMenu() {
   opcoes = raiz ? menuAtual.itens() : marcaSugeridas(menuAtual.itens());
   if (!raiz) opcoes = [{ txt: 'Voltar', icone: 'voltar', semNumero: true, volta: true, acao: () => abreMenu(menuAtual.pai || 'raiz') }, ...opcoes];
   const f = fila[0];
-  $('fazendo').hidden = !f;
-  $('autoAviso').hidden = !auto;
-  if (f) $('fazendoTxt').textContent = agora(f) + (fila.length > 1 ? `, depois mais ${fila.length - 1}` : '');
+  const faz = f ? agora(f) + (fila.length > 1 ? `, depois mais ${fila.length - 1}` : '') : '';
+  // No automático uma barra só mostra tudo, pra não tapar o cenário.
+  $('fazendo').hidden = !f || auto; $('autoAviso').hidden = !auto;
+  $('fazendoTxt').textContent = faz; $('autoAviso').querySelector('span').textContent = faz || 'Jogando sozinho';
   $('quanto').hidden = !aberto || menuAtual !== MENUS.coletar;
   // Recolhido, sobra só a bolinha da sugestão principal, sem o nome.
   const visiveis = aberto ? opcoes : raiz ? opcoes.slice(0, 1) : [];
@@ -588,8 +589,9 @@ const alvoPronto = () => !!S.alvo && requisitos(S.alvo.k, S.alvo.n).every(x => x
 // O que ele pergunta quando você escolhe um objeto.
 function pergunta(k, n = 1) {
   const p = impede(k, n), l = requisitos(k, n);
-  if (!p) return `Já tenho tudo pra ${verbo(k).toLowerCase()} ${nomeAlvo(k, n)}. Posso fazer?`;
-  return p.diz + (sabe(k) && l.every(x => x.ok || !x.botao.ficha) ? l.some(x => !x.ok && x.botao.busca) ? ' Posso buscar?' : l.some(x => !x.ok && x.ic === 'moeda') ? ' Você me ajuda?' : '' : '');
+  const x = nomeAlvo(k, n);
+  if (!p) return varia('pronto', [`Tá tudo aqui pra ${verbo(k).toLowerCase()} ${x}. Minhas mãos tão coçando!`, `Material completo! Hoje tem ${x}.`, `Não falta mais nada pra ${verbo(k).toLowerCase()} ${x}. Bora!`]);
+  return p.diz;
 }
 function mostraFicha(k, n = 1, pai = null) {
   S.alvo = { k, n, pai };
@@ -600,12 +602,16 @@ function abreFicha(k, n = 1, pai = null) {
   SOM.pega(); mostraFicha(k, n, pai);
   if (pulaFala) pulaFala();
   // Se ele já está trabalhando, pergunta sem parar o serviço.
-  conversa(async () => { const f = fala('heroi', pergunta(k, n)); if (fila.length) poseConversa = null; else await f; });
+  conversa(async () => {
+    const [frase, aula] = vozDiz({ txt: `${verbo(k)} ${RECEITAS[k].n}`, ordem: { t: 'fazer', k } });
+    if (aula) await fala('voce', frase);
+    if (!S.alvo || S.alvo.k !== k) return;
+    const f = fala('heroi', pergunta(k, n)); if (fila.length) poseConversa = null; else await f; });
 }
-function fechaFicha() { S.alvo = S.alvo && S.alvo.pai || null; if (!S.alvo) aberto = true; pintaMenu(); }
+function fechaFicha() { S.alvo = S.alvo && S.alvo.pai || null; if (!S.alvo) aberto = !auto; pintaMenu(); }
 let fichaPintada = '';
 function pintaFicha() {
-  if (S.alvo && !RECEITAS[S.alvo.k].repete && S.tem[S.alvo.k]) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = true; }
+  if (S.alvo && !RECEITAS[S.alvo.k].repete && S.tem[S.alvo.k]) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = !auto; }
   const a = S.alvo;
   $('ficha').hidden = !a;
   if (!a) { fichaPintada = ''; return; }
@@ -655,13 +661,14 @@ function escolhe(o) {
   if (pulaFala) pulaFala();
   pendente = true;
   conversa(async () => {
-    quemFala = 'voce'; poseConversa = 'olhar'; SOM.ouve();
-    $('vozceu').querySelector('p').textContent = o.txt;
-    $('vozceu').hidden = false;
-    await espera(420);
-    quemFala = null; poseConversa = 'pensar';
-    await espera(320);
-    $('vozceu').hidden = true;
+    SOM.ouve();
+    const [frase, aula] = vozDiz(o);
+    if (aula) await fala('voce', frase);
+    else {
+      quemFala = 'voce'; poseConversa = 'olhar'; $('vozceu').querySelector('p').textContent = frase; $('vozceu').hidden = false;
+      await espera(700 + frase.length * 18);
+      quemFala = null; $('vozceu').hidden = true;
+    }
     pendente = false;
     await cumpre(o.ordens || [o.ordem]);
   });
@@ -669,11 +676,11 @@ function escolhe(o) {
 function mandaParar() {
   if (fechaCartao) fechaCartao();
   if (pulaFala) pulaFala();
-  conversa(async () => { fila.length = 0; salva(); abreMenu('raiz'); await fala('heroi', 'Parei. E agora?'); });
+  conversa(async () => { fila.length = 0; salva(); abreMenu('raiz'); await fala('heroi', varia('parei', ['Parei, parei! Decide aí.', 'Ué, mudou de ideia?', 'Agora que eu tava pegando o ritmo?'])); });
 }
 
 async function cumpre(ordens) {
-  const vou = [];
+  const vou = [], jaTinha = fila.some(f => !f.sempre && !f.auto);
   for (const o of ordens) {
     const r = responde(o, vou.length > 0 || fila.some(f => !f.sempre && !f.auto));
     if (r.tarefa) {
@@ -686,37 +693,37 @@ async function cumpre(ordens) {
     }
   }
   // Não espera a fala acabar: ele já sai andando enquanto responde.
-  if (vou.length) { fala('heroi', `${sorteia(['Deixa comigo!', 'Beleza!', 'Pode deixar!'])} ${fila.length > vou.length ? 'Depois disso eu vou' : 'Vou'} ${lista(vou)}.`); poseConversa = null; }
+  if (vou.length) { fala('heroi', reage(ordens, jaTinha)); poseConversa = null; }
 }
 
 const achou = i => S.achados.includes(i);
 function responde(o, temFila) {
   switch (o.t) {
-    case 'missao': return { diz: objetivoAtual() ? `Primeiro, ${objetivoAtual().txt.toLowerCase()}. E no fim, descobrir por que eu vim parar aqui.` : 'Sobreviver a gente já sabe. Agora falta entender essas pistas.' };
-    case 'batizar': S.nome = o.nome; salva(); return { diz: `${o.nome}? Gostei! Agora eu sou ${o.nome}.`, menu: 'raiz' };
+    case 'missao': return { diz: objetivoAtual() ? `Quem guia aqui é você, ué! Pra mim, o plano é ${objetivoAtual().txt.toLowerCase()} e descobrir como eu vim parar aqui.` : 'Sobreviver eu já sei. Agora eu quero respostas, voz.' };
+    case 'batizar': S.nome = o.nome; salva(); return { diz: `${o.nome}? Tem cara de herói. Pode me chamar de ${o.nome}!`, menu: 'raiz' };
     case 'lembra': return { diz: S.sonhos ? `O último sonho não me sai da cabeça. ${SONHOS[S.sonhos - 1].txt}` : S.achados.length < 3 ? 'Eu lembro do meu nome... e mais nada.' : 'Nada ainda. Mas quando vi aquelas pistas, me deu um arrepio, como se eu já conhecesse este lugar.' };
     case 'lugar': return { diz: S.achados.length >= ACHADOS.length ? 'Alguém esteve aqui antes de mim. E acho que ainda está.' : achou(1) ? 'A terra continua dentro da neblina. Pode ser ilha, pode ser a ponta de um continente.' : 'Vejo mar pra três lados. No norte tem uma neblina que não sai do lugar.' };
     case 'tempo': return { diz: tempoAqui() };
     case 'inventario': {
       const t = Object.entries(S.inv).filter(([, n]) => n).map(([r, n]) => qtd(r, n));
-      return { diz: t.length ? `Eu tenho ${lista(t)}.` : 'Não tenho nada. Só a tanguinha.', pose: t.length ? null : 'vergonha' };
+      return { diz: t.length ? `Meu tesouro: ${lista(t)}.` : 'Nada! Eu só tenho esta tanguinha, e ela tá por um fio.', pose: t.length ? null : 'vergonha' };
     }
-    case 'estado': return { diz: S.sede < 30 ? 'Minha boca está seca. Preciso de água!' : S.fome < 30 ? 'Tô morrendo de fome!' : S.energia < 30 ? 'Tô um caco. Preciso dormir.' : S.feliz < 30 ? 'Tô meio triste. Queria me distrair.' : S.feliz > 75 ? 'Tô feliz da vida! Nem parece que estou perdido.' : 'Tô bem! Um pouco perdido, mas bem.' };
+    case 'estado': return { diz: S.sede < 30 ? 'Seco! Dá pra fazer fogo com a minha língua.' : S.fome < 30 ? 'Com uma fome de comer casca de árvore!' : S.energia < 30 ? 'Um caco. Tô dormindo em pé.' : S.feliz < 30 ? 'Pra baixo. Isso aqui cansa, sabia?' : S.feliz > 75 ? 'Ótimo! Tô quase gostando desse lugar. Quase!' : 'Vivo. Perdido, mas vivo. E você, como tá aí em cima?' };
     case 'dinheiro': {
       const n = Math.min(o.n || 50, S.carteira);
-      if (!n) return { diz: 'Sua carteira está vazia. Passeando eu acho umas moedas.' };
+      if (!n) return { diz: 'Sua carteira tá vazia, voz! Que guia mais quebrada. Deixa que eu acho umas moedas passeando.' };
       S.carteira -= n; S.inv.moeda += n; SOM.moeda(); solta(`+${n}`, 'moeda');
       confereMissao();
-      return { diz: `Caiu dinheiro do céu! Agora tenho ${qtd('moeda', S.inv.moeda)}.${S.alvo ? ' ' + pergunta(S.alvo.k, S.alvo.n) : ''}`, menu: 'raiz' };
+      return { diz: `Chuva de moeda! Você devia fazer isso mais vezes. Agora tenho ${qtd('moeda', S.inv.moeda)}.${S.alvo ? ' ' + pergunta(S.alvo.k, S.alvo.n) : ''}`, menu: 'raiz' };
     }
     case 'aprender': {
       const alvo = RECEITAS[o.k].vem || o.k, R = RECEITAS[alvo];
-      if (sabe(alvo)) return { diz: `Eu já sei fazer ${R.n}.` };
-      if (S.nivel < R.nv) return { diz: `Pra isso preciso chegar no nível ${R.nv}. Estou no ${S.nivel}.` };
-      if (!S.pontos) return { diz: 'Preciso de um ponto de receita. Ganho três quando subo de nível.' };
+      if (sabe(alvo)) return { diz: `Essa eu já sei, voz. Tá me estranhando?` };
+      if (S.nivel < R.nv) return { diz: `Calma! Isso é nível ${R.nv}, e eu ainda tô no ${S.nivel}.` };
+      if (!S.pontos) return { diz: 'Acabaram os pontos! Cada nível dá três. Ou você libera uns de graça?' };
       S.pontos--; S.sabe[alvo] = true; SOM.pronto(); confereMissao(); salva();
       const a = S.alvo && (RECEITAS[S.alvo.k].vem || S.alvo.k) === alvo ? S.alvo : { k: alvo, n: 1, pai: S.alvo };
-      return { diz: `Aprendi a fazer ${R.n}! ${pergunta(a.k, a.n)}`, ficha: a };
+      return { diz: `${varia('aprendi', ['Opa! Entrou tudo na minha cabeça de uma vez!', 'Que sensação esquisita. De repente eu simplesmente sei!', 'Ah, então é assim que se faz!'])} ${pergunta(a.k, a.n)}`, ficha: a };
     }
     case 'fazer': {
       const p = temFila ? null : impede(o.k, o.n || 1);
@@ -724,34 +731,34 @@ function responde(o, temFila) {
     }
     case 'pegar':
       if (o.r === 'minerio' && !temFila && S.tem.picareta && !melhor('picareta')) return responde({ t: 'reparar', k: 'picareta' });
-      if (o.r === 'minerio' && !temFila && !melhor('picareta')) return { diz: `Minério é duro demais pra mão. ${pergunta('picareta')}`, ficha: { k: 'picareta', n: 1, pai: S.alvo } };
+      if (o.r === 'minerio' && !temFila && !melhor('picareta')) return { diz: `Com a mão? Eu perco pra pedra! ${pergunta('picareta')}`, ficha: { k: 'picareta', n: 1, pai: S.alvo } };
       return { tarefa: { ...o, feito: 0 }, diz: o.sempre ? `farmar ${NOMES[o.r][1]} até você mandar parar` : `pegar ${qtd(o.r, o.n)}` };
     case 'horta': {
-      if (!S.tem.horta && !temFila) return { diz: `Ainda não temos horta. ${pergunta('horta')}`, ficha: { k: 'horta', n: 1 } };
+      if (!S.tem.horta && !temFila) return { diz: `Que horta? ${pergunta('horta')}`, ficha: { k: 'horta', n: 1 } };
       return { tarefa: { t: 'horta' }, diz: 'cuidar da horta' };
     }
-    case 'explorar': return S.achados.length >= ACHADOS.length ? { diz: 'Não vejo mais nenhuma pista por aqui.' } : { tarefa: { t: 'explorar' }, diz: 'procurar uma pista' };
+    case 'explorar': return S.achados.length >= ACHADOS.length ? { diz: 'Já revirei tudo. Não tem mais pista nenhuma por aqui.' } : { tarefa: { t: 'explorar' }, diz: 'procurar uma pista' };
     case 'passear': return { tarefa: { t: 'passear' }, diz: 'dar uma volta' };
     case 'ir': return { tarefa: { ...o }, diz: { neblina: 'até a neblina', praia: 'pra praia', base: 'voltar pra base' }[o.lugar] };
     case 'reparar': {
       const falta = temFila ? [] : faltaReparo(o.k), nome = RECEITAS[o.k].n;
       if (!falta.length) return { tarefa: { ...o }, diz: `consertar ${nome} na estação` };
       const p = irReparar(o.k);
-      return { diz: `Pra consertar ${nome} preciso de ${lista(falta.map(([r, f]) => `mais ${qtd(r, f)}`))}. Posso buscar?`, menu: [p], pergunta: 'Busco e conserto?' };
+      return { diz: `Consertar com o quê? Pra arrumar ${nome} ainda faltam: ${lista(falta.map(([r, f]) => qtd(r, f)))}.`, menu: [p], pergunta: 'Busco e conserto?' };
     }
     case 'limpar': return { tarefa: { t: 'limpar' }, diz: 'limpar uma área 3x3' };
-    case 'curar': return S.inv.elixir || temFila ? { tarefa: { t: 'curar' }, diz: 'tomar o elixir' } : { diz: `Não tenho elixir. ${pergunta('elixir')}`, ficha: { k: 'elixir', n: 1, pai: S.alvo } };
+    case 'curar': return S.inv.elixir || temFila ? { tarefa: { t: 'curar' }, diz: 'tomar o elixir' } : { diz: `Que elixir? ${pergunta('elixir')}`, ficha: { k: 'elixir', n: 1, pai: S.alvo } };
     case 'guardar': case 'mover': case 'preparar':
-      if (!S.tem.bau && !temFila) return { diz: `Ainda não tenho baú. ${pergunta('bau')}`, ficha: { k: 'bau', n: 1, pai: S.alvo } };
+      if (!S.tem.bau && !temFila) return { diz: `Que baú? ${pergunta('bau')}`, ficha: { k: 'bau', n: 1, pai: S.alvo } };
       return { tarefa: { ...o }, diz: { guardar: 'guardar tudo no baú', mover: o.para === 'bau' ? 'guardar no baú' : 'pegar no baú', preparar: 'me preparar pra expedição' }[o.t] };
     case 'beber': return { tarefa: { t: 'beber' }, diz: S.achouRio ? 'beber água' : 'procurar água doce' };
     case 'pescar': case 'cacar':
       if (S.tem.lanca && !inteira('lanca') && (o.t === 'pescar' || !inteira('arco')) && !temFila) return responde({ t: 'reparar', k: 'lanca' });
-      if (!S.tem.lanca && !S.tem.arco && !temFila) return { diz: `Com a mão eu não pego nada. ${pergunta('lanca')}`, ficha: { k: 'lanca', n: 1, pai: S.alvo } };
+      if (!S.tem.lanca && !S.tem.arco && !temFila) return { diz: `Na mão? O bicho ri da minha cara. ${pergunta('lanca')}`, ficha: { k: 'lanca', n: 1, pai: S.alvo } };
       return { tarefa: { ...o, r: o.t === 'pescar' ? 'peixe' : 'carne', feito: 0 }, diz: o.t === 'pescar' ? `pescar ${o.n} ${o.n > 1 ? 'peixes' : 'peixe'}` : 'caçar' };
-    case 'covo': return S.tem.armadilha || temFila ? { tarefa: { t: 'covo' }, diz: 'recolher a armadilha' } : { diz: `Ainda não temos armadilha. ${pergunta('armadilha')}`, ficha: { k: 'armadilha', n: 1 } };
+    case 'covo': return S.tem.armadilha || temFila ? { tarefa: { t: 'covo' }, diz: 'recolher a armadilha' } : { diz: `Que armadilha? ${pergunta('armadilha')}`, ficha: { k: 'armadilha', n: 1 } };
     case 'comer': return !(o.r ? S.inv[o.r] : comida()) && !temFila
-      ? o.r && o.r !== 'fruta' ? { diz: `Não tenho ${NOMES[o.r][0]}. Dá pra assar na fogueira.` } : { diz: 'Não tenho frutinha. Quer que eu colha?', menu: [{ txt: 'Colher 5 frutinhas', ordem: { t: 'pegar', r: 'fruta', n: 5 } }], pergunta: 'Colho comida?' }
+      ? o.r && o.r !== 'fruta' ? { diz: `Bem que eu queria! Mas não tem ${NOMES[o.r][0]}, não!` } : { diz: 'Comer o quê? Não tem nem uma frutinha!', menu: [{ txt: 'Colher 5 frutinhas', ordem: { t: 'pegar', r: 'fruta', n: 5 } }], pergunta: 'Colho comida?' }
       : { tarefa: { ...o }, diz: 'comer' };
     case 'dormir': return { tarefa: { t: 'dormir' }, diz: 'dormir um pouco' };
     case 'banho': return { tarefa: { t: 'banho' }, diz: 'tomar um banho de mar' };
@@ -762,13 +769,14 @@ function responde(o, temFila) {
 // Diz por que não dá pra fazer agora e qual ficha mostra o que falta. Devolve null quando dá.
 function impede(k, n) {
   const R = RECEITAS[k], alvo = R.vem || k, ficha = S.alvo && S.alvo.k === k ? S.alvo : { k, n, pai: S.alvo };
-  if (!R.repete && S.tem[k]) return { diz: `Isso eu já fiz: ${R.n}.` };
-  if (!sabe(k)) return { ficha, diz: S.nivel < RECEITAS[alvo].nv ? `Ainda não sei fazer ${R.n}. Aprendo no nível ${RECEITAS[alvo].nv}, e estou no ${S.nivel}. Coletar e craftar me dá experiência.`
-    : !S.pontos ? `Ainda não sei fazer ${R.n}, e estou sem ponto de receita. Ganho três no próximo nível.` : `Ainda não sei fazer ${R.n}. Quer gastar um ponto pra eu aprender?` };
-  if (R.onde && !S.tem[R.onde]) return { ficha, diz: `Pra fazer ${nomeAlvo(k, n)} eu preciso antes de uma ${RECEITAS[R.onde].n}.` };
+  if (!R.repete && S.tem[k]) return { diz: `De novo? Eu já fiz ${R.n}, ó.` };
+  if (!sabe(k)) return { ficha, diz: S.nivel < RECEITAS[alvo].nv ? `${maiuscula(R.n)}? Isso é coisa de nível ${RECEITAS[alvo].nv}, e eu tô no ${S.nivel}. Preciso de mais experiência.`
+    : !S.pontos ? `${maiuscula(R.n)}? Não faço ideia de como faz, e meus pontos acabaram. Só no próximo nível.` : varia('naosei', [`${maiuscula(R.n)}? Eu nem sei por onde começa. Me ensina!`, `Gostei da ideia. Mas eu nunca fiz ${nomeAlvo(k, 1)} na vida.`]) };
+  if (R.onde && !S.tem[R.onde]) return { ficha, diz: `E eu faço isso onde, no joelho? Primeiro precisa de uma ${RECEITAS[R.onde].n}.` };
   const falta = Object.entries(R.c).map(([r, c]) => [r, c * n - S.inv[r]]).filter(([, f]) => f > 0);
   if (!falta.length) return null;
-  return { ficha, diz: `Pra ${verbo(k).toLowerCase()} ${nomeAlvo(k, n)} ${falta.length > 1 || falta[0][1] > 1 ? 'faltam' : 'falta'} ${lista(falta.map(([r, f]) => qtd(r, f)))}.` };
+  const oque = lista(falta.map(([r, f]) => qtd(r, f)));
+  return { ficha, diz: varia('falta', [`Gostei! Só que ainda faltam: ${oque}.`, `E eu vou fazer com o quê, com vento? Faltam: ${oque}.`, `Tô dentro! Mas a conta não fecha. Faltam: ${oque}.`]) };
 }
 
 function ganhaXp(n) {
@@ -776,7 +784,12 @@ function ganhaXp(n) {
   while (S.xp >= xpDoNivel(S.nivel)) {
     S.xp -= xpDoNivel(S.nivel); S.nivel++; S.pontos += 3; SOM.nivel();
     const nv = S.nivel;
-    conversa(() => fala('heroi', `Subi pro nível ${nv}! Ganhei 3 pontos pra aprender receitas.`, 'feliz'));
+    conversa(async () => {
+      if (S.aulas.nivel) return fala('heroi', `Nível ${nv}! ${varia('nivel', NIVEIS)}`, 'feliz');
+      S.aulas.nivel = true;
+      await fala('heroi', 'Uma luz passou por mim! Peraí... eu tenho NÍVEL?!', 'susto');
+      await fala('voce', `Tem, e agora você está no nível ${nv}. Cada nível dá 3 pontos pra aprender receitas novas.`);
+    });
   }
 }
 function confereMissao() {
@@ -786,8 +799,7 @@ function confereMissao() {
   SOM.pronto(); pintaPainel(); salva();
   return true;
 }
-const falaMissao = () => objetivoAtual() ? `Objetivo cumprido! Agora eu sugiro ${diz(sugestao())}. Pode ser?` : 'A gente já sabe sobreviver. Mas essas pistas não me saem da cabeça. O que será que aconteceu comigo?';
-const diz = s => s.fala || s.txt[0].toLowerCase() + s.txt.slice(1);
+const falaMissao = () => desejo();
 function salva() { S.mapa = nos.map(n => [n.tipo, n.x, n.y, n.q, Math.round(n.volta)]); localStorage.setItem('ilha', JSON.stringify(S)); }
 
 /* ================= TAREFAS ================= */
@@ -947,8 +959,8 @@ const FAZ = {
     if (R.repete) { S.inv[tf.k]++; solta('+1', tf.k); } else S.tem[tf.k] = true;
     ganhaXp(R.repete ? 3 : 8); SOM.pronto(); lascas(l.x, l.y - 16, ['#ffd45c', '#fff', '#ff9b3d'], 14);
     if (--tf.resta > 0) return false;
-    if (S.alvo && S.alvo.k === tf.k) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = true; }
-    return { diz: tf.k === 'roupa' ? 'Finalmente vestido! Adeus, tanguinha.' : `Pronto! Fiz ${tf.n > 1 ? qtd(tf.k, tf.n) : `${R.art} ${R.n}`}.`, pose: 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
+    if (S.alvo && S.alvo.k === tf.k) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = !auto; }
+    return { diz: tf.k === 'roupa' ? 'Finalmente vestido! Descanse em paz, tanguinha.' : `${varia('fiz', ['Eu que fiz!', 'Ficou melhor do que eu esperava.', 'Pode aplaudir, voz.', 'Obra-prima!'])} ${tf.n > 1 ? `Saíram ${qtd(tf.k, tf.n)}.` : `Olha só que ${R.n}!`}`, pose: 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
   },
   horta(tf, dt) {
     if (!S.tem.horta) return responde({ t: 'horta' });
@@ -961,7 +973,7 @@ const FAZ = {
       return { diz: 'Colhi 8 frutinhas da horta! Já dá pra plantar de novo.', pose: 'feliz', festa: 'fruta' };
     }
     if (H.t < 0) {
-      if (!S.inv.fruta) return { diz: 'Preciso de uma frutinha pra usar de semente.', menu: [{ txt: 'Buscar frutinha e plantar', ordens: [{ t: 'pegar', r: 'fruta', n: 1 }, { t: 'horta' }] }], pergunta: 'Busco a semente?' };
+      if (!S.inv.fruta) return { diz: 'Plantar o quê, ar? Não tem nem uma frutinha pra semente.', menu: [{ txt: 'Buscar frutinha e plantar', ordens: [{ t: 'pegar', r: 'fruta', n: 1 }, { t: 'horta' }] }], pergunta: 'Busco a semente?' };
       if (!trabalha(tf, dt, 2.2, 'pegar')) return false;
       S.inv.fruta--; H.t = 0; H.regada = false; ganhaXp(3);
       return { diz: 'Plantei! Se eu regar, cresce no dobro da velocidade.', pose: 'feliz', festa: 'broto' };
@@ -976,7 +988,7 @@ const FAZ = {
   },
   explorar(tf, dt) {
     if (tf.i === undefined) tf.i = pontosExplorar.map((p, i) => i).filter(i => !S.achados.includes(i)).sort((a, b) => Math.hypot(pontosExplorar[a].x - S.x, pontosExplorar[a].y - S.y) - Math.hypot(pontosExplorar[b].x - S.x, pontosExplorar[b].y - S.y))[0];
-    if (tf.i === undefined) return { diz: 'Não vejo mais nenhuma pista por aqui.' };
+    if (tf.i === undefined) return { diz: 'Já revirei tudo. Não tem mais pista nenhuma por aqui.' };
     const p = pontosExplorar[tf.i];
     if (!andaAte(tf, p.x - 18, p.y + 1, dt)) return false;
     heroi.dir = 'dir';
@@ -989,14 +1001,14 @@ const FAZ = {
   },
   comer(tf, dt) {
     const r = tf.r || melhorPrato() || 'fruta';
-    if (r === 'fruta' && S.inv.fruta && S.fome >= 59) return { diz: 'Só de frutinha eu não me sustento. Preciso de peixe ou de carne.', pose: 'pensar' };
+    if (r === 'fruta' && S.inv.fruta && S.fome >= 59) return { diz: 'Frutinha de novo, não! Só com isso eu não me sustento. Eu preciso de carne!', pose: 'pensar' };
     if (!S.inv[r]) return responde({ t: 'comer', r: tf.r });
     if (S.tem.bau && S.inv[r] && !naMochila(r)) { if (!FAZ.noBau(tf, dt)) return false; S.bau[r] = Math.max(0, noBau(r) - 3); return false; }
     tf.morde = (tf.morde || 0) + dt;
     if (tf.morde > .36) { tf.morde = 0; SOM.morde(); lascas(S.x + 4, S.y - 30, ['#e0433c', '#ffb09c'], 3); }
     if (!trabalha(tf, dt, 1.1, 'comer')) return false;
     S.inv[r]--; S.fome = r === 'fruta' ? Math.max(S.fome, Math.min(60, S.fome + PRATOS.fruta)) : Math.min(100, S.fome + PRATOS[r]); alegra(r === 'fruta' ? 1 : 8); if (r === 'peixeA' || r === 'carneA') S.refeicoes++; letreiros.push({ txt: 'Nhac!', x: S.x, y: S.y - 42, v: 1 });
-    return (S.fome > 80 || !(tf.r ? S.inv[r] : comida()) || (r === 'fruta' && S.fome >= 59)) && (S.fome > 80 ? { diz: sorteia(['Uau! Barriga cheia!', 'Que delícia! Tô cheinho!', 'Opa, escapou um arroto. Que comida boa!']), pose: 'feliz', festa: r, som: 'cheia' } : { diz: S.fome >= 59 && r === 'fruta' ? 'Enganou a fome. Mas só de frutinha eu não me sustento!' : 'Hum, comi tudo que tinha. Cabia mais um pouquinho.' });
+    return (S.fome > 80 || !(tf.r ? S.inv[r] : comida()) || (r === 'fruta' && S.fome >= 59)) && (S.fome > 80 ? { diz: sorteia(['Uau! Barriga cheia!', 'Que delícia! Tô cheinho!', 'Opa, escapou um arroto. Que comida boa!']), pose: 'feliz', festa: r, som: 'cheia' } : { diz: S.fome >= 59 && r === 'fruta' ? 'Enganou a barriga. Mas só com frutinha eu não me alimento. Eu preciso de carne!' : 'Hum, comi tudo que tinha. Cabia mais um pouquinho.' });
   },
   // Corta tudo dentro de um quadrado e deixa o lugar livre de vez.
   limpar(tf, dt) {
@@ -1095,7 +1107,7 @@ const FAZ = {
     tf.mira = 0; gasta('lanca'); S.energia = Math.max(0, S.energia - .8); lascas(S.x + 14, S.y - 2, ['#9fe0f0', '#fff'], 10);
     if (Math.random() > .7) { SOM.gole(); letreiros.push({ txt: 'Escapou!', x: S.x, y: S.y - 42, v: 1.2 }); return false; }
     S.inv.peixe++; tf.feito++; ganhaXp(3); SOM.pega('fruta'); solta('+1', 'peixe');
-    return tf.feito >= tf.n && { diz: `Peguei ${tf.feito > 1 ? `${tf.feito} peixes` : 'um peixe'} com a lança! ${S.tem.fogueira ? 'Agora é só assar.' : 'Cru não dá. Preciso de uma fogueira.'}`, pose: 'feliz', festa: 'peixe' };
+    return tf.feito >= tf.n && { diz: `Peguei ${tf.feito > 1 ? `${tf.feito} peixes` : 'um peixe'} com a lança! ${S.tem.fogueira ? 'Hoje tem peixe assado!' : 'Mas cru eu não como. Tá pensando que eu sou o quê, um urso?'}`, pose: 'feliz', festa: 'peixe' };
   },
   cacar(tf, dt) {
     if (tiro) return false;
@@ -1188,7 +1200,7 @@ const FAZ = {
 function desmaia() {
   fila.length = 0; onca = null; calmaria = 120; S.vida = 40; S.sede = Math.max(S.sede, 45); S.fome = Math.max(S.fome, 35); S.x = BASE.x; S.y = BASE.y + 30; heroi.pose = 'parado';
   if (pulaFala) pulaFala();
-  conversa(() => fala('heroi', 'Eu desmaiei... Mas quem me trouxe de volta pra cá?', 'susto'));
+  conversa(() => fala('heroi', 'Eu apaguei... Mas quem me trouxe pra cá? Foi você, voz?', 'susto'));
 }
 function atualiza(dt) {
   heroi.t += dt; relogio += dt;
@@ -1203,12 +1215,13 @@ function atualiza(dt) {
   S.fome = Math.max(0, S.fome - dt * .12);
   // Três dias de jogo sem beber secam a barra inteira.
   const sedeAntes = S.sede; S.sede = Math.max(0, S.sede - dt * 100 / (3 * DIA));
-  if (sedeAntes >= 25 && S.sede < 25) conversa(async () => { fala('heroi', 'Que sede... Preciso de água.'); });
+  if (sedeAntes >= 25 && S.sede < 25) conversa(async () => { fala('heroi', 'Voz, é sério: eu vou secar aqui!'); });
   S.vida = Math.max(0, Math.min(100, S.vida + dt * (!S.sede ? -.5 : !S.fome ? -.2 : S.fome > 30 && S.sede > 30 ? (heroi.pose === 'dormir' ? 2 : .12) : 0)));
   if (!S.vida) desmaia();
   if (S.tem.armadilha && S.covo.n < 3 && (S.covo.t += dt) > 70) S.covo = { t: 0, n: S.covo.n + 1 };
   if (tiro && (tiro.t += dt * 3.5) >= 1) { const f = tiro.fim; tiro = null; f(); }
   alegra(-dt * (S.fome < 20 ? .2 : .06));
+  vontadePropria(dt);
   if (conversando) return;
   progresso = null; heroi.ferramenta = null;
   if (!fila.length) { heroi.pose = 'parado'; if (heroi.dir === 'cima') heroi.dir = 'baixo'; return; }
@@ -1241,7 +1254,7 @@ function mede() {
   tela.width = vw; tela.height = vh; tela.style.width = vw * esc + 'px'; tela.style.height = vh * esc + 'px';
   ctx.imageSmoothingEnabled = false;
 }
-// O herói fica na área livre entre o topo e o painel, um pouco abaixo do meio pra sobrar espaço pro balão.
+// O herói fica na área livre entre o topo e as barras de baixo, quase no meio, com espaço pro balão.
 const area = { alto: 0, livre: 0, meio: 0, esq: 0 };
 function medeArea() {
   const p = $('painel').getBoundingClientRect(), tem = !$('painel').hidden, H = innerHeight;
@@ -1254,9 +1267,10 @@ function medeArea() {
   area.meio = area.esq ? (area.esq + area.livre) / 2 : largo ? p.left / 2 : tem && aberto && p.bottom > centroLivre() - 30 * esc ? Math.max(70, p.left / 2) : innerWidth / 2;
 }
 function centroLivre() {
-  const ficha = $('ficha').hidden || area.esq ? 0 : $('ficha').offsetHeight + 8, h = innerHeight - area.alto - ficha;
+  // Deitado, as barras ficam no canto esquerdo e não tapam ele; em pé, contam como espaço ocupado.
+  const barras = innerHeight <= 520 ? 0 : $('rodape').offsetHeight + 8, h = innerHeight - area.alto - barras;
   if (!$('inicio').hidden) return innerHeight * .3;
-  return $('hud').hidden ? innerHeight * .55 : area.alto + h * (ficha ? .72 : innerWidth <= 640 && h > 380 ? .76 : .6);
+  return $('hud').hidden ? innerHeight * .5 : area.alto + h * .54;
 }
 // Balão sempre logo acima da cabeça, sem subir em cima do topo da tela nem sair pelos lados.
 function poeBalao(el, x, cabeca) {
@@ -1390,7 +1404,7 @@ function mexeOnca(dt) {
     onca = { x, y: S.y, lado: -lado, t: 0 }; SOM.rosna();
     if (!fila.some(f => f.t === 'fugir')) fila.unshift({ t: 'fugir', auto: true });
     if (pulaFala) pulaFala();
-    conversa(async () => { fala('heroi', 'UMA ONÇA! Corre!', 'susto'); });
+    conversa(async () => { fala('heroi', 'ONÇA! Pernas pra que te quero!', 'susto'); });
     return;
   }
   if (conversando) return;
@@ -1398,7 +1412,7 @@ function mexeOnca(dt) {
   if (onca.vai || dentro || onca.t > 12 || casa < 75 || !noite()) { onca.vai = true; onca.x -= onca.lado * 70 * dt; if (Math.abs(onca.x - S.x) > 260) { onca = null; calmaria = 100; } return; }
   const dx = S.x - onca.x, dy = S.y - onca.y, d = Math.hypot(dx, dy);
   onca.lado = Math.sign(dx) || 1; onca.x += dx / d * 72 * dt; onca.y += dy / d * 72 * dt;
-  if (d < 14) { onca.vai = true; onca.lado *= -1; S.vida = Math.max(0, S.vida - 35); alegra(-15); lascas(S.x, S.y - 20, ['#e0433c'], 8); conversa(async () => { fala('heroi', 'Ai! Ela me arranhou! Preciso me cuidar.', 'susto'); }); }
+  if (d < 14) { onca.vai = true; onca.lado *= -1; S.vida = Math.max(0, S.vida - 35); alegra(-15); lascas(S.x, S.y - 20, ['#e0433c'], 8); conversa(async () => { fala('heroi', 'AI! Ela me arranhou! Isso não é um jogo, voz, isso DÓI!', 'susto'); }); }
 }
 function mexeBichos(dt) {
   for (const b of bichos) {
@@ -1515,16 +1529,16 @@ async function intro() {
     ['heroi', 'Oh, meu Deus... onde eu estou?', 'susto'], ['heroi', 'O que aconteceu?', 'falar'], ['heroi', 'Cadê minhas roupas?!', 'vergonha'],
     ['voce', 'Não se preocupe! Você foi transportado para um jogo de sobrevivência.', 'olhar'],
     ['heroi', 'Um jogo?! E quem está falando? Essa voz vem do céu?', 'falar'],
-    ['voce', 'Vem! Eu vou te ajudar a fazer todas as coisas.', 'olhar'],
+    ['voce', 'Quem guia você neste jogo sou eu. Eu ensino, você faz, e a gente te mantém vivo.', 'olhar'],
     ['voce', 'Primeiro você vai precisar de ferramentas e comida.', 'olhar'],
-    ['heroi', 'Tá bom, voz do céu. É só mandar que eu faço!', 'falar'],
+    ['heroi', 'Tá... Mas já aviso: eu não sou de obedecer qualquer voz, não. Me convence!', 'falar'],
   ];
   for (const [q, t, p] of cenas) { if (pulou) break; await fala(q, t, p); if (!pulou) await espera(250); }
   $('pular').hidden = true;
-  comecaJogo('O que você quer que eu faça primeiro?');
+  comecaJogo(desejo());
 }
 function comecaJogo(texto) {
-  emIntro = false; heroi.pose = 'parado'; $('painel').hidden = false; $('hud').hidden = false; $('calendario').hidden = false;
+  emIntro = false; heroi.pose = 'parado'; if (auto) aberto = false; $('painel').hidden = false; $('hud').hidden = false; $('calendario').hidden = false;
   abreMenu('raiz'); pintaPainel(); salva();
   conversa(() => fala('heroi', texto));
 }
@@ -1533,7 +1547,7 @@ function inicia(continuar) {
   // O celular só libera a voz se a primeira fala sair do toque no botão.
   if (narra && window.speechSynthesis) { achaVoz(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }
   $('inicio').hidden = true;
-  if (continuar) { S = Object.assign(novoEstado(), JSON.parse(localStorage.getItem('ilha'))); if (S.mapa) nos.splice(0, nos.length, ...S.mapa.map(([tipo, x, y, q, volta]) => ({ tipo, x: noRio(x, y) ? Math.round(rioX(y)) + 22 : x, y, q, volta, treme: 0 }))); S.inv = { ...novoEstado().inv, ...S.inv }; S.sabe.lanca = true; cam = { x: S.x, y: S.y }; comecaJogo('Voz do céu! Você voltou! O que eu faço?'); }
+  if (continuar) { S = Object.assign(novoEstado(), JSON.parse(localStorage.getItem('ilha'))); if (S.mapa) nos.splice(0, nos.length, ...S.mapa.map(([tipo, x, y, q, volta]) => ({ tipo, x: noRio(x, y) ? Math.round(rioX(y)) + 22 : x, y, q, volta, treme: 0 }))); S.inv = { ...novoEstado().inv, ...S.inv }; S.sabe.lanca = true; cam = { x: S.x, y: S.y }; comecaJogo('Olha quem voltou! Achei que tinha me largado aqui, voz.'); }
   else intro();
 }
 
@@ -1585,7 +1599,7 @@ $('fechaDiario').onclick = () => $('diario').close();
 function trocaSom() { vozLigada = !vozLigada; localStorage.setItem('ilhaSom', vozLigada ? 'sim' : 'nao'); pintaMenu(); }
 let auto = localStorage.getItem('ilhaAuto') === 'sim', esperaAuto = 0;
 function trocaAuto() {
-  auto = !auto; localStorage.setItem('ilhaAuto', auto ? 'sim' : 'nao'); esperaAuto = 0;
+  auto = !auto; aberto = !auto; localStorage.setItem('ilhaAuto', auto ? 'sim' : 'nao'); esperaAuto = 0;
   if (auto) abreMenu('raiz'); else pintaMenu();
 }
 $('autoPara').onclick = trocaAuto;

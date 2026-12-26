@@ -1,0 +1,174 @@
+/* Tudo que ele reclama, responde e tudo que a voz ensina. Ele tem opinião; a voz é a guia do jogo. */
+
+// Passa por todas as frases antes de repetir alguma.
+const jaDisse = {};
+function varia(chave, l) {
+  if (!jaDisse[chave] || !jaDisse[chave].length) jaDisse[chave] = l.map((_, i) => i).sort(() => Math.random() - .5);
+  return l[jaDisse[chave].pop() % l.length];
+}
+const maiuscula = t => t[0].toUpperCase() + t.slice(1);
+
+// Vontades do corpo, da mais urgente pra menos. Ele reclama; quem decide o que fazer é a voz.
+const VONTADES = [
+  ['vida', () => S.vida < 45, ['Ai, tá doendo tudo. Isso aqui não era pra ser um jogo?', 'Tô todo arrebentado. Minha vida tá no vermelho, né?']],
+  ['sede', () => S.sede < 35, ['Minha boca tá um deserto.', 'Que sede! Eu daria um dedo por um copo d’água.', 'Tô tão seco que nem cuspir eu consigo.']],
+  ['fome', () => S.fome < 30, ['Nossa, que fome!', 'Ouviu esse barulho? Não era bicho, era minha barriga.', 'Tô com tanta fome que aquela pedra tá parecendo um pão.']],
+  ['sono', () => S.energia < 20, ['Tô caindo de sono...', 'Meus olhos tão fechando sozinhos.', 'Não aguento mais nada hoje. Acabou a bateria.']],
+  ['peso', () => S.tem.bau && carga() > 60, ['Minhas costas! Eu não sou mula de carga, sabia?', 'Tô carregando a floresta inteira nas costas.']],
+  ['tedio', () => S.feliz < 25, ['Trabalhar, trabalhar, trabalhar. E a diversão, cadê?', 'Tô de saco cheio. Nem uma musiquinha tem aqui.']],
+];
+// O que ele quer da vida em cada parte do jogo.
+const DESEJOS = {
+  junta: ['Tá, tô pelado, sozinho e de mãos vazias. Por onde começa esse jogo?'],
+  agua: ['Isso aqui tudo em volta é água salgada. Eu vou morrer de sede olhando pro mar?'],
+  bancada: ['Não dá pra montar nada direito agachado no chão, na areia.'],
+  machado: ['Arrancar galho na unha não é vida. Olha o estado da minha mão!'],
+  lanca: ['Só com frutinha eu não me sustento. Eu preciso de comida de verdade!'],
+  fogueira: ['Peixe cru eu não como, já vou avisando. E de noite aqui é um breu.'],
+  refeicao: ['Fogo eu já tenho. Agora só falta o jantar aparecer.'],
+  cabana: ['Dormir no chão? E se entrar uma formiga no meu nariz?'],
+  roupa: ['Eu tô de TANGUINHA. Isso não te incomoda? Porque me incomoda.'],
+  cacada: ['Peixe é bom, mas tem umas capivaras me olhando com cara de churrasco.'],
+  bau: ['Onde eu enfio tanta tralha? Eu só tenho dois braços!'],
+  limpa: ['Isso aqui tá mais mato que casa. Mal dá pra andar.'],
+  cabaca: ['Toda vez que dá sede eu tenho que voltar no rio. Que canseira!'],
+  horta: ['Eu vivo correndo atrás de comida. Bem que ela podia vir até mim.'],
+  colheita: ['Já tenho a horta. E agora, eu fico olhando pra terra?'],
+  picareta: ['Tem umas pedras com um brilho estranho por aí. Bati com o punho e perdi pro mineral.'],
+  armadilha: ['Ficar parado esperando peixe me dá um sono... Não tem um jeito mais esperto?'],
+  elixir: ['E se aquela onça me pegar? Aqui não tem hospital, não.'],
+  explora2: ['Voz, uma coisa não sai da minha cabeça: como foi que eu vim parar aqui?'],
+  fornalha: ['Essas pedras brilhantes devem servir pra alguma coisa. Mas elas não derretem na fogueira.'],
+  machadoF: ['Esse machado de pedra tá me envergonhando na frente das árvores.'],
+  picaretaF: ['Quero uma picareta que faça a pedra ter medo de mim.'],
+  arco: ['Chegar pertinho de bicho com uma lança? Tem que ter um jeito mais seguro.'],
+  exploraTudo: ['Tem gente que passou por aqui antes de mim. Eu quero saber quem!'],
+  sonhos: ['Eu ando sonhando umas coisas esquisitas. Parecem lembranças, mas de quem?'],
+};
+const LIVRE = ['E agora, qual é a próxima aventura?', 'Eu já fui o cara da tanguinha. Olha só pra mim agora!', 'Isso aqui já tá ficando com cara de casa.', 'Tá quieto demais. Sempre que fica quieto, aparece uma onça.'];
+const corpoPede = () => VONTADES.find(v => v[1]());
+function desejo() {
+  const v = corpoPede(), o = objetivoAtual();
+  if (v) { S.pediu = v[0]; return varia(v[0], v[2]); }
+  const k = S.tem.bancada && emUso().find(k => estadoUso(k) < 20);
+  if (k) return estadoUso(k) ? `Esse barulho não é bom. ${maiuscula(RECEITAS[k].n)} tá nas últimas.` : `E eu faço o quê com ${RECEITAS[k].n} em pedaços?`;
+  return o ? varia('q' + o.id, DESEJOS[o.id]) : varia('livre', LIVRE);
+}
+
+// Primeira vez: a voz ensina como se faz.
+const AULAS = {
+  junta: 'Primeira missão: junte fruta, madeira e pedra. Galho caído e pedra solta dá pra pegar com a mão.',
+  beber: 'Água do mar dá mais sede ainda. Mas tem um riozinho de água doce descendo da neblina. Vai lá!',
+  comer: 'Comida enche a barra verde. Fruta engana a fome; peixe e carne assados sustentam de verdade.',
+  dormir: 'Dormir recupera energia e vida. E presta atenção no que você sonhar.',
+  pescar: 'Pescar é paciência. Fica parado na beira do rio, espera a sombra chegar perto e espeta.',
+  cacar: 'Cutia e capivara são sua caça. Chega devagar e mira bem, que se errar o bicho foge. E da onça, você corre!',
+  explorar: 'Tem pistas escondidas nesse lugar. Olha bem o chão, que alguém deixou coisa pra trás.',
+  limpar: 'Escolhe um quadrado e corta tudo que tem dentro. Junta material e abre espaço pra construir.',
+  guardar: 'O que está no baú não pesa nas costas, e continua valendo pras construções.',
+  preparar: 'Regra de aventureiro: ninguém sai sem arma, comida, água e remédio.',
+  horta: 'Enterra uma fruta, joga água e espera. Regada, cresce no dobro da velocidade.',
+  dancar: 'Quem está triste trabalha devagar. Então dança! Ninguém está olhando. Só eu.',
+  covo: 'A armadilha trabalha sozinha. Você só passa lá e recolhe os peixes.',
+  reparar: 'Tudo que se usa, gasta. Leva pra estação com um pouco de material que fica novo.',
+  curar: 'Isso é um elixir de cura. O gosto é horrível, mas funciona.',
+  banho: 'Um banho de mar devolve o ânimo. E você está precisando...',
+  passear: 'Dá uma volta. Quem anda acha moeda e material pelo caminho.',
+  aprender: 'Você ganha pontos quando sobe de nível. Com eles eu libero receitas na sua cabeça.',
+  minerio: 'Está vendo as pedras com manchas alaranjadas? É minério de ferro. Bate nelas com a picareta.',
+  bancada: 'Vou te ensinar a montar uma estação de trabalho. É nela que nascem as ferramentas.',
+  machado: 'Vou te ensinar a fazer um machado: pedra lascada, cabo de madeira e força no braço.',
+  lanca: 'Vou te ensinar a fazer uma lança: vara comprida, pedra afiada na ponta e fibra amarrando. Com ela você pesca e caça.',
+  fogueira: 'Vou te ensinar a fazer uma fogueira. Ela assa o que você pescar e espanta a onça de noite.',
+  peixeA: 'Espeta o peixe num galho e deixa perto da brasa. Na brasa, não dentro do fogo!',
+  carneA: 'Carne vai na brasa até dourar. Nada de comer crua, que faz mal.',
+  assado: 'Fruta no espeto também assa. Fica docinha e enche mais.',
+  cabana: 'Vou te ensinar a levantar uma cabana. Dentro dela você descansa na metade do tempo.',
+  roupa: 'Vou resolver sua tanguinha: trança a fibra bem apertada que vira roupa.',
+  bau: 'Vou te ensinar a fazer um baú. Você guarda o que não usa e anda leve.',
+  cabaca: 'Vou te ensinar a fazer uma cabaça, o cantil da natureza. São 4 goles pra levar junto.',
+  horta_f: 'Vou te ensinar a fazer uma horta. Comida que nasce do lado de casa!',
+  picareta: 'Vou te ensinar a fazer uma picareta. Com ela você arranca minério de ferro da pedra.',
+  armadilha: 'Vou te ensinar a trançar uma armadilha. O peixe entra e não acha a saída.',
+  elixir: 'Vou te ensinar a fazer um elixir: fruta e fibra fervidas na fogueira. Leva sempre com você.',
+  fornalha: 'Vou te ensinar a construir uma fornalha. O fogo fechado esquenta muito mais, e aí o ferro se rende.',
+  barra: 'Minério e madeira na fornalha. O fogo separa o ferro da pedra, e você tira uma barra.',
+  machadoF: 'Agora é a Idade do Ferro! Vou te ensinar a fazer um machado de verdade.',
+  picaretaF: 'Vou te ensinar a fazer uma picareta de ferro. Pedra nenhuma vai te segurar.',
+  arco: 'Vou te ensinar a fazer um arco e flecha. Dá pra caçar de longe e errar bem menos.',
+};
+const CONVERSA_PURA = ['missao', 'estado', 'inventario', 'lembra', 'lugar', 'tempo', 'batizar', 'ir', 'mover'];
+// Devolve [frase, é aula]. Aula toca inteira; ordem repetida passa rápido.
+function vozDiz(o) {
+  const l = o.ordens || [o.ordem], d = l[l.length - 1];
+  if (d.t === 'dinheiro') return [`Toma ${qtd('moeda', Math.min(d.n || 50, S.carteira))}. Não gasta tudo de uma vez!`, false];
+  if (CONVERSA_PURA.includes(d.t)) return [o.txt, false];
+  const primeira = objetivoAtual() && objetivoAtual().id === 'junta' && l.length > 1;
+  const k = primeira ? 'junta' : d.t === 'pegar' ? (d.r === 'minerio' ? 'minerio' : null) : d.t === 'fazer' || d.t === 'aprender' && S.aulas.aprender ? (d.k === 'horta' ? 'horta_f' : d.k) : d.t;
+  if (k && AULAS[k] && !S.aulas[k]) { S.aulas[k] = true; return [k === 'fogueira' && S.inv.peixe + S.inv.carne ? `Vou te ensinar a fazer uma fogueira, pra cozinhar ${S.inv.peixe ? 'o peixe que você pescou' : 'a carne que você caçou'}. E ela ainda espanta a onça de noite.` : AULAS[k], true]; }
+  if (/^Buscar tudo/.test(o.txt)) return [varia('vbusca', ['Então vai buscar o que falta.', 'Missão: trazer tudo que falta.', 'O mundo é seu mercado. Pega o que falta!']), false];
+  const t = o.txt[0].toLowerCase() + o.txt.slice(1);
+  if (d.t === 'comer') return [varia('vcomer', ['Então come, ué!', 'Para tudo e vai comer.', 'Hora do rango!']), false];
+  if (d.t === 'beber') return [varia('vbeber', ['Então bebe água!', 'Vai beber água, antes que você seque.', 'Hidratação, meu herói!']), false];
+  if (d.t === 'dormir') return [varia('vdormir', ['Vai dormir. Eu fico de olho.', 'Cama! Amanhã tem mais.', 'Descansa, que o jogo não foge.']), false];
+  return [varia('vordem', [`Missão: ${t}.`, `Próximo passo: ${t}.`, `Agora escuta: ${t}.`, `Sua tarefa: ${t}.`]), false];
+}
+
+// Como ele reage quando recebe a tarefa.
+const REACAO = {
+  madeira: ['Lá vou eu brigar com árvore.', 'Madeira. Claro. Sempre madeira.', 'Desculpa aí, árvore. Nada pessoal.'],
+  pedra: ['Pedra de novo? Minhas costas mandam lembranças.', 'Já sei: a mais pesada é a que presta, né?', 'Vou procurar uma com cara de poucos amigos.'],
+  fibra: ['Vou arrancar mato. Que carreira gloriosa.', 'Capim eu pego. Só não me pede pra comer.', 'Isso coça, viu? Fica registrado.'],
+  fruta: ['Frutinha outra vez... tá, eu vou.', 'Vou colher. Mas uma eu como no caminho.', 'Fruta! Essa missão eu gosto.'],
+  minerio: ['Agora sim, coisa brilhante!', 'Vou lá dar umas pancadas. Tava precisando.'],
+  pescar: ['Deixa comigo e com meu olhar de águia.', 'Peixinho, peixinho... vem com o papai.', 'Se eu cair na água, a culpa é sua.'],
+  cacar: ['Vou no modo silencioso. Shhh!', 'Desculpa, bichinho. É você ou minha barriga.', 'Hoje o jantar corre. Vamos ver quem corre mais.'],
+  beber: ['Finalmente uma ordem que presta!', 'Já tô correndo!', 'Água! Sai da frente!'],
+  comer: ['Não precisa falar duas vezes!', 'Opa, essa missão é a minha cara.', 'Enfim, o melhor momento do dia.'],
+  dormir: ['Boa noite, voz. Não fica me olhando dormir.', 'Cinco minutinhos só...', 'Aleluia!'],
+  fazer: ['Hora de mostrar meu talento.', 'Peraí que o artista vai trabalhar.', 'Se ficar torto, é estilo.', 'Segura essa!'],
+  reparar: ['Vamos dar um jeito nessa velharia.', 'Mais fácil consertar do que fazer outra, né?'],
+  limpar: ['Vou passar o rodo nesse mato!', 'Faxina no meio da selva. Era só o que faltava.', 'Sai da frente que eu tô com vontade.'],
+  explorar: ['Tá, mas se eu sumir, você avisa alguém?', 'Mistério! Agora você falou a minha língua.', 'Vou. Mas com um pé atrás.'],
+  preparar: ['Arma, lanche e coragem. A coragem eu finjo.', 'Vou me arrumar que nem herói de verdade.'],
+  guardar: ['Ufa! Já não era sem tempo.', 'Minhas costas agradecem.'],
+  horta: ['Quem diria, virei agricultor.', 'Vou conversar com as plantinhas. Dizem que ajuda.'],
+  dancar: ['Não ri, hein!', 'Abre espaço que eu vou me soltar!'],
+  covo: ['Vamos ver quem caiu na minha armadilha.', 'Pesca pra preguiçoso. Adorei!'],
+  curar: ['Tem que ser tudo de uma vez?', 'Lá vem aquele gosto horrível...'],
+  passear: ['Vou esticar as pernas.', 'Passeio! Sem pressa nenhuma.'], banho: ['Tá dizendo que eu tô fedendo?', 'Banho? Se a água estiver gelada, eu volto correndo.'],
+  ir: ['Tá, vou lá ver.', 'Andar de novo? Tá bom, vai.'], mover: ['Peraí que eu arrumo isso.'],
+};
+function reage(ordens, jaTinha) {
+  const d = ordens[ordens.length - 1];
+  if (jaTinha) return varia('fila', ['Calma, eu só tenho dois braços! Termino isto e já vou.', 'Tá, tá, entra na fila.', 'Uma coisa de cada vez, voz!']);
+  if (!['comer', 'beber', 'dormir', 'curar', 'guardar'].includes(d.t)) {
+    if (S.fome < 30) return varia('comfome', ['Com essa fome? Tá bom, mas eu vou reclamando.', 'Eu vou. Mas se eu desmaiar de fome, a culpa é sua.']);
+    if (S.sede < 30) return varia('comsede', ['Trabalhar com a boca seca desse jeito? Tá, eu vou.']);
+    if (S.energia < 25) return varia('comsono', ['Eu tô um caco, mas tá bom...', 'Só mais essa, hein? Depois eu quero cama.']);
+    if (noite() && ['pegar', 'cacar', 'pescar', 'limpar', 'explorar'].includes(d.t) && Math.random() < .5) return varia('denoite', ['De noite? Com onça solta por aí? Fácil falar aí de cima!', 'Nesse escuro? Se eu pisar em alguma coisa mole, eu grito.']);
+  }
+  const itens = ordens.filter(o => o.t === 'pegar');
+  if (itens.length > 1 && ordens.length === itens.length) return varia('compras', ['Isso é uma missão ou uma lista de compras?', 'Tudo isso? Tá bom, chefe da lista.', 'Já entendi: sou o entregador oficial.']);
+  return varia('r' + (d.t === 'pegar' ? d.r : d.t), REACAO[d.t === 'pegar' ? d.r : d.t] || ['Tá bom, vamos ver no que dá.']);
+}
+const NIVEIS = ['Senti um arrepio bom. Tô mais forte!', 'Olha o braço, voz. Olha o braço!', 'Isso! Tô ficando perigoso.', 'Subi de novo! Quem é a tanguinha agora?'];
+// Enquanto espera ordem, ele cutuca a voz.
+const CUTUCA = ['Voz? Você ainda tá aí?', 'Alô? O céu caiu no sono?', 'Eu fico aqui parado, bonito, esperando. Sem problema.', 'Se demorar muito eu começo a conversar com a palmeira.', 'Você foi buscar um café e me largou aqui, foi?'];
+let paradoHa = 0, proximoCutuco = 40, olhaVontade = 0;
+function vontadePropria(dt) {
+  if (conversando || quemFala || pendente || fechaCartao || heroi.pose === 'dormir') return;
+  paradoHa = fila.length ? 0 : paradoHa + dt; if (fila.length) proximoCutuco = 40;
+  if ((olhaVontade += dt) < 1) return;
+  olhaVontade = 0;
+  const v = corpoPede();
+  if (!v) S.pediu = '';
+  else if (S.pediu !== v[0]) {
+    S.pediu = v[0];
+    // Se já está indo resolver, não precisa reclamar.
+    const f = fila[0]; if (f && ['comer', 'beber', 'dormir', 'guardar', 'dancar', 'curar', 'fugir'].includes(f.t)) return;
+    fala('heroi', varia(v[0], v[2])); poseConversa = null;
+    return;
+  }
+  if (!auto && paradoHa > proximoCutuco) { paradoHa = 0; proximoCutuco = 90; conversa(() => fala('heroi', varia('cutuca', CUTUCA))); }
+}
