@@ -95,6 +95,7 @@ Object.assign(DESEJOS, {
   rodaC: ['A roda tá pronta e a água não chega aqui. Falta o caminho!'],
   rodaM: ['Se o rio soubesse cozinhar, eu não saía mais da cama.'],
   farofa: ['Tem farinha, tem peixe e tem fome. Isso aí tem nome, voz.'],
+  mariscada: ['Faz dias que eu não como nada do mar. E eu gosto do meu pescoço fininho.'],
   carroca: ['Arrastei um tronco até aqui. Agora eu e o tronco precisamos deitar.'],
 });
 // O que ele diz na primeira vez que consegue.
@@ -106,6 +107,7 @@ const FEITO = {
   galpao: 'Acabou! Olha o TAMANHO disso, voz! Cabe uma festa!',
   defumador: 'Uma casa só pra fumaça! E ela nem paga aluguel!',
   sal: 'Um mar inteiro na panela, e deu um punhadinho. Mas é SAL!',
+  mariscada: 'O mar inteiro coube na panela! Menos a água, essa eu dispenso.',
   carneD: 'Olha a cor disso! Dá pra comer amanhã, depois e depois!',
   abrigo: 'Ficou torta. Mas é a MINHA torta! Hoje eu durmo em casa!',
   lancaG: 'Olha o tamanho disso! Eu tenho que segurar com as duas mãos!',
@@ -190,6 +192,7 @@ const AULAS = {
   lanca: 'Vou te ensinar a fazer uma lança: vara comprida, pedra afiada na ponta e fibra amarrando. Com ela você pesca e caça.',
   fogueira: 'Vou te ensinar a fazer uma fogueira. Ela assa o que você pescar e espanta a onça de noite.',
   peixeA: 'Espeta o peixe num galho e deixa perto da brasa. Na brasa, não dentro do fogo!',
+  mariscada: 'Peixe, marisco e alga, tudo na mesma panela. Ferve até as conchas abrirem.',
   sal: 'Enche a panela no mar e ferve até a água ir embora toda. O pó branco que fica no fundo é sal.',
   galpaoChao: 'Sobe a terra, soca com pedra e abre a valeta do lado. Chão alto seca rápido, e a água vai embora.',
   galpaoEsteio: 'Quanto mais alto o tronco, mais fundo o buraco. E amarra bem a travessa: corda frouxa dança no vento.',

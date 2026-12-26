@@ -115,6 +115,7 @@ OBJ.garra = desenho(12, 12, ({ r }) => { [1, 4, 7].forEach(x => { r(x, 1, 2, 6, 
 Object.assign(ICONES, {
   pele: desenho(24, 24, ({ r, bola }) => { bola(11, 11, 8, 9, PELO); r(2, 3, 5, 5, '#85633f'); r(17, 3, 5, 5, '#85633f'); r(3, 17, 5, 4, '#634728'); r(16, 17, 5, 4, '#634728'); for (let i = 0; i < 12; i++) r(5 + i * 5 % 13, 4 + i * 7 % 14, 1, 3, i % 2 ? '#c9a27a' : '#634728'); }),
   couroC: desenho(24, 24, ({ r }) => { r(3, 5, 18, 14, '#9a6030'); r(3, 5, 18, 2, '#c98a4a'); r(3, 17, 18, 2, '#6b3f1e'); r(1, 7, 2, 10, '#c98a4a'); r(6, 10, 9, 1, '#b57a42'); r(9, 13, 8, 1, '#7d4c26'); }),
+  mariscada: desenho(24, 24, ({ r, bola }) => { bola(12, 9, 9, 5, ['#fff0cc', '#e8d2a0', '#c4a870']); [[6, 5], [12, 4], [16, 8], [9, 9]].forEach(([x, y]) => { r(x, y, 4, 4, '#2c3440'); r(x + 1, y + 1, 2, 2, '#e8a05a'); }); r(4, 9, 3, 2, '#5f8a34'); r(13, 9, 3, 1, '#5f8a34'); r(2, 11, 20, 3, '#e0976a'); r(3, 14, 18, 5, '#b8683f'); r(6, 19, 12, 2, '#86452a'); }),
   sal: desenho(24, 24, ({ r, bola }) => { bola(11, 15, 10, 6, ['#a9623c', '#7f4229', '#552a1d']); bola(11, 12, 8, 4, ['#ffffff', '#e4eff4', '#b9ccd6']); r(9, 6, 5, 4, '#fff'); r(6, 8, 3, 3, '#e4eff4'); r(14, 8, 4, 3, '#e4eff4'); r(10, 6, 2, 1, '#cfe0ea'); }),
   carneD: desenho(24, 24, ({ r, linha }) => { linha(1, 4, 22, 4, 2, '#8a5a33'); [[3, 13], [9, 16], [15, 12]].forEach(([x, h]) => { r(x, 5, 5, h, '#7a3626'); r(x, 5, 2, h, '#b05a40'); r(x + 3, 8, 1, 2, '#f0e4d8'); r(x + 1, 12, 1, 1, '#f0e4d8'); r(x, 5 + h, 4, 1, '#55241a'); }); }),
   lancaG: desenho(24, 24, ({ r, linha }) => { linha(2, 21, 16, 7, 3, '#8a5a33'); linha(2, 20, 15, 7, 1, '#dba869'); r(13, 7, 5, 5, '#c98a4a'); linha(16, 7, 21, 2, 5, '#a4b0b2'); linha(17, 5, 21, 1, 2, '#dfe5e3'); }),
@@ -443,6 +444,15 @@ const HISTORIA = [
   { id: 'reliquia_2_praia', ok: () => outroDia('reliquia_2_acha') && claro(), passos: () => [vai(naCabana), diz('reliquia_2_praia')] },
   { id: 'sinal_flauta', ok: () => S.tem.flauta && viu('amigo_elogio') && tardinha(), passos: () => [vai(naFogueira, 0, 64, -4), { trab: [3, 'tocar', null, 'baixo'] }, faz(() => { [659, 784, 880, 784].forEach((n, i) => bip([n, i * .3, .28, 'sine', .07])); }), diz('sinal_flauta', 0, 1), { espera: 1 }, faz(() => { [659, 784, 988, 880].forEach((n, i) => bip([n, i * .34, .3, 'sine', .025])); }), { espera: 1.4 }, diz('sinal_flauta', 1)] },
   { id: 'couro_noite', ok: () => viu('couro_roupa') && tardinha(), passos: () => [vai(naFogueira, 0, 64, -4), diz('couro_noite')] },
+  // A comida do mar, enquanto a pele descansa no molho: ninguém está doente, e é por isso que dá certo.
+  { id: 'mar_mare', ok: () => viu('couro_molho') && S.tem.panela && S.tem.fogueira && !quebrou('fogueira') && hora() > 6 && hora() < 12.5 && S.sede > 45 && S.fome > 25, passos: () => [
+    faz(() => { mare = 1; }), vai(naPedra, 0, 52, 1), faz(() => { heroi.dir = 'dir'; }), diz('mar_mare'), { trab: [3, 'pegar', null, 'dir'] }, faz(cataMarisco), faz(() => { heroi.dir = 'dir'; }), diz('mar_iodo'),
+    vai(() => [LUGAR.fogueira.x - 32, LUGAR.fogueira.y + 4], 0, 68, 2), { trab: [5, 'mexer', null, 'dir'] }, faz(() => { SOM.pronto(); lascas(LUGAR.fogueira.x - 14, LUGAR.fogueira.y - 12, ['#fff', '#e8a05a', '#39434f'], 12); }), diz('mar_panela', 0, 2), { come: 'mariscada' },
+    faz(() => { S.fome = Math.min(100, S.fome + PRATOS.mariscada); S.dele.fome = 100; bemDoMar(); S.viu.mar_iodo = S.viu.mar_panela = S.tempo; }), diz('mar_panela', 2), faz(() => aprendeu('mariscada'))] },
+  { id: 'mar_morro', ok: () => outroDia('mar_mare') && hora() > 6 && hora() < 15 && S.sede > 45, passos: () => [
+    vai(() => [LUGAR.sambaqui.x + 38, LUGAR.sambaqui.y + 8], 0, 30, 4), faz(() => { heroi.dir = 'esq'; }), diz('mar_morro', 0, 2), { trab: [2.6, 'pegar', null, 'esq'] },
+    faz(() => { S.sambaqui = 1; SOM.achou(); lascas(LUGAR.sambaqui.x + 12, LUGAR.sambaqui.y - 18, ['#5f8a34', '#8cc152', '#fff8e6'], 18); }), diz('mar_morro', 2), diz('mar_vizinhos'), faz(() => { S.viu.mar_vizinhos = S.tempo; }),
+    { cartao: () => ({ selo: 'Achado!', ic: 'sambaqui', nome: 'O sambaqui', txt: 'Um morro feito de concha, por gente que viveu aqui muito antes.', efeitos: ['Fica marcado na praia', 'Existem sambaquis de verdade no litoral do Brasil'] }) }] },
 ];
 const folga = () => relogio - ultimaHistoria > 170, podeSair = () => hora() > 5.8 && hora() < 13 && S.sede > 50 && S.fome > 40 && !(S.enjoo > 0);
 const praMargem = () => [vai(() => [EXPED.margem.x, EXPED.margem.y], 0, -26, 4), faz(tf => { amigo.ir = null; Object.assign(tf, { k: 'margem', anda: 0, dois: true, feito: 0 }); }), { palco: 'viagem' }, { anda: 1 }], praCasa = () => [{ anda: 0 }, { palco: null }, faz(() => Object.assign(amigo, { x: S.x - 26, y: S.y + 4 }))];
@@ -477,6 +487,7 @@ function encena(tf, dt) {
   else if ('anda' in p) { const d = p.anda * IDA - tf.anda, k = dt * (d < 0 ? 1.3 : 1); if (Math.abs(d) > k) { heroi.pose = 'andar'; heroi.dir = d > 0 ? 'dir' : 'esq'; tf.anda += Math.sign(d) * k; return false; } tf.anda = p.anda * IDA; }
   else if (p.cartao) { SOM.novo(); conversa(() => mostraCartao(p.cartao(), '', 'feliz')); }
   else if (p.trab) { const [dura, pose, ferr, lado] = p.trab; heroi.dir = lado; if (!trabalha(tf, dt, dura, pose, ferr)) return false; }
+  else if (p.come) { heroi.dir = 'baixo'; if (!serve(tf, dt, 3.6, 'comer', p.come, 2)) return false; tf.perto = false; heroi.quadro = null; }
   else if (p.espera) { if ((tf.esp = (tf.esp || 0) + dt) < p.espera) return false; tf.esp = 0; }
   else if ('palco' in p) { tf.palco = p.palco; tf.longe = !!p.palco; tf.quando = relogio; if (p.palco === 'cai') { SOM.rosna(); SOM.bate(); } }
   tf.i++;

@@ -105,6 +105,7 @@ const guardaQuadros = new Map();
 function naMao({ r, linha }, k, x, y, mordida, vira) {
   if (k === 'peixeA') { linha(x - 9, y + 1, x + 9, y + 1, 1, '#8a5a33'); if (mordida) { r(x - 5, y, 5, 1, '#fdf6e0'); r(x - 4, y - 1, 1, 3, '#fdf6e0'); r(x - 2, y - 1, 1, 3, '#fdf6e0'); } const a = mordida ? 0 : -5; r(x + a, y - 2, 5 - a, 5, '#b8702c'); r(x + a, y - 2, 5 - a, 1, '#f0b060'); r(x + 5, y - 3, 2, 7, '#7c4320'); }
   else if (k === 'carneA') { r(x + 3, y + 1, 6, 2, '#fdf6e0'); r(x + 8, y, 2, 4, '#fdf6e0'); const a = mordida ? 0 : -5; r(x + a, y - 3, 5 - a, 7, '#9a5528'); r(x + a, y - 3, 5 - a, 2, '#d08a4a'); if (mordida) r(x, y - 1, 1, 4, '#e8a08a'); }
+  else if (k === 'mariscada') { r(x - 6, y - 1, 13, 2, '#e8d2a0'); r(x - 6, y + 1, 13, 5, '#b8683f'); r(x - 6, y + 1, 13, 1, '#e0976a'); (mordida ? [3] : [-4, 0, 4]).forEach(a => { r(x + a - 1, y - 3, 3, 3, '#39434f'); r(x + a - 1, y - 3, 2, 1, '#e8a05a'); }); }
   else if (k === 'assado') { linha(x - 8, y, x + 8, y, 1, '#8a5a33'); (mordida ? [2, 6] : [-6, -2, 2, 6]).forEach(a => { r(x + a - 1, y - 2, 3, 4, '#b8582c'); r(x + a - 1, y - 2, 2, 1, '#f0a050'); }); }
   else if (k === 'agua') { r(x - 3, y - 1, 7, 6, '#c98a3a'); r(x - 3, y - 1, 2, 5, '#f0c070'); r(x - 1, y - 4, 3, 3, '#8a5a24'); }
   else if (k === 'elixir') { r(x - 3, y - 1, 7, 5, '#e0456a'); r(x - 3, y - 1, 2, 3, '#ff9ab0'); r(x - 1, y - 4, 3, 3, '#cfe8ee'); }
@@ -449,6 +450,18 @@ OBJ.pegadas = (() => {
 OBJ.arbusto = [0, 1, 2, 3].map(q => desenho(34, 28, ({ r, bola }) => {
   bola(10, 17, 8, 8, FOLHA); bola(24, 17, 8, 8, FOLHA); bola(17, 13, 10, 10, FOLHA); bola(17, 19, 11, 6, FOLHA);
   [[10, 14], [22, 12], [16, 20], [26, 19], [15, 8], [7, 20]].slice(0, q * 2).forEach(([x, y]) => { r(x, y, 3, 3, FRUTA[1]); r(x, y, 1, 1, '#ffb0b8'); r(x + 2, y + 2, 1, 1, FRUTA[2]); });
+}));
+// O morro da praia: por fora parece mato; depois de afastar a folha, aparecem as conchas.
+OBJ.sambaqui = [0, 1].map(aberto => desenho(64, 42, ({ r, bola }) => {
+  const C = ['#efe6d2', '#d3c6aa', '#a99a80'];
+  bola(16, 31, 15, 10, C); bola(47, 32, 15, 9, C); bola(31, 24, 21, 17, C);
+  for (let i = 0; i < 70; i++) { const x = 6 + i * 23 % 53, y = 11 + i * 17 % 27, d = Math.abs(x - 31); if (y > 9 + d * .55) { r(x, y, 3, 2, i % 3 ? '#fff8e6' : '#bfae8e'); r(x, y + 1, 1, 1, '#8f8068'); } }
+  bola(30, 12, 17, 7, FOLHA); bola(14, 25, 8, 5, FOLHA); if (!aberto) { bola(31, 24, 14, 9, FOLHA); bola(47, 27, 11, 7, FOLHA); bola(20, 33, 9, 5, FOLHA); r(38, 34, 5, 2, '#fff8e6'); r(9, 34, 4, 2, '#fff8e6'); }
+}));
+OBJ.pedraMar = [0, 1].map(colhida => desenho(34, 22, ({ r, bola }) => {
+  bola(12, 14, 11, 7, PEDRA); bola(23, 15, 9, 6, PEDRA);
+  if (!colhida) [[6, 11], [10, 8], [14, 11], [9, 14], [18, 9], [16, 15]].forEach(([x, y]) => { r(x, y, 3, 4, '#2c3440'); r(x, y, 1, 3, '#66788c'); });
+  (colhida ? [[29, 16]] : [[24, 11], [27, 13], [22, 14], [29, 15]]).forEach(([x, y]) => { r(x, y, 2, 6, '#5f8a34'); r(x + 1, y + 1, 1, 4, '#8fbf4a'); });
 }));
 OBJ.arbustoChato = desenho(40, 14, ({ r, bola }) => { bola(9, 9, 8, 3, FOLHA); bola(30, 9, 8, 3, FOLHA); bola(19, 8, 11, 4, FOLHA); r(10, 6, 18, 1, '#33582f'); r(14, 9, 2, 1, FRUTA[2]); r(25, 10, 3, 1, FRUTA[2]); r(5, 11, 2, 1, FRUTA[1]); });
 OBJ.fogueira = [0, 1, 2].map(f => desenho(30, 34, ({ r, linha, bola }) => {
