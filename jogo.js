@@ -434,8 +434,9 @@ const abrir = (m, txt, ic, sub) => ({ txt, icone: ic, sub, menu: m, categoria: t
 function opcaoReceita(k) {
   const R = RECEITAS[k], alvo = R.vem || k, o = { txt: `${PEDE[k] || 'Fazer'} ${R.n}`, ordem: { t: 'fazer', k, n: 1 } };
   if (!R.repete && S.tem[k]) return { ...o, sub: 'pronto', feito: true };
-  if (!sabe(k)) return { ...o, sub: S.nivel < RECEITAS[alvo].nv ? `aprende no nível ${RECEITAS[alvo].nv}` : 'falta aprender', trancado: true };
-  return { ...o, custo: custo(k) };
+  if (!sabe(k)) return { ...o, sub: S.nivel < RECEITAS[alvo].nv ? `aprende no nível ${RECEITAS[alvo].nv}` : 'falta aprender', trancado: true, selo: S.nivel < RECEITAS[alvo].nv ? `nv ${RECEITAS[alvo].nv}` : '1 pt' };
+  const c = custo(k);
+  return { ...o, custo: c, da: c.every(x => !x.falta) };
 }
 const MENUS = {
   raiz: { pergunta: 'O que você quer que eu faça?', itens: () => [
@@ -458,10 +459,10 @@ const MENUS = {
     ...[['Plantar na horta', S.horta.t < 0], ['Regar a horta', S.horta.t >= 0 && S.horta.t < 40 && !S.horta.regada], ['Colher a horta', S.horta.t >= 40]]
       .map(([txt, da]) => ({ txt, ordem: { t: 'horta' }, sub: !S.tem.horta ? 'ainda não tem horta' : da ? 'dá pra fazer agora' : estadoHorta(), trancado: !S.tem.horta, feito: !!S.tem.horta && !da })),
   ] },
-  construir: { pergunta: 'O que eu construo?', itens: () => Object.keys(PEDE).map(opcaoReceita) },
-  craftar: { pergunta: 'O que eu crafto?', itens: () => [
-    ...emUso().filter(k => estadoUso(k) < 100).map(k => ({ txt: `Consertar ${RECEITAS[k].n} (${Math.round(estadoUso(k))}%)`, ordem: { t: 'reparar', k }, custo: custoReparo(k).map(([r, n]) => ({ r, n, falta: Math.max(0, n - S.inv[r]) })) })),
-    ...Object.keys(RECEITAS).filter(k => !PEDE[k]).map(opcaoReceita),
+  construir: { grade: true, pergunta: 'O que eu construo?', itens: () => Object.keys(PEDE).map(opcaoReceita).filter(o => !o.feito) },
+  craftar: { grade: true, pergunta: 'O que eu crafto?', itens: () => [
+    ...emUso().filter(k => estadoUso(k) < 100).map(k => ({ txt: `Consertar ${RECEITAS[k].n} (${Math.round(estadoUso(k))}%)`, selo: `${Math.round(estadoUso(k))}%`, ordem: { t: 'reparar', k }, custo: custoReparo(k).map(([r, n]) => ({ r, n, falta: Math.max(0, n - S.inv[r]) })) })),
+    ...Object.keys(RECEITAS).filter(k => !PEDE[k]).map(opcaoReceita).filter(o => !o.feito),
   ] },
   aprender: { pergunta: 'Qual receita eu aprendo?', itens: () => Object.keys(RECEITAS).filter(k => !RECEITAS[k].vem && RECEITAS[k].nv > 1).map(k => {
     const R = RECEITAS[k];
@@ -527,13 +528,13 @@ function pintaMenu() {
   const chave = JSON.stringify([visiveis, quanto, aberto]);
   if (chave === pintado) return;
   pintado = chave;
-  $('painel').classList.toggle('recolhido', !aberto);
+  $('painel').classList.toggle('recolhido', !aberto); $('opcoes').classList.toggle('grade', !!menuAtual.grade);
   $('recolhe').setAttribute('aria-expanded', aberto); $('recolhe').setAttribute('aria-label', aberto ? 'Esconder as ações' : 'Mostrar as ações');
   $('recolhe').replaceChildren(icone(aberto ? 'fechar' : 'menu'));
   let n = 0;
   $('opcoes').replaceChildren(...visiveis.map(o => {
     const b = document.createElement('button'), t = document.createElement('span'), c = document.createElement('span');
-    b.className = ['opcao', o.sugerida && 'sugerida', o.principal && 'principal', o.trancado && 'trancado', o.feito && 'feito', o.semNumero && 'extra'].filter(Boolean).join(' ');
+    b.className = ['opcao', o.sugerida && 'sugerida', o.principal && 'principal', o.trancado && 'trancado', o.feito && 'feito', o.semNumero && 'extra', o.da && 'da', o.volta && 'volta'].filter(Boolean).join(' ');
     b.disabled = !!o.feito; b.setAttribute('aria-label', o.txt);
     t.className = 'rotulo'; t.textContent = o.txt; c.className = 'bolinha'; c.append(icone(iconeDe(o)));
     if (o.custo || o.sub) {
@@ -542,7 +543,8 @@ function pintaMenu() {
       else s.textContent = o.sub;
       t.append(s);
     }
-    if (!o.semNumero) { const e = document.createElement('b'); e.textContent = ++n; c.append(e); }
+    if (menuAtual.grade && !o.volta) { n++; b.title = o.txt; if (o.selo) { const e = document.createElement('em'); e.textContent = o.selo; c.append(e); } }
+    else if (!o.semNumero) { const e = document.createElement('b'); e.textContent = ++n; c.append(e); }
     b.append(t, c);
     b.onclick = () => escolhe(o);
     return b;
@@ -612,21 +614,22 @@ function pintaFicha() {
   fichaPintada = chave;
   const R = RECEITAS[a.k], titulo = a.n > 1 ? qtd(a.k, a.n) : R.n, pronto = l.every(x => x.ok);
   $('fichaIcone').replaceChildren(icone(a.k)); $('fichaNome').textContent = `${verbo(a.k)} ${titulo}`;
-  $('fichaDica').textContent = pronto ? 'Já tem tudo!' : `Pra ${verbo(a.k).toLowerCase()} você vai precisar de:`;
   $('fichaLista').replaceChildren(...l.map(x => {
-    const e = document.createElement('li'), d = document.createElement('div'), b = document.createElement('strong'), m = document.createElement('small');
-    b.textContent = x.nome[0].toUpperCase() + x.nome.slice(1); m.textContent = x.nota; d.append(b, m); e.append(icone(x.ic), d);
-    if (x.ok) { const c = document.createElement('span'); c.className = 'certo'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'ok'); c.textContent = '✓'; e.className = 'ok'; e.append(c); }
+    const e = document.createElement('li'), c = document.createElement(x.ok ? 'span' : 'button'), m = document.createElement('small'), s = document.createElement('b');
+    c.className = 'bolinha'; s.textContent = x.ok ? '✓' : x.botao.indo ? '…' : '+'; c.append(icone(x.ic), s); e.className = x.ok ? 'ok' : '';
+    m.textContent = /^\d+ de \d+$/.test(x.nota) ? x.nota.replace(' de ', '/') : x.ok ? 'pronta' : x.ic !== 'livro' ? 'Fazer' : S.nivel < RECEITAS[R.vem || a.k].nv ? `nv ${RECEITAS[R.vem || a.k].nv}` : '1 pt';
+    if (x.ok) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${x.nome}: ok`); }
     else {
-      const c = document.createElement('button'); c.textContent = x.botao.txt; c.disabled = !!x.botao.indo; c.setAttribute('aria-label', `${x.botao.txt}: ${x.nome}`);
+      c.disabled = !!x.botao.indo; c.title = x.nome; c.setAttribute('aria-label', `${x.botao.txt}: ${x.nome}, ${x.nota}`);
       c.onclick = () => x.botao.ficha ? abreFicha(x.botao.ficha.k, x.botao.ficha.n, S.alvo) : escolhe({ txt: `${x.botao.txt}${x.botao.busca ? ' ' + x.nome : x.ic === 'moeda' ? ' moedas' : ''}`, ordens: x.botao.ordens, direto: true });
-      e.append(c);
     }
+    e.append(c, m);
     return e;
   }));
   const busca = l.filter(x => !x.ok && x.botao.busca), vai = $('fichaVai'), indo = l.some(x => !x.ok && x.botao.indo);
   vai.hidden = !(fazendo || pronto || busca.length || indo); vai.disabled = fazendo || !pronto && !busca.length; vai.classList.toggle('pronto', pronto && !fazendo);
-  vai.textContent = fazendo ? 'Fazendo...' : pronto ? verbo(a.k) : busca.length ? 'Buscar tudo' : 'Buscando...';
+  vai.textContent = fazendo ? 'Fazendo' : pronto ? verbo(a.k) : busca.length ? 'Buscar' : 'Buscando';
+  vai.setAttribute('aria-label', busca.length && !pronto && !fazendo ? 'Buscar tudo que falta' : vai.textContent);
   vai.onclick = () => escolhe(pronto ? { txt: `${verbo(a.k)} ${titulo}`, ordens: [{ t: 'fazer', k: a.k, n: a.n }], direto: true } : { txt: 'Buscar tudo', ordens: busca.flatMap(x => x.botao.ordens), direto: true });
 }
 $('fichaFecha').onclick = fechaFicha;
