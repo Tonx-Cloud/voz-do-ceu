@@ -16,11 +16,11 @@ const Oficina = (() => {
     return { p, w, h };
   }
   const arte = k => ICONES[k] || [].concat(OBJ[k])[0];
-  const BRUTO = { madeira: [138, 90, 54], pedra: [142, 150, 156], fibra: [150, 176, 80], barra: [96, 140, 172], minerio: [150, 96, 78], fruta: [206, 70, 70], peixe: [127, 169, 189], carne: [207, 74, 85], argila: [170, 100, 70] };
-  const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', lanca: 'tranca', fogueira: 'esfrega', horta: 'cava', fornalha: 'empilha', soro: 'mexe', elixir: 'mexe', barra: 'mexe' }, CHAO = new Set(['cabana', 'fogueira', 'horta', 'bau', 'fornalha', 'bancada', 'armadilha', 'filtro']);
-  const modo = k => ['fogueira', 'fornalha'].includes(RECEITAS[k].onde) && !MODO[k] ? 'fogo' : MODO[k] || 'martelo', quente = m => m === 'fogo' || m === 'mexe';
+  const BRUTO = { madeira: [138, 90, 54], pedra: [142, 150, 156], fibra: [150, 176, 80], corda: [211, 168, 69], lasca: [170, 185, 192], couro: [154, 96, 48], cobre: [90, 160, 120], cobreB: [216, 116, 60], bronze: [230, 181, 46], minerio: [150, 96, 78], fruta: [206, 70, 70], peixe: [127, 169, 189], carne: [207, 74, 85], argila: [170, 100, 70] };
+  const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', lanca: 'tranca', fogueira: 'esfrega', horta: 'cava', fornoBarro: 'empilha', fornoMetal: 'empilha', soro: 'mexe', elixir: 'mexe', caldo: 'mexe', carvao: 'mexe', cobreB: 'mexe', bronze: 'mexe', corda: 'tranca', tocha: 'tranca', fole: 'tranca', panela: 'molda', cavadeira: 'lixa', machadoP: 'lixa', picaretaP: 'lixa' }, NO_FORNO = new Set(['carvao', 'cobreB', 'bronze']), CHAO = new Set(['cabana', 'fogueira', 'horta', 'bau', 'fornoBarro', 'fornoMetal', 'bancada', 'armadilha', 'filtro']);
+  const modo = k => ['fogueira', 'fornoBarro', 'fornoMetal'].includes(RECEITAS[k].onde) && !MODO[k] ? 'fogo' : MODO[k] || 'martelo', quente = m => m === 'fogo' || m === 'mexe';
   // O gesto dele no mapa sai daqui também, pra nunca discordar do close.
-  const GESTO = { martelo: 'martelar', tranca: 'tecer', mexe: 'mexer', fogo: 'assar', esfrega: 'esfregar', cava: 'cavar', empilha: 'empilhar' };
+  const GESTO = { martelo: 'martelar', tranca: 'tecer', mexe: 'mexer', fogo: 'assar', esfrega: 'esfregar', cava: 'cavar', empilha: 'empilhar', molda: 'tecer', lixa: 'tecer' };
   const golpes = k => OBRAS[k] ? 30 : RECEITAS[k].repete ? 5 : 9;
   const ruido = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 
@@ -71,7 +71,7 @@ const Oficina = (() => {
       for (let i = -3; i < 4; i++) { r(w / 2 + i * 22 - 14, cy + 56 + (i & 1) * 3, 28, 8, '#5a3325'); r(w / 2 + i * 22 - 14, cy + 56 + (i & 1) * 3, 28, 2, '#8a5a33'); }
       for (let y = cy + 66; y < h; y += 6) for (let x = 0; x < w; x += 6) r(x, y, 6, 6, ruido(x, y) > .5 ? '#3a2430' : '#33202a');
       // Fornalha é fogo fechado: parede de pedra com a boca em arco.
-      if (k === 'barra') for (let j = 0, y = 0; y < h; y += 14, j++) for (let x = j % 2 ? -12 : 0; x < w; x += 24) {
+      if (NO_FORNO.has(k)) for (let j = 0, y = 0; y < h; y += 14, j++) for (let x = j % 2 ? -12 : 0; x < w; x += 24) {
         const mx = x + 12 - w / 2, my = y + 7 - (cy + 14); if (my < 52 && Math.abs(mx) < 82 && (my > 0 || Math.hypot(mx / 82, my / 78) < 1)) continue;
         const n = ruido(x, y); r(x, y, 24, 14, '#3b3f49'); r(x + 1, y + 1, 22, 12, n > .5 ? '#8f9c9f' : '#7d8890'); r(x + 1, y + 1, 22, 2, '#aab6bd');
       }
@@ -118,6 +118,15 @@ const Oficina = (() => {
       const a = calmo.matches ? 0 : Math.sin(fase * Math.PI * 2), x1 = cx - 42 + a * 9, x2 = cx + 42 + a * 9, y1 = cy + 24 - a * 9, y2 = cy + 24 + a * 9;
       for (let i = 0; i < 3; i++) { linha(x1, y1 - 8, cx - 12 + i * 5, cy - 6 + i * 5, 2, i % 2 ? '#c3cf5d' : '#8faf45'); linha(x2, y2 - 8, cx + 12 - i * 5, cy - 6 + i * 5, 2, i % 2 ? '#a5c464' : '#c3cf5d'); }
       braco(cx - 78, x1, y1); mao(x1, y1, 1); braco(cx + 78, x2, y2); mao(x2, y2, -1);
+    } else if (m === 'molda') {
+      // As duas mãos abraçam o barro e sobem alisando.
+      const a = calmo.matches ? 0 : Math.sin(fase * Math.PI * 2), x = 36 + a * 4, y = cy + 6 - a * 14;
+      braco(cx - 84, cx - x, y); mao(cx - x, y, 1); braco(cx + 84, cx + x, y); mao(cx + x, y, -1);
+    } else if (m === 'lixa') {
+      // Uma mão segura; a outra vai e volta com a pedra de esfregar.
+      const a = calmo.matches ? 0 : Math.sin(t * 7) * 20, x = cx + 12 + a, y = cy - 6 - a * .35;
+      braco(cx - 84, cx - 40, cy + 24); mao(cx - 40, cy + 21, 1);
+      r(x - 12, y - 4, 24, 12, '#647178'); r(x - 11, y - 5, 21, 9, '#aab6bd'); braco(cx + 86, x + 4, y - 8); mao(x + 4, y - 8, -1);
     } else if (m === 'esfrega') {
       // Palma contra palma: a vareta roda e as mãos vão descendo por ela.
       const a = calmo.matches ? 0 : Math.sin(t * 16) * 7, y = cy - 34 + (calmo.matches ? .4 : fase) * 34;
@@ -243,11 +252,11 @@ const Oficina = (() => {
       if (!quente(m)) { ctx.fillStyle = 'rgba(40,20,20,.28)'; ctx.beginPath(); ctx.ellipse(cx, cy + q.height / 2 - 5, q.width * .46, 7, 0, 0, 7); ctx.fill(); }
       if (pronto) { ctx.fillStyle = '#ffe58a'; for (let i = 0; i < 12; i++) { const g = i * Math.PI / 6 + (calmo.matches ? 0 : t); for (let d = 52; d < 66; d += 4) ctx.fillRect(Math.round(cx + Math.cos(g) * d), Math.round(cy - pula + Math.sin(g) * d), 2, 2); } }
       // Fogo só existe depois da faísca: até lá é tábua, palha e uma brasa crescendo.
-      if (m === 'mexe' && atual.k !== 'barra' && !pronto) {
+      if (m === 'mexe' && !NO_FORNO.has(atual.k) && !pronto) {
         // A cuia está lá desde o começo; o que muda é o caldo: água clara, fruta desmanchando, cor de pronto.
-        const E = (x, y, a, b, cor) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y), a, b, 0, 0, 7); ctx.fill(); }, q = feitos / G, fim = atual.k === 'soro' ? [240, 180, 120] : [224, 69, 106], de = [159, 224, 240];
+        const E = (x, y, a, b, cor) => { ctx.fillStyle = cor; ctx.beginPath(); ctx.ellipse(Math.round(x), Math.round(y), a, b, 0, 0, 7); ctx.fill(); }, q = feitos / G, fim = atual.k === 'soro' ? [240, 180, 120] : atual.k === 'caldo' ? [226, 176, 96] : [224, 69, 106], de = [159, 224, 240];
         E(cx, cy + 14, 47, 31, CONTORNO_CSS); E(cx, cy + 13, 46, 30, '#8a5a33'); E(cx, cy + 3, 46, 17, '#c98a4a'); E(cx, cy + 4, 41, 13, `rgb(${de.map((c, i) => Math.round(c + (fim[i] - c) * q))})`);
-        for (let i = 0; i < 6; i++) if (i / 6 >= q - .15) { const g = i * 1.05 + (calmo.matches ? 0 : t * 1.4); ctx.fillStyle = '#d8344a'; ctx.fillRect(Math.round(cx + Math.cos(g) * 26) - 3, Math.round(cy + 3 + Math.sin(g) * 7) - 2, 6, 5); }
+        for (let i = 0; i < 6; i++) if (i / 6 >= q - .15) { const g = i * 1.05 + (calmo.matches ? 0 : t * 1.4); ctx.fillStyle = atual.k === 'caldo' ? '#7fa9bd' : '#d8344a'; ctx.fillRect(Math.round(cx + Math.cos(g) * 26) - 3, Math.round(cy + 3 + Math.sin(g) * 7) - 2, 6, 5); }
         for (let i = 0; i < 6; i++) { const g = (t * .6 + i / 6) % 1; ctx.fillStyle = `rgba(255,255,255,${(.7 * (1 - g)).toFixed(2)})`; ctx.fillRect(Math.round(cx - 26 + i * 10 + Math.sin(g * 7 + i) * 4), Math.round(cy - 4 - g * 46), 4, 4); }
       } else if (m === 'esfrega' && !pronto) {
         const R = (x, y, a, b, cor) => { ctx.fillStyle = cor; ctx.fillRect(Math.round(x), Math.round(y), a, b); }, br = 2 + Math.round(feitos / G * 9);

@@ -40,12 +40,40 @@ const DESEJOS = {
   armadilha: ['Ficar parado esperando peixe me dá um sono... Não tem um jeito mais esperto?'],
   elixir: ['E se aquela onça me pegar? Aqui não tem hospital, não.'],
   explora2: ['Voz, uma coisa não sai da minha cabeça: como foi que eu vim parar aqui?'],
-  fornalha: ['Essas pedras brilhantes devem servir pra alguma coisa. Mas elas não derretem na fogueira.'],
-  machadoF: ['Esse machado de pedra tá me envergonhando na frente das árvores.'],
-  picaretaF: ['Quero uma picareta que faça a pedra ter medo de mim.'],
   arco: ['Chegar pertinho de bicho com uma lança? Tem que ter um jeito mais seguro.'],
   exploraTudo: ['Tem gente que passou por aqui antes de mim. Eu quero saber quem!'],
   sonhos: ['Eu ando sonhando umas coisas esquisitas. Parecem lembranças, mas de quem?'],
+};
+Object.assign(DESEJOS, {
+  panela: ['Eu fiz um pote de lama. Pus água dentro. Agora eu tenho lama.'],
+  machadoP: ['Meu machado lascou de novo. Todo dia ele volta menor pra casa.'],
+  tocha: ['O fogo fica em casa, e o escuro fica no resto do mundo. Não é justo!'],
+  fornoBarro: ['O vento esfria um lado, o fogo queima o outro. Minhas panelas saem bravas.'],
+  picaretaP: ['Essa picareta tá mais mole que eu na segunda-feira.'],
+  fole: ['Soprei a brasa até ver estrelinha. De dia.'],
+  fornoMetal: ['Meu fogo mais bravo ainda não derrete pedra. Que desaforo.'],
+  cobreB: ['O forno tá pronto. Agora eu quero ver uma pedra chorar.'],
+  bronze: ['Fiz uma ponta de cobre e bati numa pedra. A pedra continua pontuda. A ponta, não.'],
+  machadoB: ['Despejei o bronze no chão pra ver no que dava. Deu um pastel.'],
+  picaretaB: ['O machado novo tá se achando. A picareta ficou com ciúme.'],
+});
+// O que ele diz na primeira vez que consegue.
+const FEITO = {
+  lasca: 'Cortou! Tinha uma faca escondida dentro da pedra!',
+  corda: 'Ela se segurou sozinha! Um fio puxa o outro. Que gente boa, esses fios.',
+  cavadeira: 'Um pau com a ponta chata. Parece pouco. Espera só eu achar um barranco.',
+  panela: 'O primeiro eu não esperei secar. BUM. O segundo... SEGURA ÁGUA!',
+  machadoP: 'Lisinho! Dá pra ver minha cara nele. Coitado.',
+  tocha: 'Vem, escuridão! Vem que eu tô te vendo!',
+  fornoBarro: 'Uma fogueira de casaco! Só falta a pizza.',
+  picaretaP: 'Passou pro outro lado! Dei um beijo na pedra. Tem gosto de areia.',
+  carvao: 'Ficou preta, leve e queima quase sem fumaça! Eu ASSEI a lenha!',
+  fole: 'Fiz um pulmão que não reclama! O meu tá morrendo de inveja.',
+  fornoMetal: 'A pedra do lado começou a CHORAR. Eu faço pedra chorar agora!',
+  cobreB: 'Escorreu uma gota laranja. Esfriou. Voz... isso é METAL.',
+  bronze: 'Bati com força e não entortou! Mole com mole deu duro!',
+  machadoB: 'Que nem forma de bolo! Olha esse brilho. Árvore, corre.',
+  picaretaB: 'Saiu inteira! Pedra, hoje a conversa é outra.',
 };
 const LIVRE = ['E agora, qual é a próxima aventura?', 'Eu já fui o cara da tanguinha. Olha só pra mim agora!', 'Isso aqui já tá ficando com cara de casa.', 'Tá quieto demais. Sempre que fica quieto, aparece uma onça.'];
 const corpoPede = () => VONTADES.find(v => v[1]());
@@ -78,7 +106,6 @@ const AULAS = {
   banho: 'Um banho de mar devolve o ânimo. E você está precisando...',
   passear: 'Dá uma volta. Quem anda acha moeda e material pelo caminho.',
   aprender: 'Você ganha pontos quando sobe de nível. Com eles eu libero receitas na sua cabeça.',
-  minerio: 'Está vendo as pedras com manchas alaranjadas? É minério de ferro. Bate nelas com a picareta.',
   bancada: 'Vou te ensinar a montar uma estação de trabalho. É nela que nascem as ferramentas.',
   machado: 'Vou te ensinar a fazer um machado: pedra lascada, cabo de madeira e força no braço.',
   lanca: 'Vou te ensinar a fazer uma lança: vara comprida, pedra afiada na ponta e fibra amarrando. Com ela você pesca e caça.',
@@ -93,13 +120,25 @@ const AULAS = {
   bau: 'Vou te ensinar a fazer um baú. Você guarda o que não usa e anda leve.',
   cabaca: 'Vou te ensinar a fazer uma cabaça, o cantil da natureza. São 4 goles pra levar junto.',
   horta_f: 'Vou te ensinar a fazer uma horta. Comida que nasce do lado de casa!',
-  picareta: 'Vou te ensinar a fazer uma picareta. Com ela você arranca minério de ferro da pedra.',
   armadilha: 'Vou te ensinar a trançar uma armadilha. O peixe entra e não acha a saída.',
   elixir: 'Vou te ensinar a fazer um elixir: fruta e fibra fervidas na fogueira. Leva sempre com você.',
-  fornalha: 'Vou te ensinar a construir uma fornalha. O fogo fechado esquenta muito mais, e aí o ferro se rende.',
-  barra: 'Minério e madeira na fornalha. O fogo separa o ferro da pedra, e você tira uma barra.',
-  machadoF: 'Agora é a Idade do Ferro! Vou te ensinar a fazer um machado de verdade.',
-  picaretaF: 'Vou te ensinar a fazer uma picareta de ferro. Pedra nenhuma vai te segurar.',
+  picareta: 'Vou te ensinar a fazer uma picareta. Com ela você tira o dobro de pedra.',
+  lasca: 'Bate uma pedra redonda bem na beirada de outra, meio de lado. Solta um caquinho que corta.',
+  corda: 'Um fio sozinho arrebenta. Torce dois e enrola um no outro, pro lado contrário.',
+  cavadeira: 'Raspa a ponta de um galho com a lasca, até ficar chata. Com ela você tira barro do chão.',
+  panela: 'Modela o barro e deixa secar uns dias, senão ele explode. Depois o fogo muda ele por dentro, e ele nunca mais vira lama.',
+  caldo: 'Panela de barro vai direto no fogo. Põe água, põe o peixe e deixa cozinhar sem pressa.',
+  machadoP: 'Esfrega a pedra numa outra bem chata, com areia molhada, até ficar lisa. Lisa, ela não lasca à toa.',
+  tocha: 'Enrola fibra num galho e passa a gosma que a árvore solta. Ela gruda e demora a queimar.',
+  fornoBarro: 'Levanta uma cúpula de barro por cima do fogo. Ela segura o calor e assa por igual.',
+  picaretaP: 'Põe areia molhada embaixo da vareta e gira. Quem fura a pedra é a areia.',
+  carvao: 'Abafa a lenha e deixa só um furinho de ar. Sem ar, ela não vira cinza: vira carvão.',
+  fole: 'Pulmão cansa. Costura um saco de couro com um bico de barro. Abre, aperta, e ele sopra.',
+  fornoMetal: 'Faz um buraco forrado de barro, enche de carvão e sopra o fole por baixo, sem parar.',
+  cobreB: 'Mói a pedra verde primeiro. E deixa o carvão encostado nela: é ele que solta o metal da pedra.',
+  bronze: 'Cobre sozinho é mole. Derrete ele junto com a pedra escura: uma parte dela pra nove de cobre.',
+  machadoB: 'Cava a forma do machado numa pedra e despeja o bronze dentro. O metal copia o buraco.',
+  picaretaB: 'Faz o molde em duas metades, bem amarradas. E mão nenhuma por perto.',
   arco: 'Vou te ensinar a fazer um arco e flecha. Dá pra caçar de longe e errar bem menos.',
 };
 // Toda fala da voz do céu é fixa porque existe gravada em voz/. Mudou alguma, rode voz/gera.py.
@@ -112,7 +151,7 @@ const VOZ = {
   pedra: ['Agora, pedra. É ela que dá firmeza a tudo.', 'Traga pedra. Dobra o joelho, não a coluna!', 'Preciso que você junte pedra.'],
   fibra: ['Está vendo aquele capim alto? Colhe umas fibras pra mim.', 'Fibra vira corda, e corda segura o mundo. Vai buscar!', 'Colha umas fibras pra mim.'],
   fruta: ['Os arbustos estão carregados. Vai colher.', 'Junte umas frutinhas. Vão ser úteis.', 'Colha frutas, e tente chegar com alguma na mão.'],
-  minerio: ['Hora de tirar minério da pedra.', 'Traga minério. O ferro está esperando você.'],
+  expedicao: ['Prepara as pernas. É hora de viajar.', 'Vai cedo e volta antes do escuro.'],
   pescar: ['O rio está cheio. Vai pescar.', 'Tenha calma e mire bem. Hoje eu quero ver peixe.', 'Hoje o jantar está nadando.'],
   cacar: ['Vai caçar. Silêncio nos pés e firmeza na mão.', 'Tem caça por perto. Olhos abertos!'],
   limpar: ['Limpe uma área. Onde tem mato, vai ter casa.', 'Abra espaço nesse mato.', 'Um terreno limpo é o começo de tudo.'],
@@ -134,6 +173,15 @@ const VOZ = {
 };
 const VOZ_FOGUEIRA = { peixe: 'Vou te ensinar a fazer uma fogueira, pra cozinhar o peixe que você pescou. E ela ainda espanta a onça de noite.', carne: 'Vou te ensinar a fazer uma fogueira, pra cozinhar a carne que você caçou. E ela ainda espanta a onça de noite.' };
 const CENAS = {
+  barranco_vai: [['heroi', 'Esse barro daqui racha só de eu olhar pra ele.', 'pensar'], ['voce', 'Rio acima tem um barranco de barro liso. Dá pra ir e voltar no mesmo dia.'], ['heroi', 'Uma VIAGEM? Eu? Tá. Levo a vara, água e coragem. Já esqueci uma.', 'susto']],
+  barranco_la: [['heroi', 'Parece que alguém cortou o morro com uma faca. Tem listra de toda cor!', 'olhar'], ['voce', 'Pega da listra cinza. Aperta na mão.'], ['heroi', 'Ela guardou a marca dos meus dedos! Esse barro presta atenção!', 'feliz']],
+  barranco_volta: [['voce', 'Sua primeira expedição. Como foi?'], ['heroi', 'Foi longe, deu medo e eu me sujei inteiro. Quando é a próxima?', 'feliz']],
+  gruta_vai: [['heroi', 'Forno eu tenho. Mas cadê a pedra que derrete?', 'pensar'], ['voce', 'Atrás do morro tem uma gruta com pedra verde. Lá dentro é escuro: leva a tocha.'], ['heroi', 'Escuro. Claro que é escuro. Nunca é um lugar com vista.', 'vergonha']],
+  gruta_la: [['heroi', 'A parede inteira é VERDE! Voz, é tudo cobre!', 'feliz'], ['voce', 'Olha a tocha.'], ['heroi', 'Só mais uma pedra. ... Ih. Cadê a luz?', 'susto'], ['voce', 'Uma mão na parede. Agora sopra a brasa da tocha, devagar.'], ['heroi', 'Acendeu! Eu não tive medo. Eu tava... treinando o ouvido.', 'vergonha']],
+  gruta_volta: [['voce', 'Na próxima, volta na metade da tocha.'], ['heroi', 'Na metade. Escrevi na mão. Com carvão. Já apagou.', 'pensar']],
+  rioAcima_vai: [['heroi', 'Esse cobre amassa só de eu olhar feio pra ele.', 'falar'], ['voce', 'Falta a pedra escura e pesada. Ela dorme no fundo do rio, lá em cima, onde a água corre rasa.'], ['heroi', 'Uma pedra que dorme. Vou lá acordar ela.', 'feliz']],
+  rioAcima_la: [['heroi', 'Achei uma pretinha! Do tamanho do meu dedão, e pesa mais que o pé.', 'susto'], ['voce', 'É essa. Escolhe pelo peso, não pela beleza.'], ['heroi', 'Que nem melancia. Deixa comigo!', 'feliz']],
+  rioAcima_volta: [['heroi', 'Voltei com os bolsos cheios. Eu nem tenho bolso! Vim segurando.', 'feliz'], ['voce', 'Agora junta os dois metais no fogo. Sozinhos, eles cedem. Juntos, travam.']],
   virose: [
     ['heroi', 'Voz... minha barriga tá fazendo um barulho muito esquisito.', 'pensar'], ['heroi', 'Ai, ai, AI! Cadê o banheiro desse mundo?!', 'susto'],
     ['voce', 'Isso é virose. Você bebeu água direto do rio, sem limpar.'], ['heroi', 'Mas ela era tão transparente!', 'vergonha'],
@@ -153,7 +201,7 @@ const VOZ_INTRO = ['Não se preocupe! Você foi transportado para um jogo de sob
 // Devolve [frase, é aula].
 function vozDiz(o) {
   const l = o.ordens || [o.ordem], d = l[l.length - 1], primeira = objetivoAtual() && objetivoAtual().id === 'junta' && l.length > 1;
-  const k = primeira ? 'junta' : d.t === 'pegar' ? (d.r === 'minerio' ? 'minerio' : null) : d.t === 'fazer' || d.t === 'aprender' && S.aulas.aprender ? (d.k === 'horta' ? 'horta_f' : d.k) : d.t;
+  const k = primeira ? 'junta' : d.t === 'pegar' ? null : d.t === 'fazer' || d.t === 'aprender' && S.aulas.aprender ? (d.k === 'horta' ? 'horta_f' : d.k) : d.t;
   if (k && AULAS[k] && !S.aulas[k]) { S.aulas[k] = true; return [k === 'fogueira' && S.inv.peixe + S.inv.carne ? VOZ_FOGUEIRA[S.inv.peixe ? 'peixe' : 'carne'] : AULAS[k], true]; }
   const q = /^Buscar tudo/.test(o.txt) || l.length > 1 && d.t === 'pegar' ? 'busca' : d.t === 'pegar' ? d.r : d.t;
   return [varia('v' + q, VOZ[q] || VOZ.fazer), false];
@@ -165,7 +213,7 @@ const REACAO = {
   pedra: ['Pedra de novo? Minhas costas mandam lembranças.', 'Já sei: a mais pesada é a que presta, né?', 'Vou procurar uma com cara de poucos amigos.'],
   fibra: ['Vou arrancar mato. Que carreira gloriosa.', 'Capim eu pego. Só não me pede pra comer.', 'Isso coça, viu? Fica registrado.'],
   fruta: ['Frutinha outra vez... tá, eu vou.', 'Vou colher. Mas uma eu como no caminho.', 'Fruta! Essa missão eu gosto.'],
-  minerio: ['Agora sim, coisa brilhante!', 'Vou lá dar umas pancadas. Tava precisando.'],
+  expedicao: ['Uma VIAGEM? Tchau, casa! Não chora.', 'Lá vou eu. Se eu demorar, guarda meu jantar.'],
   pescar: ['Deixa comigo e com meu olhar de águia.', 'Peixinho, peixinho... vem com o papai.', 'Se eu cair na água, a culpa é sua.'],
   cacar: ['Vou no modo silencioso. Shhh!', 'Desculpa, bichinho. É você ou minha barriga.', 'Hoje o jantar corre. Vamos ver quem corre mais.'],
   beber: ['Finalmente uma ordem que presta!', 'Já tô correndo!', 'Água! Sai da frente!'],

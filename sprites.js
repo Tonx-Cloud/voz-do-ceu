@@ -198,7 +198,7 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
 
     if (golpe && ferramenta) {
       const [hx, hy] = m[1], [px, py] = [[-7, -8], [6, -10], [8, 3]][f];
-      const x = hx + px, y = hy + py, ferro = ferramenta.endsWith('F');
+      const x = hx + px, y = hy + py, metal = { B: ['#d9a227', '#fff0a0', '#e6b52e'], P: ['#a9b7ad', '#f1f6f0', '#c6d2c8'] }[ferramenta.slice(-1)];
       linha(hx, hy, x, y, 2, '#8a5a33');
       if (ferramenta === 'lanca') { linha(hx - px, hy - py, hx + px * 1.3, hy + py * 1.3, 2, '#a06f45'); linha(hx + px * 1.1, hy + py * 1.1, hx + px * 1.5, hy + py * 1.5, 3, '#c3cbc9'); }
       else if (ferramenta === 'arco') { linha(hx + 3, hy - 8, hx + 7, hy, 2, '#a06f45'); linha(hx + 7, hy, hx + 3, hy + 8, 2, '#a06f45'); linha(hx + 3, hy - 8, hx + 3, hy + 8, 1, '#fdf6e0'); }
@@ -206,9 +206,9 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
       else if (ferramenta === 'martelo') { r(x - 5, y - 3, 10, 6, '#6d4229'); r(x - 5, y - 3, 10, 2, '#b0804c'); r(x - 5, y - 3, 2, 6, '#dba869'); }
       else if (ferramenta.startsWith('picareta')) {
         const n = Math.hypot(px, py), ox = -py / n, oy = px / n;
-        linha(x - ox * 6, y - oy * 6, x + ox * 6, y + oy * 6, 2, ferro ? '#6fb3e0' : '#aab6bd');
+        linha(x - ox * 6, y - oy * 6, x + ox * 6, y + oy * 6, 2, metal ? metal[2] : '#aab6bd');
       } else {
-        r(x - 3, y - 3, 6, 6, ferro ? '#4b8fc4' : '#8e9aa3'); r(x - 3, y - 3, 6, 2, ferro ? '#b5e0fa' : '#cfd8dc');
+        r(x - 3, y - 3, 6, 6, metal ? metal[0] : '#8e9aa3'); r(x - 3, y - 3, 6, 2, metal ? metal[1] : '#cfd8dc');
       }
     }
 
@@ -453,11 +453,10 @@ const ICONES = {
   pedra: desenho(14, 14, ({ bola }) => bola(6, 7, 5, 4, PEDRA)),
   fibra: desenho(14, 14, ({ linha, r }) => { linha(3, 2, 6, 12, 2, '#8faf45'); linha(11, 2, 8, 12, 2, '#c3cf5d'); linha(7, 2, 7, 12, 2, '#a5c464'); r(4, 7, 7, 2, '#94602a'); }),
   minerio: desenho(14, 14, ({ bola, r }) => { bola(6, 7, 5, 4, FERRO); r(4, 5, 2, 1, '#ffd0b0'); }),
-  barra: desenho(14, 14, ({ r }) => { r(3, 4, 8, 3, '#b5e0fa'); r(1, 7, 12, 4, '#6fb3e0'); r(1, 10, 12, 1, '#3d78a8'); }),
   assado: desenho(14, 14, ({ linha, bola }) => { linha(2, 12, 12, 2, 1, '#8a5a33'); bola(5, 9, 2, 2, ['#f0a050', '#b8582c', '#7c3420']); bola(9, 5, 2, 2, ['#f0a050', '#b8582c', '#7c3420']); }),
   moeda: desenho(14, 14, ({ bola, r }) => { bola(6, 6, 5, 5, ['#ffe58a', '#f5bd3a', '#c98a1e']); r(5, 4, 2, 5, '#a86d14'); }),
-  machado: iconeMachado('#8e9aa3', '#e4ebee'), machadoF: iconeMachado('#4b8fc4', '#b5e0fa'),
-  picareta: iconePicareta('#aab6bd'), picaretaF: iconePicareta('#6fb3e0'),
+  machado: iconeMachado('#8e9aa3', '#e4ebee'),
+  picareta: iconePicareta('#aab6bd'),
   agua: desenho(14, 14, ({ r, bola }) => { bola(6, 8, 4, 4, ['#9fe0f0', '#4aa8d8', '#2b77ad']); r(5, 3, 3, 3, '#4aa8d8'); r(6, 1, 1, 2, '#4aa8d8'); r(4, 7, 1, 2, '#fff'); }),
   peixe: desenho(14, 14, ({ r, bola }) => { bola(6, 7, 4, 3, ['#b9d8e4', '#7fa9bd', '#517c93']); r(10, 5, 2, 5, '#517c93'); r(4, 6, 1, 1, '#23161c'); }),
   peixeA: desenho(14, 14, ({ r, bola }) => { bola(6, 7, 4, 3, ['#f0b060', '#b8702c', '#7c4320']); r(10, 5, 2, 5, '#7c4320'); r(5, 6, 1, 3, '#5a3018'); r(7, 6, 1, 3, '#5a3018'); }),
