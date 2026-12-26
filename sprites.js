@@ -353,6 +353,12 @@ const FRUTA = ['#ff7d8a', '#d8344a', '#9b1f38'];
 
 const OBJ = {
   // Tripé de varas com o cone de fibra pingando numa cuia.
+  // Dois potes de barro, um em cima do outro, num pé de madeira.
+  talha: desenho(34, 50, ({ r, bola }) => {
+    r(5, 44, 4, 6, '#6d4229'); r(23, 44, 4, 6, '#6d4229'); r(3, 42, 26, 3, '#a06f45');
+    bola(16, 33, 13, 10, ['#c98a4a', '#a06f45', '#6d4229']); bola(16, 14, 11, 9, ['#dba869', '#c98a4a', '#8a5a33']);
+    r(9, 22, 14, 3, '#6d4229'); r(8, 4, 16, 3, '#8a5a33'); r(10, 2, 12, 2, '#c08c58'); r(7, 30, 18, 1, '#e8cf94'); r(8, 12, 16, 1, '#e8cf94'); r(14, 38, 4, 2, '#5a3a26'); r(15, 40, 2, 1, '#9fe0f0');
+  }),
   filtro: desenho(30, 40, ({ r, linha, bola }) => { linha(3, 36, 14, 2, 2, '#8a5a33'); linha(25, 36, 14, 2, 2, '#a06f45'); for (let i = 0; i < 17; i++) { const l = Math.max(3, 17 - i); r(14 - l / 2, 8 + i, l, 1, i < 5 ? '#9fe0f0' : i < 9 ? '#e8cf94' : i < 13 ? '#3a3036' : '#9aa5a8'); } r(5, 7, 19, 2, '#c3cf5d'); r(14, 26, 1, 3, '#4aa8d8'); bola(14, 33, 6, 4, ['#c98a4a', '#a06f45', '#6d4229']); r(9, 30, 11, 2, '#4aa8d8'); }),
   armadilha: desenho(32, 22, ({ r, linha }) => { r(4, 6, 22, 12, '#a06f45'); for (let x = 4; x < 26; x += 4) r(x, 5, 1, 14, '#dba869'); for (let y = 6; y < 18; y += 4) r(4, y, 22, 1, '#7b4f30'); r(24, 9, 4, 6, '#3b2430'); linha(4, 5, 1, 1, 1, '#c3cf5d'); }),
   arvore: desenho(48, 60, ({ r, bola }) => {
