@@ -192,7 +192,7 @@ const AULAS = {
   lanca: 'Vou te ensinar a fazer uma lança: vara comprida, pedra afiada na ponta e fibra amarrando. Com ela você pesca e caça.',
   fogueira: 'Vou te ensinar a fazer uma fogueira. Ela assa o que você pescar e espanta a onça de noite.',
   peixeA: 'Espeta o peixe num galho e deixa perto da brasa. Na brasa, não dentro do fogo!',
-  mariscada: 'Peixe, marisco e alga, tudo na mesma panela. Ferve até as conchas abrirem.',
+  mariscada: 'Cozinha o peixe com a alga primeiro. O marisco entra por último, só até abrir.',
   sal: 'Enche a panela no mar e ferve até a água ir embora toda. O pó branco que fica no fundo é sal.',
   galpaoChao: 'Sobe a terra, soca com pedra e abre a valeta do lado. Chão alto seca rápido, e a água vai embora.',
   galpaoEsteio: 'Quanto mais alto o tronco, mais fundo o buraco. E amarra bem a travessa: corda frouxa dança no vento.',
