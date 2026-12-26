@@ -88,8 +88,6 @@ const DANCAS = {
   onda: { nome: 'Ondinha', v: 4, tom: [440, 494, 523, 494, 440, 392, 440, 0], maos: [[[5, 26], [13, 31]], [[15, 33], [24, 33]], [[26, 31], [34, 26]], [[15, 33], [24, 33]]], pes: [[[15, 43], [23, 41]], [[17, 43], [22, 43]], [[16, 41], [24, 43]], [[17, 43], [22, 43]]], dy: [0, 1, 0, 1] },
   // Roda no lugar de braço cruzado, senão parece que está batendo asa.
   giro: { nome: 'Pião maluco', v: 9, tom: [523, 587, 659, 784, 659, 587, 523, 0], maos: [[[21, 32], [18, 32]], [[23, 32], [24, 31]], [[17, 32], [22, 32]], [[23, 32], [24, 31]]], pes: [[[18, 43], [21, 43]], [[19, 43], [21, 42]], [[18, 43], [21, 43]], [[19, 42], [21, 43]]], dy: [0, -1, 0, -1] },
-  // Uma perna dobrada o tempo todo e a outra pulando, mão na cintura.
-  saci: { nome: 'Pulo do Saci', v: 7, tom: [330, 0, 440, 0, 330, 0, 523, 0], maos: [[[13, 35], [27, 35]], [[13, 30], [27, 30]], [[13, 28], [27, 28]], [[13, 32], [27, 32]]], pes: [[[18, 43], [30, 40]], [[18, 39], [30, 35]], [[18, 36], [30, 32]], [[18, 40], [30, 37]]], dy: [2, -4, -7, -2] },
 };
 for (const [k, d] of Object.entries(DANCAS)) POSES[k] = { nome: d.nome, q: 4, v: d.v };
 const GOLPES = new Set(['cortar', 'minerar', 'martelar', 'cavar']);

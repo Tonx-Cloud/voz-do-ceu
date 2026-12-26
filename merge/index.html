@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Juntar: minigame da Voz do Céu</title><link rel="icon" href="../icone.svg">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#14323c}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);font:16px/1.2 Verdana,"DejaVu Sans",Geneva,sans-serif;color:#fdf6e0}
+#aprova{display:flex;align-items:center;justify-content:center;gap:6px;background:#0b2129;padding:2px 6px;flex:none}
+#aprova button{font:inherit;font-weight:bold;min-width:44px;height:44px;border:0;background:#1f4955;color:inherit;cursor:pointer;padding:0 10px}#aprova button:focus-visible{outline:3px solid #ffd45c;outline-offset:-4px}
+#aprova strong{min-width:92px;text-align:center}#jogo{flex:1;min-height:0}
+</style></head><body>
+<div id="aprova"><button data-n="-10" aria-label="Menos 10 níveis">−10</button><button data-n="-1" aria-label="Menos 1 nível">−</button><strong id="nv" aria-live="polite"></strong><button data-n="1" aria-label="Mais 1 nível">+</button><button data-n="10" aria-label="Mais 10 níveis">+10</button></div>
+<div id="jogo"></div>
+<script src="../sprites.js"></script><script src="../arvore/dados.js"></script><script src="../arvore/artes.js"></script><script src="regras.js"></script><script src="tela.js"></script>
+<script>
+// Versão de aprovação: escolhe o nível à mão, e cada mesa conta como 2 dias pra sempre valer prêmio.
+const guarda = JSON.parse(localStorage.getItem('mergeAprova') || 'null') || { nivel: 1, dia: 0, estado: null };
+const salva = () => localStorage.setItem('mergeAprova', JSON.stringify(guarda)), mostra = () => { document.getElementById('nv').textContent = `Nível ${guarda.nivel}`; };
+const jogo = abreMerge(document.getElementById('jogo'), guarda.estado, {
+  nivel: guarda.nivel, dia: guarda.dia, denovo: true,
+  aoGanhar: () => { guarda.dia += 2; jogo.dia(guarda.dia); },
+  aoMudar: e => { guarda.estado = e; salva(); },
+});
+document.getElementById('aprova').onclick = ev => { const n = +ev.target.dataset.n; if (!n) return; guarda.nivel = Math.max(1, Math.min(100, guarda.nivel + n)); mostra(); jogo.nivel(guarda.nivel); };
+mostra();
+</script></body></html>
