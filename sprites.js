@@ -266,9 +266,10 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (pose === 'esfregar') { linha(28, 26, 28, 43, 2, f % 2 ? '#a06f45' : '#8a5a33'); r(22, 43, 14, 3, '#7b4f30'); r(22, 43, 14, 1, '#a06f45'); r(27, 42, 3, 1, f % 2 ? '#ff9b3d' : '#ffd45c'); r(31 + f % 2, 39 - f * 3, 2, 2, '#dfe5e6'); }
     if (pose === 'empilhar') { const [x, y] = m[1]; r(x - 3, y - 6, 10, 7, '#8f9c9f'); r(x - 2, y - 6, 8, 2, '#c3cbc9'); }
     if (pose === 'regar') { linha(29, 28, 36, 31, 5, '#8a5a33'); linha(29, 27, 36, 30, 2, '#c98a4a'); [[37, 33], [39, 37], [38, 41]].forEach(([x, y]) => r(x + f, y + f * 2, 1, 3, '#6fd0e8')); }
-    if (pose === 'espreitar') { linha(12, 18, 38, 36, 2, '#a06f45'); linha(37, 35, 41, 38, 3, '#c3cbc9'); }
-    if (pose === 'fincar') { const [a, b, x, y] = [[10, 14, 34, 32], [22, 23, 40, 41], [24, 27, 42, 46]][f]; linha(a, b, x, y, 2, '#a06f45'); linha(x - 1, y - 1, x + 2, y + 2, 3, '#c3cbc9'); }
-    if (pose === 'lancar' && f < 2) { const [x, y] = m[0]; linha(x - 11, y - 1, x + 17, y - 3, 2, '#a06f45'); linha(x + 17, y - 3, x + 21, y - 3, 3, '#c3cbc9'); }
+    const ponta = ferramenta === 'lancaB' || ferramenta === 'arpao' ? '#e6b52e' : '#c3cbc9';
+    if (pose === 'espreitar') { linha(12, 18, 38, 36, 2, '#a06f45'); linha(37, 35, 41, 38, 3, ponta); }
+    if (pose === 'fincar') { const [a, b, x, y] = [[10, 14, 34, 32], [22, 23, 40, 41], [24, 27, 42, 46]][f]; linha(a, b, x, y, 2, '#a06f45'); linha(x - 1, y - 1, x + 2, y + 2, 3, ponta); }
+    if (pose === 'lancar' && f < 2) { const [x, y] = m[0]; linha(x - 11, y - 1, x + 17, y - 3, 2, '#a06f45'); linha(x + 17, y - 3, x + 21, y - 3, 3, ponta); }
     if (pose === 'atirar') {
       const cx = f < 3 ? m[0][0] : 31; linha(31, 17, 35, 22, 2, '#a06f45'); linha(35, 22, 35, 34, 2, '#a06f45'); linha(35, 34, 31, 39, 2, '#a06f45');
       linha(31, 17, cx, 28, 1, '#fdf6e0'); linha(cx, 28, 31, 39, 1, '#fdf6e0');

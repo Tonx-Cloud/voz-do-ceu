@@ -1177,7 +1177,7 @@ function trabalha(tf, dt, dura, pose, ferramenta) {
 // Refeição com começo, meio e fim: cada volta leva a comida à boca uma vez. A câmera chega perto pra ver.
 function serve(tf, dt, dura, pose, k, voltas = 1) {
   if (!tf.perto && !calmo.matches) { tf.perto = true; focaEm(() => ({ x: S.x, y: S.y - 12, eu: true }), Math.min(4, dura * 2)); }
-  const antes = Math.floor((tf.trab || 0) / dura * voltas * 6), fim = trabalha(tf, dt, dura, pose), q = fim ? voltas * 6 - 1 : Math.floor(tf.trab / dura * voltas * 6);
+  const antes = Math.floor((tf.trab || 0) / dura * voltas * 6), fim = trabalha(tf, dt, dura, pose, k), q = fim ? voltas * 6 - 1 : Math.floor(tf.trab / dura * voltas * 6);
   heroi.ferramenta = pose === 'comer' ? `${k}:${q >= 3 ? 1 : 0}` : k; heroi.quadro = q % 6;
   if (q !== antes && q % 6 === 3) { if (pose === 'comer') { SOM.morde(); lascas(S.x + 2, S.y - 26, ['#e0433c', '#ffb09c', '#b8702c'], 5); } else { SOM.gole(); lascas(S.x, S.y - 24, ['#9fe0f0', '#e8fbf4'], 3); } }
   return fim;
@@ -1453,15 +1453,15 @@ const FAZ = {
     return { diz: 'Água doce! Achei um riozinho! Agora eu não morro de sede.', pose: 'feliz', festa: 'agua', cartao: { selo: 'Descoberta!', ic: 'agua', nome: 'Riozinho', txt: 'Água doce que vem de dentro da neblina.', efeitos: ['Mata a sede toda vez que ele beber', 'Tem peixe aqui'] } };
   },
   pescar(tf, dt) {
-    if (!melhor('lanca')) return responde({ t: 'pescar', n: 1 });
+    const usa = inteira('arpao') ? 'arpao' : melhor('lanca'), pega = usa === 'arpao' ? 2 : 1;
+    if (!usa) return responde({ t: 'pescar', n: 1 });
     if (tf.y === undefined) tf.y = Math.max(180, Math.min(350, S.y));
     if (!andaAte(tf, rioX(tf.y) - 14, tf.y, dt)) return false;
     heroi.dir = 'dir';
     // Espera quieto o peixe chegar perto e só então espeta.
     tf.mira = (tf.mira || 0) + dt;
-    if (tf.mira < 1.3) { heroi.pose = 'espreitar'; return false; }
-    if (!trabalha(tf, dt, .7, 'fincar')) return false;
-    const usa = inteira('arpao') ? 'arpao' : melhor('lanca'), pega = usa === 'arpao' ? 2 : 1;
+    if (tf.mira < 1.3) { heroi.pose = 'espreitar'; heroi.ferramenta = usa; return false; }
+    if (!trabalha(tf, dt, .7, 'fincar', usa)) return false;
     tf.mira = 0; gasta(usa); S.energia = Math.max(0, S.energia - .12); lascas(S.x + 14, S.y - 2, ['#9fe0f0', '#fff'], 10);
     if (Math.random() > (usa === 'arpao' ? .92 : usa === 'lancaB' ? .8 : .7)) { SOM.gole(); letreiros.push({ txt: 'Escapou!', x: S.x, y: S.y - 42, v: 1.2 }); return false; }
     S.inv.peixe += pega; tf.feito += pega; ganhaXp(3); SOM.pega('fruta'); solta(`+${pega}`, 'peixe');
@@ -1483,7 +1483,7 @@ const FAZ = {
     if (Math.hypot(b.x - S.x, (b.y - S.y) * 1.5) > longe + 6) { if (!tf.lado) tf.lado = S.x < b.x ? -1 : 1; tf.andando = 0; andaAte(tf, b.x + tf.lado * longe, b.y, dt); return false; }
     vira(b.x - S.x, 0);
     if (!tf.viu && !calmo.matches) { tf.viu = true; focaEm(() => tf.bicho, 1.6); }
-    if (!trabalha(tf, dt, arma === 'arco' ? .9 : .6, arma === 'arco' ? 'atirar' : 'lancar')) return false;
+    if (!trabalha(tf, dt, arma === 'arco' ? .9 : .6, arma === 'arco' ? 'atirar' : 'lancar', arma)) return false;
     const acerta = Math.random() < (arma === 'arco' ? .85 : arma === 'lancaB' ? .8 : .6); gasta(arma); S.energia = Math.max(0, S.energia - .16); SOM.bate();
     tiro = { x: S.x, y: S.y - 20, tx: b.x + (acerta ? 0 : 14), ty: b.y - 6, t: 0, fim: () => {
       if (acerta) { tf.acertou = true; b.caido = true; tf.andando = 0; }
@@ -1626,6 +1626,10 @@ FAZ.expedicao = (tf, dt) => {
   if (tf.feito < quanto) {
     const f = E.com === 'picareta' ? melhor('picareta') : null, corta = tf.dois ? melhor('machado') : null, leva = quanto / E.q * 2;
     heroi.dir = 'dir'; tf.bate = (tf.bate || 0) + dt;
+    if (tf.bate > .42) { tf.bate = 0; if (E.com || tf.dois) { SOM.bate(); lascas(S.x + 20, S.y - 14, tf.dois ? ['#d4e88a', '#9cbf4a'] : tf.k === 'gruta' ? ['#5fbf8a', '#aab6bd'] : ['#a9a39b', '#b8683f'], 4); } else { SOM.gole(); lascas(S.x + 8, S.y - 4, ['#9fe0f0', '#fff'], 4); } }
+    if (!trabalha(tf, dt, 1.5, f ? 'minerar' : corta ? 'cortar' : E.com ? 'cavar' : 'pegar', f || corta)) return false;
+    if (f || corta) gasta(f || corta);
+    tf.feito += leva; S.inv[E.r] += leva; solta(`+${leva}`, E.r); SOM.pega('pedra'); ganhaXp(3);
     return false;
   }
   heroi.pose = 'andar'; heroi.dir = 'esq'; tf.volta += dt * (tf.dois ? 1 : passo()); tf.anda = Math.max(0, IDA * (1 - tf.volta / VOLTA)); progresso = null;
@@ -1818,7 +1822,7 @@ function pinta() {
   const pose = poseConversa || heroi.pose, P = POSES[pose];
   const q = quadroHeroi(pose, pose === heroi.pose && heroi.quadro != null ? heroi.quadro : Math.floor(heroi.t * P.v) % P.q, heroi.dir, vesteDele(), heroi.ferramenta);
   if (fila[0] && fila[0].leva) cena.push({ y: S.y + .2, f: () => { const im = [].concat(OBJ[fila[0].leva])[0], e = 30 / Math.max(im.width, im.height), w = Math.round(im.width * e), h = Math.round(im.height * e); ctx.drawImage(im, Math.round(S.x - w / 2) + ox, Math.round(S.y - 46 - h + Math.sin(relogio * 9)) + oy, w, h); } });
-  cena.push({ y: S.y + .1, f: () => { if (pose !== 'banho') sombra(S.x, S.y, pose === 'dormir' ? 34 : 16); ctx.drawImage(q, Math.round(S.x - q.width / 2) + ox, Math.round(S.y - (pose === 'dormir' ? 35 : 48)) + oy); } });
+  cena.push({ y: S.y + .1, f: () => { if (pose !== 'banho') sombra(S.x, S.y, pose === 'dormir' ? 34 : 16); ctx.drawImage(q, Math.round(S.x - q.width / 2) + ox, Math.round(S.y - (pose === 'dormir' ? 35 : 48)) + oy); if (relogio < empunha && S.tem.espada) ctx.drawImage(ICONES.espada, Math.round(S.x) + ox + 7, Math.round(S.y) + oy - 52, 24, 24); } });
   cena.sort((a, b) => a.y - b.y).forEach(o => o.f());
 
   // Neblina do norte: quanto mais pra cima, mais fechada.
@@ -1889,6 +1893,7 @@ const bichos = [{ k: 'cutia', x: 214, y: 300, v: 14, carne: 1 }, { k: 'cutia', x
 // A preguiça-gigante fica no ponto mais aberto perto da neblina, pra dar pra ver.
 { let melhorLivre = 0; for (let y = 145; y <= 185; y += 8) for (let x = 250; x <= 530; x += 8) { const d = Math.min(...nos.map(n => Math.hypot(n.x - x, (n.y - y - 14) * 1.2)), ...pontosExplorar.map(q => Math.hypot(q.x - x, q.y - y))); if (altura(x, y) > .24 && d > melhorLivre) { melhorLivre = d; Object.assign(bichos.find(b => b.k === 'preguica'), { x, y, x0: x, y0: y }); } } }
 // De noite uma onça ronda. O fogo espanta; sem fogo, ela desiste depois de um tempo.
+let empunha = 0; // até quando a espada fica levantada
 function mexeOnca(dt) {
   const dentro = fila[0] && (fila[0].dentro || fila[0].longe), casa = Math.hypot(S.x - LUGAR.fogueira.x, S.y - LUGAR.fogueira.y);
   if (!onca) {
@@ -1906,7 +1911,7 @@ function mexeOnca(dt) {
   if (onca.vai || dentro || onca.t > (S.tem.tocha ? 5 : 12) || casa < 75 || !(hora() >= 18.5 || hora() < 5)) { onca.vai = true; onca.x -= onca.lado * 70 * dt; if (Math.abs(onca.x - S.x) > 260) { onca = null; calmaria = 100; } return; }
   const dx = S.x - onca.x, dy = S.y - onca.y, d = Math.hypot(dx, dy);
   onca.lado = Math.sign(dx) || 1; onca.x += dx / d * 72 * dt; onca.y += dy / d * 72 * dt;
-  if (d < 26 && inteira('espada')) { onca.vai = true; onca.lado *= -1; gasta('espada'); SOM.bate(); lascas((S.x + onca.x) / 2, S.y - 20, ['#fff0a0', '#e6b52e'], 8); conversa(async () => { fala('heroi', varia('espada', ['Ela olhou a espada, olhou pra mim e foi embora. Pensa bem, moça!', 'Eu nem precisei usar! Só levantei a espada e fiz cara de bravo.', 'A onça bocejou e deu meia-volta. Vou fingir que foi medo.', 'Isso, vai pra casa! E avisa as suas amigas!', 'Meu joelho tremeu inteiro, mas a espada não. Boa, espada!', 'Ela viu o brilho e mudou de ideia. Bronze também espanta gato.']), 'feliz'); }); }
+  if (d < 26 && inteira('espada')) { onca.vai = true; onca.lado *= -1; gasta('espada'); empunha = relogio + 4; SOM.bate(); lascas((S.x + onca.x) / 2, S.y - 20, ['#fff0a0', '#e6b52e'], 8); conversa(async () => { fala('heroi', varia('espada', ['Ela olhou a espada, olhou pra mim e foi embora. Pensa bem, moça!', 'Eu nem precisei usar! Só levantei a espada e fiz cara de bravo.', 'A onça bocejou e deu meia-volta. Vou fingir que foi medo.', 'Isso, vai pra casa! E avisa as suas amigas!', 'Meu joelho tremeu inteiro, mas a espada não. Boa, espada!', 'Ela viu o brilho e mudou de ideia. Bronze também espanta gato.']), 'feliz'); }); }
   else if (d < 14) { onca.vai = true; onca.lado *= -1; S.vida = Math.max(0, S.vida - (S.tem.roupaC ? 17 : 35)); alegra(-15); lascas(S.x, S.y - 20, ['#e0433c'], 8); conversa(async () => { fala('heroi', 'AI! Ela me arranhou! Isso não é um jogo, voz, isso DÓI!', 'susto'); }); }
 }
 function mexeBichos(dt) {
@@ -1987,7 +1992,7 @@ function pintaViagem(hx, hy, tf) {
   const pose = poseConversa || heroi.pose, P = POSES[pose], q = quadroHeroi(pose, pose === heroi.pose && heroi.quadro != null ? heroi.quadro : Math.floor(heroi.t * P.v) % P.q, heroi.dir, vesteDele(), heroi.ferramenta);
   if (tf.dois) pintaDupla(hx, hy, tf, q, r);
   else { if (S.tem.carroca && !tf.palco) { const b = heroi.pose === 'andar' ? Math.floor(relogio * 8) % 2 : 0; ctx.save(); ctx.translate(Math.round(hx + (heroi.dir === 'esq' ? 34 : -34)), hy + 3 - b); ctx.scale(heroi.dir === 'esq' ? -1 : 1, 1); ctx.drawImage(OBJ.carroca, -OBJ.carroca.width >> 1, -OBJ.carroca.height); ctx.restore(); } r(hx - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(q, Math.round(hx - q.width / 2), hy - 48); }
-  if (tf.leva && OBJ[tf.leva] && tf.palco) ctx.drawImage(OBJ[tf.leva], Math.round(hx - 10), Math.round(hy - 70 + (heroi.pose === 'andar' ? Math.sin(relogio * 9) : 0)));
+  if (tf.leva && OBJ[tf.leva] && tf.palco && !(tf.k === 'margem' && naAgua(tf))) ctx.drawImage(OBJ[tf.leva], Math.round(hx - 10), Math.round(hy - 70 + (heroi.pose === 'andar' ? Math.sin(relogio * 9) : 0)));
   // Dentro d'água, o pé some.
   if (k === 'rioAcima' && X < hx + 60) { r(hx - 13, hy - 6, 26, 5, 'rgba(74,168,216,.8)'); r(hx - 13, hy - 6, 26, 1, '#dff3f5'); }
   if (k === 'gruta' && X < hx + 70) {
