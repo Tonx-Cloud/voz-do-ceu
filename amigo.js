@@ -30,10 +30,24 @@ OBJ.abrigo = desenho(62, 42, ({ r, linha }) => {
   for (let j = 0; j < 4; j++) for (let i = 0; i < 9; i++) { const x = 5 + i * 6 - j + j % 2 * 3, y = 8 + j * 5; r(x, y, 7, 6, ['#4f8f45', '#5d9a40', '#3a6f38'][(i + j) % 3]); r(x + 1, y, 1, 6, '#8cc152'); r(x + 4, y + 1, 1, 5, '#2f5c30'); }
   linha(4, 9, 57, 9, 2, '#a06f45'); linha(5, 39, 7, 5, 2, '#8a5a33'); linha(57, 39, 54, 5, 2, '#8a5a33'); r(9, 37, 44, 3, '#c9b85a'); r(12, 36, 38, 1, '#e6d47a');
 });
+// Casinha alta e estreita, sem janela: a fumaça sobe, seca o que está pendurado e sai pelas frestas da palha.
+OBJ.defumador = [0, 1, 2].map(n => desenho(48, 62, ({ r, linha }) => {
+  r(8, 24, 32, 35, '#6b4128'); for (let y = 25; y < 58; y += 4) { r(8, y, 32, 3, y % 8 < 4 ? '#8a5a38' : '#9a6a44'); r(8, y, 32, 1, '#b98350'); } r(8, 24, 3, 35, '#5a3420'); r(37, 24, 3, 35, '#5a3420');
+  for (let i = 0; i < 9; i++) r(12 + i * 7 % 25, 27 + i * 11 % 29, 3, 2, '#a8683f'); // barro nas frestas
+  r(15, 31, 18, 28, '#2b1a22'); r(17, 55, 14, 3, '#5a2a1c'); r(19, 54, 4, 2, '#ff9b3d'); r(25, 55, 3, 1, '#ffd45c');
+  r(15, 34, 18, 2, '#a06f45');
+  if (n === 1) for (let i = 0; i < 4; i++) { r(17 + i * 4, 35, 3, 11 + i % 2 * 3, i % 2 ? '#8a3f2c' : '#a8503e'); r(17 + i * 4, 35, 1, 10, '#cf7a5e'); }
+  if (n === 2) { r(16, 35, 16, 14, '#9a6030'); r(16, 35, 16, 2, '#c98a4a'); r(16, 48, 4, 3, '#6b3f1e'); r(28, 48, 4, 3, '#6b3f1e'); }
+  for (let i = 0; i < 12; i++) { const w = 6 + i * 3.4; r(24 - w / 2, 3 + i * 2, w, 3, i % 3 ? '#c9a23e' : '#dcb955'); } for (let i = 0; i < 14; i++) r(6 + i * 13 % 36, 12 + i * 5 % 14, 1, 3, '#96752a'); r(3, 26, 42, 2, '#8a6a26'); linha(24, 0, 24, 5, 2, '#6d4229');
+}));
+// Quadrado, pra não achatar no cartão e no "aprendeu".
+ICONES.defumador = (() => { const c = document.createElement('canvas'); c.width = c.height = 62; c.getContext('2d').drawImage(OBJ.defumador[0], 7, 0); return c; })();
 OBJ.garra = desenho(12, 12, ({ r }) => { [1, 4, 7].forEach(x => { r(x, 1, 2, 6, '#fdf6e0'); r(x + 1, 6, 1, 3, '#d8ccb0'); }); r(0, 0, 10, 2, '#8a5a33'); });
 Object.assign(ICONES, {
   pele: desenho(24, 24, ({ r, bola }) => { bola(11, 11, 8, 9, PELO); r(2, 3, 5, 5, '#85633f'); r(17, 3, 5, 5, '#85633f'); r(3, 17, 5, 4, '#634728'); r(16, 17, 5, 4, '#634728'); for (let i = 0; i < 12; i++) r(5 + i * 5 % 13, 4 + i * 7 % 14, 1, 3, i % 2 ? '#c9a27a' : '#634728'); }),
   couroC: desenho(24, 24, ({ r }) => { r(3, 5, 18, 14, '#9a6030'); r(3, 5, 18, 2, '#c98a4a'); r(3, 17, 18, 2, '#6b3f1e'); r(1, 7, 2, 10, '#c98a4a'); r(6, 10, 9, 1, '#b57a42'); r(9, 13, 8, 1, '#7d4c26'); }),
+  sal: desenho(24, 24, ({ r, bola }) => { bola(11, 15, 10, 6, ['#a9623c', '#7f4229', '#552a1d']); bola(11, 12, 8, 4, ['#ffffff', '#e4eff4', '#b9ccd6']); r(9, 6, 5, 4, '#fff'); r(6, 8, 3, 3, '#e4eff4'); r(14, 8, 4, 3, '#e4eff4'); r(10, 6, 2, 1, '#cfe0ea'); }),
+  carneD: desenho(24, 24, ({ r, linha }) => { linha(1, 4, 22, 4, 2, '#8a5a33'); [[3, 13], [9, 16], [15, 12]].forEach(([x, h]) => { r(x, 5, 5, h, '#7a3626'); r(x, 5, 2, h, '#b05a40'); r(x + 3, 8, 1, 2, '#f0e4d8'); r(x + 1, 12, 1, 1, '#f0e4d8'); r(x, 5 + h, 4, 1, '#55241a'); }); }),
   lancaG: desenho(24, 24, ({ r, linha }) => { linha(2, 21, 16, 7, 3, '#8a5a33'); linha(2, 20, 15, 7, 1, '#dba869'); r(13, 7, 5, 5, '#c98a4a'); linha(16, 7, 21, 2, 5, '#a4b0b2'); linha(17, 5, 21, 1, 2, '#dfe5e3'); }),
   roupaC: desenho(24, 24, ({ r, bola }) => { r(6, 6, 12, 14, '#9a6030'); r(6, 6, 3, 14, '#c98a4a'); r(16, 6, 2, 14, '#6b3f1e'); bola(5, 6, 4, 3, PELO); bola(17, 6, 4, 3, PELO); r(6, 15, 12, 2, '#5a3a26'); r(9, 4, 6, 3, '#6b3f1e'); r(8, 20, 3, 2, '#6b3f1e'); r(13, 20, 3, 2, '#6b3f1e'); }),
 });
@@ -103,7 +117,9 @@ function mexeAmigo(dt) {
   } else if (livreProPapo() && relogio - ultimoPapo > 150 && S.viu.amigo_trato && Math.hypot(S.x - amigo.x, S.y - amigo.y) < 90) { ultimoPapo = relogio; conversa(() => cenaGente(fila.length ? 'junto_trabalho' : 'junto_mania')); }
 }
 function poeNaCena(cena, sombra, ox, oy) {
-  if (S.varal) cena.push({ y: LUGAR.varal.y, f: () => { const o = OBJ.varal[S.varal === 3 ? 0 : S.varal]; ctx.drawImage(o, LUGAR.varal.x - 22 + ox, LUGAR.varal.y - 32 + oy); if (S.varal < 3) for (let i = 0; i < 5; i++) { const q = (relogio * .3 + i / 5) % 1; ctx.fillStyle = `rgba(220,226,226,${(.6 * (1 - q)).toFixed(2)})`; ctx.fillRect(Math.round(LUGAR.varal.x - 12 + i * 6 + Math.sin(q * 8 + i) * 4) + ox, Math.round(LUGAR.varal.y - q * 46) + oy, 4, 4); } } });
+  // Com a casinha pronta, a fumaça sai pela palha dela. Antes disso, era num varal aberto.
+  if (S.tem.defumador) { if (S.varal === 1 || S.varal === 2 || fila[0] && fila[0].k === 'carneD') cena.push({ y: LUGAR.defumador.y + .1, f: () => { for (let i = 0; i < 7; i++) { const q = (relogio * .22 + i / 7) % 1; ctx.fillStyle = `rgba(226,230,230,${(.6 * (1 - q)).toFixed(2)})`; ctx.fillRect(Math.round(LUGAR.defumador.x - 14 + i * 5 + Math.sin(q * 7 + i) * 5) + ox, Math.round(LUGAR.defumador.y - 44 - q * 34) + oy, 5, 4); } } }); }
+  else if (S.varal) cena.push({ y: LUGAR.varal.y, f: () => { const o = OBJ.varal[S.varal === 3 ? 0 : S.varal]; ctx.drawImage(o, LUGAR.varal.x - 22 + ox, LUGAR.varal.y - 32 + oy); if (S.varal < 3) for (let i = 0; i < 5; i++) { const q = (relogio * .3 + i / 5) % 1; ctx.fillStyle = `rgba(220,226,226,${(.6 * (1 - q)).toFixed(2)})`; ctx.fillRect(Math.round(LUGAR.varal.x - 12 + i * 6 + Math.sin(q * 8 + i) * 4) + ox, Math.round(LUGAR.varal.y - q * 46) + oy, 4, 4); } } });
   if (S.tanque) cena.push({ y: LUGAR.tanque.y - 8, f: () => ctx.drawImage(OBJ.tanque, LUGAR.tanque.x - 20 + ox, LUGAR.tanque.y - 14 + oy) });
   if (S.furo) cena.push({ y: LUGAR.cabana.y + .05, f: () => { const x = LUGAR.cabana.x + 10 + ox, y = LUGAR.cabana.y - 20 + oy; ctx.fillStyle = '#2b1a22'; ctx.fillRect(x, y, 15, 17); ctx.fillStyle = '#a06f45'; ctx.fillRect(x - 2, y + 3, 6, 2); ctx.fillRect(x + 11, y + 9, 7, 2); ctx.fillRect(x + 4, y + 20, 14, 3); ctx.fillRect(x + 16, y + 17, 3, 8); } });
   if (S.garra) cena.push({ y: LUGAR.cabana.y + .06, f: () => ctx.drawImage(OBJ.garra, LUGAR.cabana.x - 6 + ox, LUGAR.cabana.y - 31 + oy) });
@@ -159,14 +175,19 @@ const HISTORIA = [
   { id: 'lerdeza_decide', ok: () => outroDia('lerdeza_ataque') && claro(), passos: () => [vai(naCabana), diz('lerdeza_decide'), faz(() => { S.furo = 0; })] },
   { id: 'lerdeza_marra', ok: () => viu('lerdeza_decide') && claro() && hora() < 15, passos: () => [vai(() => [aPreguica().x - 74, aPreguica().y + 6], 0, -30, 6), faz(() => { const p = aPreguica(); heroi.dir = 'dir'; tiro = { x: S.x, y: S.y - 20, tx: p.x - 10, ty: p.y - 22, t: 0, fim: () => { SOM.bate(); lascas(p.x - 14, p.y - 22, ['#a06f45', '#c3cbc9'], 12); } }; S.uso.lanca = 0; }), { espera: .8 }, diz('lerdeza_marra')] },
   { id: 'lerdeza_lanca', ok: () => viu('lerdeza_marra'), passos: () => [vai(() => [LUGAR.bancada.x - 30, LUGAR.bancada.y + 12], 0, 66, 0), diz('lerdeza_lanca'), faz(() => { aprendeu('lancaG'); })] },
+  // Sal antes da caçada: quando a carne chegar, já dá pra guardar.
+  { id: 'lerdeza_sal', ok: () => viu('lerdeza_lanca') && S.tem.panela && hora() > 5.6 && hora() < 16, passos: () => [
+    vai(() => { achaPraia(); return [LUGAR_AMIGO.x, LUGAR_AMIGO.y + 3]; }, 0, 32, -2), diz('lerdeza_sal'), { trab: [2.4, 'pegar', 'cuia', 'baixo'] }, faz(() => { SOM.gole(); lascas(S.x, S.y + 2, ['#9fe0f0', '#fff'], 10); }),
+    vai(() => [LUGAR.fogueira.x - 32, LUGAR.fogueira.y + 4], 0, 68, 2), { trab: [5, 'ferver', null, 'dir'] }, faz(() => { ganhaCoisa('sal', 6); aprendeu('sal'); }), diz('lerdeza_sal_po')] },
   { id: 'lerdeza_lanca_pronta', ok: () => S.tem.lancaG && viu('lerdeza_lanca'), passos: () => [diz('lerdeza_lanca_pronta'), diz('lerdeza_plano'), faz(() => { S.viu.lerdeza_plano = S.tempo; })] },
-  { id: 'lerdeza_golpe', ok: () => outroDia('lerdeza_lanca_pronta') && hora() > 5.8 && hora() < 13 && S.sede > 40 && S.fome > 30, passos: () => [
+  { id: 'lerdeza_golpe', ok: () => outroDia('lerdeza_lanca_pronta') && viu('lerdeza_sal') && hora() > 5.8 && hora() < 13 && S.sede > 40 && S.fome > 30, passos: () => [
     vai(() => [aPreguica().x0 - 40, aPreguica().y + 10], 0, -24, 4),
     { palco: 'rastro' }, diz('lerdeza_rastro'), { palco: 'isca' }, diz('lerdeza_isca', 0, 4, i => { if (i === 2) mudaPalco('segue'); }), { palco: 'afunda' }, diz('lerdeza_isca', 4), { palco: 'susto' }, diz('lerdeza_susto'),
     { palco: 'golpe' }, diz('lerdeza_golpe', 0, 5), { palco: 'cai' }, { espera: 2.6 }, { palco: 'silencio' }, diz('lerdeza_silencio'), diz('lerdeza_respeito'), { palco: null },
     faz(() => { const p = aPreguica(); if (p) p.volta = 1e9; S.viu.lerdeza_respeito = S.tempo; ganhaCoisa('pele', 4); ganhaXp(40); S.x = LUGAR.fogueira.x - 28; S.y = LUGAR.fogueira.y + 14; Object.assign(amigo, { x: S.x + 64, y: S.y }); }),
     { cartao: () => ({ selo: 'Os dois conseguiram', ic: 'lancaG', nome: 'Adeus, Dona Lerdeza', txt: 'Ele ficou na frente. E nada dela vai ser jogado fora.', efeitos: ['Carne pra muitos dias', 'Pele pra duas roupas'] }) }] },
-  { id: 'lerdeza_carne', ok: () => viu('lerdeza_golpe') && hora() < 20, passos: () => [vai(() => [LUGAR.varal.x - 32, LUGAR.varal.y + 6], 0, 64, 0), diz('lerdeza_carne', 0, 2), faz(() => { arruma(LUGAR.varal); S.varal = 1; }), diz('lerdeza_carne', 2), faz(() => ganhaCoisa('carneA', 9))] },
+  { id: 'lerdeza_defuma', ok: () => viu('lerdeza_golpe') && viu('lerdeza_sal') && hora() < 20, passos: () => [vai(naFogueira, 0, 64, -4), diz('lerdeza_defuma', 0, 2), { trab: [2.6, 'mexer', null, 'dir'] }, faz(() => { S.inv.sal = Math.max(0, S.inv.sal - 2); lascas(S.x + 14, S.y - 10, ['#fff', '#dcecf4'], 12); }), diz('lerdeza_defuma', 2), faz(() => aprendeu('defumador'))] },
+  { id: 'lerdeza_carne', ok: () => viu('lerdeza_defuma') && S.tem.defumador && hora() < 20, passos: () => [vai(() => [LUGAR.defumador.x - 34, LUGAR.defumador.y + 6], 0, 70, 2), diz('lerdeza_carne', 0, 1), faz(() => { S.varal = 1; }), diz('lerdeza_carne', 1), faz(() => ganhaCoisa('carneD', 9))] },
   { id: 'lerdeza_osso', ok: () => outroDia('lerdeza_carne') && claro(), passos: () => [vai(naCabana), diz('lerdeza_osso', 0, 2), faz(() => { S.garra = 1; }), diz('lerdeza_osso', 2)] },
   // O couro, passo a passo.
   { id: 'couro_fede', ok: () => viu('lerdeza_osso') && claro(), passos: () => [vai(() => [rioX(LUGAR.tanque.y) - 52, LUGAR.tanque.y + 6], 0, 28, 2), diz('couro_fede')] },
@@ -174,10 +195,11 @@ const HISTORIA = [
   { id: 'couro_molho', ok: () => viu('couro_casca') && claro(), passos: () => [vai(() => [LUGAR.tanque.x - 30, LUGAR.tanque.y + 6], 0, 60, 2), diz('couro_molho', 0, 1), faz(() => { arruma(LUGAR.tanque); S.tanque = 1; S.inv.pele = 0; S.bau.pele = 0; }), diz('couro_molho', 1)] },
   { id: 'couro_corte', ok: () => desde('couro_molho') > DIA * 3 && claro() && hora() < 14, passos: () => [vai(() => [LUGAR.tanque.x - 30, LUGAR.tanque.y + 6], 0, 60, 2), diz('couro_corte')] },
   { id: 'couro_amacia', ok: () => viu('couro_corte') && claro(), passos: () => [faz(() => { S.tanque = 0; }), diz('couro_amacia')] },
-  { id: 'couro_fumaca', ok: () => viu('couro_amacia') && hora() < 19, passos: () => [vai(() => [LUGAR.varal.x - 32, LUGAR.varal.y + 6], 0, 64, 0), faz(() => { S.varal = 2; }), diz('couro_fumaca'), faz(() => { ganhaCoisa('couroC', 4); aprendeu('roupaC'); })] },
+  { id: 'couro_fumaca', ok: () => viu('couro_amacia') && hora() < 19, passos: () => [vai(() => fumeiro(), 0, 64, 0), faz(() => { S.varal = 2; }), diz('couro_fumaca'), faz(() => { ganhaCoisa('couroC', 4); aprendeu('roupaC'); })] },
   { id: 'couro_roupa', ok: () => S.tem.roupaC && viu('couro_fumaca'), passos: () => [faz(() => { S.varal = 3; }), diz('couro_roupa')] },
   { id: 'couro_noite', ok: () => viu('couro_roupa') && tardinha(), passos: () => [vai(naFogueira, 0, 64, -4), diz('couro_noite')] },
 ];
+const fumeiro = () => { const l = S.tem.defumador ? LUGAR.defumador : LUGAR.varal; return [l.x - 34, l.y + 6]; };
 const mudaPalco = f => { fila[0].palco = f; fila[0].quando = relogio; };
 // A próxima cena espera um respiro: uma atrás da outra vira novela.
 function passoHistoria() {
@@ -200,6 +222,7 @@ function encena(tf, dt) {
   } else if (p.diz) { conversa(() => cenaGente(...p.diz)); }
   else if (p.faz) p.faz();
   else if (p.cartao) { SOM.novo(); conversa(() => mostraCartao(p.cartao(), '', 'feliz')); }
+  else if (p.trab) { const [dura, pose, ferr, lado] = p.trab; heroi.dir = lado; if (!trabalha(tf, dt, dura, pose, ferr)) return false; }
   else if (p.espera) { if ((tf.esp = (tf.esp || 0) + dt) < p.espera) return false; tf.esp = 0; }
   else if ('palco' in p) { tf.palco = p.palco; tf.longe = !!p.palco; tf.quando = relogio; if (p.palco === 'cai') { SOM.rosna(); SOM.bate(); } }
   tf.i++;

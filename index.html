@@ -103,7 +103,7 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
 /* Celular, em pé ou deitado */
 @media (max-width:640px), (orientation:landscape) and (max-height:520px) {
   #hud { gap:6px; } #estado { padding-top:max(3px, env(safe-area-inset-top)); padding-left:max(8px, env(safe-area-inset-left)); padding-right:max(8px, env(safe-area-inset-right)); }
-  #blocoMissao { margin-left:max(6px, env(safe-area-inset-left)); font-size:14px; max-width:calc(100vw - 180px); padding:3px 9px; }
+  #blocoMissao { margin-left:max(6px, env(safe-area-inset-left)); font-size:14px; max-width:calc(100vw - 232px); padding:3px 9px; }
   .barras { font-size:13px; gap:1px 5px; } .barra { height:8px; }
   #mochila { gap:0 11px; } #mochila li { gap:2px; }
   .rotulo { font-size:14px; max-width:170px; padding:4px 22px 4px 9px; } .bolinha, #controles button { width:48px; height:48px; } #controles { gap:5px; } .bolinha img, #controles img { width:26px; height:26px; } #fazendo { font-size:14px; }
@@ -157,7 +157,7 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
 <div id="balao" aria-live="polite" hidden><b>Felício</b><p></p></div>
 
 <nav id="painel" aria-label="Ações" hidden>
-  <div id="controles" role="group" aria-label="Controles"><button id="botaoPausa"></button><button id="botaoAuto"></button><button id="recolhe"></button></div>
+  <div id="controles" role="group" aria-label="Controles"><button id="botaoVolta" aria-label="Voltar no tempo" title="Voltar no tempo"></button><button id="botaoPausa"></button><button id="botaoAuto"></button><button id="recolhe"></button></div>
   <div id="quanto" role="group" aria-label="Quantidade" hidden><button value="5" aria-pressed="true">5</button><button value="20" aria-pressed="false">20</button><button value="sempre" aria-pressed="false">Sem parar</button></div>
   <div id="opcoes"></div>
 </nav>
@@ -182,6 +182,7 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
   <h1>Voz do Céu</h1>
   <p>Ele acordou numa ilha, sem nenhuma ferramenta ou instrumento e sem saber de nada. Mas você vai ajudar ele a sobreviver.</p>
   <div class="fila"><button id="continuar" class="acao" hidden>Continuar</button><button id="novo" class="acao" style="background:var(--sol)">Novo jogo</button></div>
+  <small id="versao"></small>
   <div class="miudos"><button id="verSprites2">Ver sprites</button></div>
 </div>
 

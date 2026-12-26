@@ -16,8 +16,8 @@ const Oficina = (() => {
     return { p, w, h };
   }
   const arte = k => ICONES[k] || [].concat(OBJ[k])[0];
-  const BRUTO = { madeira: [138, 90, 54], pedra: [142, 150, 156], fibra: [150, 176, 80], corda: [211, 168, 69], lasca: [170, 185, 192], couro: [154, 96, 48], couroC: [154, 96, 48], cobre: [90, 160, 120], cobreB: [216, 116, 60], bronze: [230, 181, 46], minerio: [150, 96, 78], fruta: [206, 70, 70], peixe: [127, 169, 189], carne: [207, 74, 85], argila: [170, 100, 70] };
-  const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', lanca: 'tranca', fogueira: 'esfrega', horta: 'cava', fornoBarro: 'empilha', fornoMetal: 'empilha', soro: 'mexe', elixir: 'mexe', caldo: 'mexe', carvao: 'mexe', cobreB: 'mexe', bronze: 'mexe', corda: 'tranca', lancaG: 'tranca', roupaC: 'tranca', tocha: 'tranca', fole: 'tranca', panela: 'molda', cavadeira: 'lixa', machadoP: 'lixa', picaretaP: 'lixa' }, NO_FORNO = new Set(['carvao', 'cobreB', 'bronze']), CHAO = new Set(['cabana', 'abrigo', 'fogueira', 'horta', 'bau', 'fornoBarro', 'fornoMetal', 'bancada', 'armadilha', 'filtro']);
+  const BRUTO = { madeira: [138, 90, 54], pedra: [142, 150, 156], fibra: [150, 176, 80], corda: [211, 168, 69], lasca: [170, 185, 192], couro: [154, 96, 48], couroC: [154, 96, 48], sal: [220, 236, 244], cobre: [90, 160, 120], cobreB: [216, 116, 60], bronze: [230, 181, 46], minerio: [150, 96, 78], fruta: [206, 70, 70], peixe: [127, 169, 189], carne: [207, 74, 85], argila: [170, 100, 70] };
+  const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', lanca: 'tranca', fogueira: 'esfrega', horta: 'cava', fornoBarro: 'empilha', fornoMetal: 'empilha', soro: 'mexe', elixir: 'mexe', caldo: 'mexe', carvao: 'mexe', cobreB: 'mexe', bronze: 'mexe', corda: 'tranca', lancaG: 'tranca', roupaC: 'tranca', tocha: 'tranca', fole: 'tranca', panela: 'molda', sal: 'mexe', carneD: 'fogo', cavadeira: 'lixa', machadoP: 'lixa', picaretaP: 'lixa' }, NO_FORNO = new Set(['carvao', 'cobreB', 'bronze']), CHAO = new Set(['cabana', 'defumador', 'abrigo', 'fogueira', 'horta', 'bau', 'fornoBarro', 'fornoMetal', 'bancada', 'armadilha', 'filtro']);
   const modo = k => ['fogueira', 'fornoBarro', 'fornoMetal'].includes(RECEITAS[k].onde) && !MODO[k] ? 'fogo' : MODO[k] || 'martelo', quente = m => m === 'fogo' || m === 'mexe';
   // O gesto dele no mapa sai daqui também, pra nunca discordar do close.
   const GESTO = { martelo: 'martelar', tranca: 'tecer', mexe: 'mexer', fogo: 'assar', esfrega: 'esfregar', cava: 'cavar', empilha: 'empilhar', molda: 'tecer', lixa: 'tecer' };
@@ -157,7 +157,7 @@ const Oficina = (() => {
 
   /* Obra grande: base, vigas em pé, travessas, paredes tábua por tábua e o telhado de baixo pra cima.
      Serve pra qualquer casa: lê o contorno da própria arte. telhado = quanto da altura é telhado. */
-  const OBRAS = { cabana: { img: () => OBJ.cabana, telhado: .56 } };
+  const OBRAS = { cabana: { img: () => OBJ.cabana, telhado: .56 }, defumador: { img: () => OBJ.defumador[0], telhado: .46 } };
   const obras = {};
   function planta(k) {
     if (obras[k]) return obras[k];

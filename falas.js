@@ -15,7 +15,7 @@ const VONTADES = [
   ['sede', () => S.sede < 35, ['Minha boca tá um deserto.', 'Que sede! Eu daria um dedo por um copo d’água.', 'Tô tão seco que nem cuspir eu consigo.']],
   ['fome', () => S.fome < 30, ['Nossa, que fome!', 'Ouviu esse barulho? Não era bicho, era minha barriga.', 'Tô com tanta fome que aquela pedra tá parecendo um pão.']],
   ['sono', () => S.energia < 16 || horaDeDormir() && S.energia < 40, ['Tô caindo de sono...', 'Meus olhos tão fechando sozinhos.', 'Não aguento mais nada hoje. Acabou a bateria.']],
-  ['peso', () => S.tem.bau && carga() > 60, ['Minhas costas! Eu não sou mula de carga, sabia?', 'Tô carregando a floresta inteira nas costas.']],
+  ['peso', () => S.tem.bau && carga() > 60, ['Minhas costas! Eu não sou mula de carga, sabia?', 'Tô carregando a floresta inteira nas costas.', 'Se eu pegar mais um graveto, eu afundo.', 'Tá pesado! Cadê aquele baú?', 'Meu joelho estalou. Isso foi um aviso.']],
   ['tedio', () => S.feliz < 22, ['Hoje eu acordei com o pé esquerdo, e os dois estão doendo.', 'Trabalhar, trabalhar, trabalhar. E a diversão, cadê?', 'Tô de saco cheio. Nem uma musiquinha tem aqui.']],
 ];
 // O que ele quer da vida em cada parte do jogo.
@@ -46,6 +46,7 @@ const DESEJOS = {
   sonhos: ['Eu ando sonhando umas coisas esquisitas. Parecem lembranças, mas de quem?'],
 };
 Object.assign(DESEJOS, {
+  defumador: ['A carne tá salgada, mas a fumaça foge toda. Ela precisa de casa.'],
   lancaG: ['Vara grossa, ponta grande e tira de couro molhada. Dessa vez ela vai virar a cara.'],
   roupaC: ['O couro tá pronto e a agulha de osso também. Falta costurar.'],
   panela: ['Eu fiz um pote de lama. Pus água dentro. Agora eu tenho lama.'],
@@ -62,6 +63,9 @@ Object.assign(DESEJOS, {
 });
 // O que ele diz na primeira vez que consegue.
 const FEITO = {
+  defumador: 'Uma casa só pra fumaça! E ela nem paga aluguel!',
+  sal: 'Um mar inteiro na panela, e deu um punhadinho. Mas é SAL!',
+  carneD: 'Olha a cor disso! Dá pra comer amanhã, depois e depois!',
   abrigo: 'Ficou torta. Mas é a MINHA torta! Hoje eu durmo em casa!',
   lancaG: 'Olha o tamanho disso! Eu tenho que segurar com as duas mãos!',
   roupaC: 'Costurei torto, mas costurei duas! Vem cá, Felício!',
@@ -84,11 +88,12 @@ const FEITO = {
 const LIVRE = ['E agora, qual é a próxima aventura?', 'Eu já fui o cara da tanguinha. Olha só pra mim agora!', 'Isso aqui já tá ficando com cara de casa.', 'Tá quieto demais. Sempre que fica quieto, aparece uma onça.'];
 const corpoPede = () => VONTADES.find(v => v[1]());
 function desejo() {
-  const v = corpoPede(), o = objetivoAtual();
+  const v = corpoPede(); let o = objetivoAtual();
   if (v) { S.pediu = v[0]; return varia(v[0], v[2]); }
   const k = S.tem.bancada && emUso().find(k => estadoUso(k) < 20);
   if (k) return estadoUso(k) ? `Esse barulho não é bom. ${maiuscula(RECEITAS[k].n)} tá nas últimas.` : `E eu faço o quê com ${RECEITAS[k].n} em pedaços?`;
-  if (o && o.id === 'filtro' && !S.viroses) return 'Essa água do rio é uma beleza. Bebo direto, nem precisa de copo!';
+  // Antes de adoecer ele não vê problema na água: pensa no próximo sonho da lista.
+  if (o && o.id === 'filtro' && !S.viroses) o = OBJETIVOS.find(x => x.id !== 'filtro' && DESEJOS[x.id] && !S.feitas[x.id] && vale(x) && !x.ok());
   return o ? varia('q' + o.id, DESEJOS[o.id]) : varia('livre', LIVRE);
 }
 
@@ -117,6 +122,9 @@ const AULAS = {
   lanca: 'Vou te ensinar a fazer uma lança: vara comprida, pedra afiada na ponta e fibra amarrando. Com ela você pesca e caça.',
   fogueira: 'Vou te ensinar a fazer uma fogueira. Ela assa o que você pescar e espanta a onça de noite.',
   peixeA: 'Espeta o peixe num galho e deixa perto da brasa. Na brasa, não dentro do fogo!',
+  sal: 'Enche a panela no mar e ferve até a água ir embora toda. O pó branco que fica no fundo é sal.',
+  defumador: 'Levanta uma casinha alta, tapa os lados com barro e deixa uma fresta em cima. Fogo baixo no chão, carne lá no alto.',
+  carneD: 'Corta a carne bem fina, passa sal e pendura dentro da casinha. O fogo é só fumaça: se tiver chama, a carne cozinha em vez de secar.',
   carneA: 'Carne vai na brasa até dourar. Nada de comer crua, que faz mal.',
   assado: 'Fruta no espeto também assa. Fica docinha e enche mais.',
   abrigo: 'Encosta uns galhos numa vara deitada e tapa com folha, de baixo pra cima. Assim a chuva escorre.',
@@ -150,11 +158,11 @@ const AULAS = {
 };
 // Toda fala da voz do céu é fixa porque existe gravada em voz/. Mudou alguma, rode voz/gera.py.
 const VOZ = {
-  busca: ['Então vai buscar o que falta.', 'Traga tudo que falta. Eu espero.', 'O mundo é seu mercado. Pega o que falta!'],
+  busca: ['Então vai buscar o que falta.', 'Traga tudo que falta. Eu espero.', 'O mundo é seu mercado. Pega o que falta!', 'Falta pouco. Junta o resto e volta.', 'Ainda não dá. Primeiro, os materiais.', 'Olha em volta. O que falta está por aí.'],
   comer: ['Então vai comer, meu amigo!', 'Para tudo e vai comer.', 'Hora do rango!'],
   beber: ['Então bebe água!', 'Vai beber água, antes que você seque.', 'Hidratação, meu herói!'],
   dormir: ['Vai dormir. Eu fico de olho.', 'Cama! Amanhã tem mais.', 'Descansa, que o jogo não foge.'],
-  madeira: ['A gente precisa de madeira. As árvores estão te esperando.', 'Traga madeira. Sem ela, nada fica de pé.', 'Mais madeira! E escolhe uma árvore grande.'],
+  madeira: ['A gente precisa de madeira. As árvores estão te esperando.', 'Traga madeira. Sem ela, nada fica de pé.', 'Mais madeira! E escolhe uma árvore grande.', 'A madeira está acabando. Vai atrás de mais.', 'Corta mais um pouco. Vai fazer falta.', 'Hoje o serviço é com as árvores.'],
   pedra: ['Agora, pedra. É ela que dá firmeza a tudo.', 'Traga pedra. Dobra o joelho, não a coluna!', 'Preciso que você junte pedra.'],
   fibra: ['Está vendo aquele capim alto? Colhe umas fibras pra mim.', 'Fibra vira corda, e corda segura o mundo. Vai buscar!', 'Colha umas fibras pra mim.'],
   fruta: ['Os arbustos estão carregados. Vai colher.', 'Junte umas frutinhas. Vão ser úteis.', 'Colha frutas, e tente chegar com alguma na mão.'],
@@ -173,7 +181,7 @@ const VOZ = {
   soro: ['Toma o soro. Devagar, um gole de cada vez.', 'Bebe esse soro e sossega essa barriga.'],
   banho: ['Vai pro mar. Um banho resolve muita coisa.'], passear: ['Vai dar uma volta. Areja essa cabeça.', 'Anda um pouco. O mundo tem surpresas.'],
   aprender: ['Presta atenção. Eu vou te ensinar uma coisa nova.', 'Abre a mente. Lá vem conhecimento!', 'Isso você ainda não sabe. Mas vai saber agora.'],
-  fazer: ['Você já tem tudo. Mãos à obra!', 'Agora faz. Do jeito que eu te ensinei.', 'Capricha!', 'Chegou a hora de construir.'],
+  fazer: ['Você já tem todos os itens necessários. Mãos à obra!', 'Agora faz. Do jeito que eu te ensinei.', 'Os materiais estão todos aí. Pode começar!', 'Faz com calma e faz bem feito.', 'Está tudo pronto. Só falta você.', 'Não perca tempo. Vai lá e termina.', 'Confia nas suas mãos. Elas já sabem o caminho.', 'Dá o seu melhor. Eu estou olhando.', 'Capricha nos detalhes. É neles que mora a diferença.', 'Chegou a hora. Mostra do que você é capaz.', 'Não falta mais nada. Pode fazer.', 'Um passo de cada vez, e vai ficar bom.'],
   estado: ['Como você está?'], inventario: ['O que você tem aí?'], tempo: ['Há quanto tempo você está aqui?'], lembra: ['Do que você se lembra?'], lugar: ['O que você acha deste lugar?'], missao: ['Qual é o plano?'],
   batizar: ['A partir de hoje, você vai ter um nome novo.'], ir: ['Vai até lá. Quero te mostrar uma coisa.', 'Caminha. Eu te guio.'], mover: ['Arruma essa mochila.'],
 };
@@ -198,6 +206,14 @@ const CENAS = {
     ['voce', 'Que isso te sirva de lição: água de rio, só filtrada e fervida.'], ['heroi', 'Ferver onde? Eu nem tenho panela!', 'falar'],
     ['voce', 'Esquenta pedras na fogueira e joga dentro da cabaça com água. Gente muito antiga já fazia assim.'], ['heroi', 'Sopa de pedra... Tá, essa eu quero ver!', 'feliz'],
   ],
+  // Doente ou zangado demais, ele cobra a voz. Ela não discute: acolhe e aponta o próximo passo.
+  doente1: [['heroi', 'Voz, dá um jeito nisso! Eu não pedi pra estar aqui!', 'susto'], ['voce', 'Eu sei que não pediu. Mas eu não vou te deixar assim. Vamos fazer o soro.']],
+  doente2: [['heroi', 'Você mora no céu e não consegue curar uma barriga?!', 'vergonha'], ['voce', 'Curar daqui, eu não consigo. Te ensinar a curar, sim. Um passo de cada vez.']],
+  doente3: [['heroi', 'Eu quero a minha cama, um banheiro e um pedido de desculpas!', 'susto'], ['voce', 'Você tem razão. Eu devia ter avisado antes. Agora me deixa te ajudar.']],
+  doente4: [['heroi', 'Quem me botou neste mundo vai ouvir poucas e boas!', 'susto'], ['voce', 'Pode reclamar à vontade. Só não desiste do remédio.']],
+  zangado1: [['heroi', 'Chega! Eu não pedi pra cair neste mundo. Resolve isso, voz!', 'susto'], ['voce', 'Então para um pouco e respira. O trabalho pode esperar.']],
+  zangado2: [['heroi', 'Todo dia é pega isso, faz aquilo. E de mim, quem cuida?', 'vergonha'], ['voce', 'Quem cuida sou eu. Larga a ferramenta e faz alguma coisa só por gosto.']],
+  zangado3: [['heroi', 'Eu quero ir pra casa, e nem lembro onde ela fica!', 'vergonha'], ['voce', 'Eu ainda não sei te levar de volta. Mas eu estou aqui com você.']],
   ferveu: [['voce', 'Deixa borbulhar um pouco. O calor mata o que o filtro não segura.'], ['heroi', 'Voz, retiro metade do que eu falei de você na moita.', 'feliz']],
 };
 const VOZ_CENAS = Object.values(CENAS).flat().filter(c => c[0] === 'voce').map(c => c[1]);
@@ -215,7 +231,7 @@ function vozDiz(o) {
 
 // Como ele reage quando recebe a tarefa.
 const REACAO = {
-  madeira: ['Lá vou eu brigar com árvore.', 'Madeira. Claro. Sempre madeira.', 'Desculpa aí, árvore. Nada pessoal.'],
+  madeira: ['Lá vou eu brigar com árvore.', 'Madeira. Claro. Sempre madeira.', 'Desculpa aí, árvore. Nada pessoal.', 'Árvore, a gente precisa conversar.', 'Se eu ganhasse um biscoito por tora...', 'Hoje eu durmo com cheiro de serragem.'],
   pedra: ['Pedra de novo? Minhas costas mandam lembranças.', 'Já sei: a mais pesada é a que presta, né?', 'Vou procurar uma com cara de poucos amigos.'],
   fibra: ['Vou arrancar mato. Que carreira gloriosa.', 'Capim eu pego. Só não me pede pra comer.', 'Isso coça, viu? Fica registrado.'],
   fruta: ['Frutinha outra vez... tá, eu vou.', 'Vou colher. Mas uma eu como no caminho.', 'Fruta! Essa missão eu gosto.'],
@@ -225,12 +241,12 @@ const REACAO = {
   beber: ['Finalmente uma ordem que presta!', 'Já tô correndo!', 'Água! Sai da frente!'],
   comer: ['Não precisa falar duas vezes!', 'Opa, essa missão é a minha cara.', 'Enfim, o melhor momento do dia.'],
   dormir: ['Boa noite, voz. Não fica me olhando dormir.', 'Cinco minutinhos só...', 'Aleluia!'],
-  fazer: ['Hora de mostrar meu talento.', 'Peraí que o artista vai trabalhar.', 'Se ficar torto, é estilo.', 'Segura essa!'],
+  fazer: ['Hora de mostrar meu talento.', 'Peraí que o artista vai trabalhar.', 'Se ficar torto, é estilo.', 'Segura essa!', 'Deixa comigo. Eu acho.', 'Dessa vez vai sair bonito.', 'Licença, que agora é trabalho sério.', 'Se der certo, fui eu. Se der errado, foi o vento.', 'Mãos, não me decepcionem.', 'Vamos lá, antes que eu esqueça como faz.'],
   reparar: ['Vamos dar um jeito nessa velharia.', 'Mais fácil consertar do que fazer outra, né?'],
   limpar: ['Vou passar o rodo nesse mato!', 'Faxina no meio da selva. Era só o que faltava.', 'Sai da frente que eu tô com vontade.'],
   explorar: ['Tá, mas se eu sumir, você avisa alguém?', 'Mistério! Agora você falou a minha língua.', 'Vou. Mas com um pé atrás.'],
   preparar: ['Arma, lanche e coragem. A coragem eu finjo.', 'Vou me arrumar que nem herói de verdade.'],
-  guardar: ['Ufa! Já não era sem tempo.', 'Minhas costas agradecem.'],
+  guardar: ['Ufa! Já não era sem tempo.', 'Minhas costas agradecem.', 'Bora esvaziar essa bagunça.', 'Tudo no baú. Sou um homem organizado agora.', 'Já vou andar mais leve!'],
   horta: ['Quem diria, virei agricultor.', 'Vou conversar com as plantinhas. Dizem que ajuda.'],
   dancar: ['Não ri, hein!', 'Abre espaço que eu vou me soltar!'],
   covo: ['Vamos ver quem caiu na minha armadilha.', 'Pesca pra preguiçoso. Adorei!'],

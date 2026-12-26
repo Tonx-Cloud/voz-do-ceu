@@ -496,6 +496,7 @@ const ICONES = {
   voltar: desenho(14, 14, ({ r }) => { r(3, 6, 9, 2, '#fff'); r(2, 6, 2, 2, '#fff'); r(4, 4, 2, 2, '#fff'); r(6, 2, 2, 2, '#fff'); r(4, 8, 2, 2, '#fff'); r(6, 10, 2, 2, '#fff'); }),
   fechar: desenho(14, 14, ({ linha }) => { linha(4, 4, 10, 10, 2, '#fff'); linha(10, 4, 4, 10, 2, '#fff'); }),
   sol: desenho(14, 14, ({ r, bola }) => { bola(7, 7, 3, 3, ['#ffe58a', '#ffcf4d', '#f5a83a']); [[6, 1], [6, 11], [1, 6], [11, 6]].forEach(([a, b]) => r(a, b, 2, 2, '#ffcf4d')); [[3, 3], [10, 3], [3, 10], [10, 10]].forEach(([a, b]) => r(a, b, 1, 1, '#ffcf4d')); }),
+  volta: desenho(14, 14, ({ r }) => { for (const x of [1, 7]) for (let i = 0; i < 3; i++) r(x + i * 2, 5 - i * 2 + 1, 2, 2 + i * 4, '#fff'); }),
   pausa: desenho(14, 14, ({ r }) => { r(3, 2, 3, 10, '#fff'); r(8, 2, 3, 10, '#fff'); }),
   toca: desenho(14, 14, ({ r }) => { for (let i = 0; i < 5; i++) r(4 + i * 2, 2 + i, 2, 10 - i * 2, '#fff'); }),
   // Robozinho: quem joga é o próprio jogo.
