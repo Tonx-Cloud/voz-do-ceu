@@ -91,7 +91,7 @@ function pintaMargem(hx, hy, tf, X, r, objeto) {
 // Os dois na viagem: sentados na canoa enquanto tem rio, a pé depois.
 function pintaDupla(hx, hy, tf, q, r) {
   const agua = tf.k === 'margem' && naAgua(tf), anda = heroi.pose === 'andar', P = POSES, bal = agua && !calmo.matches ? Math.round(Math.sin(relogio * 2.2) * 1.4) : 0, esq = heroi.dir === 'esq';
-  const fx = hx + (tf.buraco ? 34 : esq ? 30 : -30), pz = poseAmigo && poseAmigo !== 'parado' ? poseAmigo : agua && (anda || tf.enche) ? 'remar' : anda ? 'andar' : 'parado', dirF = tf.buraco ? 'esq' : heroi.dir === 'esq' ? 'esq' : 'dir';
+  const fx = hx + (tf.buraco ? 34 : esq ? 30 : -30), pz = poseAmigo && poseAmigo !== 'parado' ? poseAmigo : agua && (anda || tf.enche) ? 'remar' : anda ? 'andar' : tf.par && !poseConversa && heroi.pose !== 'parado' ? 'pegar' : 'parado', dirF = tf.buraco ? 'esq' : heroi.dir === 'esq' ? 'esq' : 'dir';
   const f = quadroAmigo(pz, Math.floor(relogio * P[pz].v * (tf.enche ? 1.8 : 1)) % P[pz].q, dirF, null), eu = agua && !poseConversa ? quadroHeroi(anda ? 'remar' : 'parado', anda ? Math.floor(relogio * 4 + 2) % 4 : 0, heroi.dir, vesteDele(), null) : q;
   amigo.tela = { x: fx, y: hy };
   if (agua) {
