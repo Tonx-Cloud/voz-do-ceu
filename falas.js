@@ -14,9 +14,9 @@ const VONTADES = [
   ['vida', () => S.vida < 45, ['Ai, tá doendo tudo. Isso aqui não era pra ser um jogo?', 'Tô todo arrebentado. Minha vida tá no vermelho, né?']],
   ['sede', () => S.sede < 35, ['Minha boca tá um deserto.', 'Que sede! Eu daria um dedo por um copo d’água.', 'Tô tão seco que nem cuspir eu consigo.']],
   ['fome', () => S.fome < 30, ['Nossa, que fome!', 'Ouviu esse barulho? Não era bicho, era minha barriga.', 'Tô com tanta fome que aquela pedra tá parecendo um pão.']],
-  ['sono', () => S.energia < 20, ['Tô caindo de sono...', 'Meus olhos tão fechando sozinhos.', 'Não aguento mais nada hoje. Acabou a bateria.']],
+  ['sono', () => S.energia < 16 || horaDeDormir() && S.energia < 40, ['Tô caindo de sono...', 'Meus olhos tão fechando sozinhos.', 'Não aguento mais nada hoje. Acabou a bateria.']],
   ['peso', () => S.tem.bau && carga() > 60, ['Minhas costas! Eu não sou mula de carga, sabia?', 'Tô carregando a floresta inteira nas costas.']],
-  ['tedio', () => S.feliz < 25, ['Trabalhar, trabalhar, trabalhar. E a diversão, cadê?', 'Tô de saco cheio. Nem uma musiquinha tem aqui.']],
+  ['tedio', () => S.feliz < 22, ['Hoje eu acordei com o pé esquerdo, e os dois estão doendo.', 'Trabalhar, trabalhar, trabalhar. E a diversão, cadê?', 'Tô de saco cheio. Nem uma musiquinha tem aqui.']],
 ];
 // O que ele quer da vida em cada parte do jogo.
 const DESEJOS = {
@@ -184,8 +184,19 @@ const REACAO = {
   passear: ['Vou esticar as pernas.', 'Passeio! Sem pressa nenhuma.'], banho: ['Tá dizendo que eu tô fedendo?', 'Banho? Se a água estiver gelada, eu volto correndo.'],
   ir: ['Tá, vou lá ver.', 'Andar de novo? Tá bom, vai.'], mover: ['Peraí que eu arrumo isso.'],
 };
+// Sem alegria ele vira um resmungão: reclama da ordem, do lugar e até da voz.
+const RABUGICE = {
+  pegar: ['Pega isso, pega aquilo... Pega você!', 'De novo?! Essas coisas brotam na sua cabeça?', 'Vou. Mas vou de cara feia.', 'E o meu salário, sai quando?'],
+  fazer: ['Faço. Mas não me peça pra sorrir.', 'Se ficar torto, ficou. Hoje é isso.', 'Claro, eu faço tudo nesta espelunca.'],
+  comer: ['Comer eu como. Mas reclamando.', 'Aposto que tá sem sal.'], beber: ['Água. Sempre água. Nem um suquinho?'], dormir: ['Finalmente uma ordem que preste.', 'Vou dormir pra não ter que te ouvir.'],
+  dancar: ['Dançar? Com essa cara? ... Tá, só um pouquinho.', 'Eu danço, mas ninguém pode ver.'],
+  outro: ['Ah, tá. Mais uma ideia brilhante.', 'Fácil mandar aí de cima, né?', 'Tá, tá, tá. Já ouvi.', 'Eu devia ter ficado deitado naquela areia.'],
+};
+const RESMUNGO = ['Esse sol. Essa areia. Essa areia ENTRA em tudo.', 'Até o passarinho tá rindo de mim.', 'Quem inventou mosquito não tinha o que fazer.', 'Eu tinha uma vida, sabia? Não lembro qual, mas aposto que tinha sofá.', 'Que árvore feia. Pronto, falei.', 'Tudo pesa. O machado pesa, a pedra pesa, você pesa.', 'Nesse lugar não tem nem um banquinho decente.', 'Se alguém me mandar pegar mais uma pedra, eu grito.'];
+let resmungo = 0;
 function reage(ordens, jaTinha) {
   const d = ordens[ordens.length - 1];
+  if (rabugento() && !jaTinha && !['soro', 'curar', 'moita', 'fugir'].includes(d.t)) return varia('rab' + d.t, RABUGICE[d.t] || RABUGICE.outro);
   if (jaTinha) return varia('fila', ['Calma, eu só tenho dois braços! Termino isto e já vou.', 'Tá, tá, entra na fila.', 'Uma coisa de cada vez, voz!']);
   if (!['comer', 'beber', 'dormir', 'curar', 'guardar'].includes(d.t)) {
     if (S.fome < 30) return varia('comfome', ['Com essa fome? Tá bom, mas eu vou reclamando.', 'Eu vou. Mas se eu desmaiar de fome, a culpa é sua.']);
@@ -206,6 +217,7 @@ function vontadePropria(dt) {
   paradoHa = fila.length ? 0 : paradoHa + dt; if (fila.length) proximoCutuco = 40;
   if ((olhaVontade += dt) < 1) return;
   olhaVontade = 0;
+  if (rabugento() && (resmungo += 1) > 38) { resmungo = 0; fala('heroi', varia('resmungo', RESMUNGO)); poseConversa = null; return; }
   const v = corpoPede();
   if (!v) S.pediu = '';
   else if (S.pediu !== v[0]) {

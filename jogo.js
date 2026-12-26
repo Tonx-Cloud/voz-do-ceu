@@ -96,7 +96,8 @@ const carga = () => Math.round(Object.keys(PESO).reduce((a, r) => a + naMochila(
 const acertaBau = () => { for (const r in S.bau) S.bau[r] = noBau(r); };
 const MATERIAIS = ['madeira', 'pedra', 'fibra', 'minerio', 'barra'];
 const melhorPrato = () => Object.keys(PRATOS).find(r => naMochila(r)) || Object.keys(PRATOS).find(r => S.inv[r]);
-const ritmo = () => S.feliz > 75 ? 1.25 : S.feliz < 25 ? .7 : 1;
+const ritmo = () => (S.feliz > 75 ? 1.25 : S.feliz < 25 ? .7 : 1) * (S.energia < 15 ? .8 : 1);
+const rabugento = () => S.feliz < 35;
 
 /* ================= CALENDÁRIO ================= */
 // Um dia dura 4 minutos de jogo e cada estação, 3 meses, como na vida real. O tempo só anda com o jogo aberto.
@@ -109,6 +110,7 @@ const ESTACOES = [
 ];
 const dia = () => Math.floor(S.tempo / DIA) + 1, hora = () => S.tempo % DIA / DIA * 24;
 const estacao = () => ESTACOES[Math.floor((dia() - 1) / DIAS_ESTACAO) % 4];
+const horaDeDormir = () => hora() >= 19.5 || hora() < 4.5;
 const noite = () => hora() >= 20 || hora() < 5;
 // 0 é dia claro, 1 é noite fechada.
 const escuro = () => { const h = hora(); return h < 5 ? 1 : h < 7 ? (7 - h) / 2 : h < 17.5 ? 0 : h < 20 ? (h - 17.5) / 2.5 : 1; };
@@ -122,11 +124,11 @@ function reparaEstacao() {
 }
 function passaTempo(dt) {
   const h = hora();
-  S.tempo += dt * (heroi.pose === 'dormir' ? 8 : 1);
+  S.tempo += dt * (heroi.pose === 'dormir' ? 10 : 1); // dormindo, a noite passa em uns 10 segundos
   const diz = x => conversa(async () => { fala('heroi', x); });
   if (h < 6 && hora() >= 6) diz(sorteia(['Bom dia, voz!', 'Amanheceu e eu tô vivo. Já é lucro!', 'Mais um dia nesse mundo maluco.']) + ' ' + tempoAqui());
   else if (h < 11 && hora() >= 11 && heroi.pose !== 'dormir') { const x = reparaEstacao(); if (x) diz(x); }
-  else if (h < 18 && hora() >= 18 && heroi.pose !== 'dormir') diz(S.tem.fogueira ? 'Tá escurecendo. Hoje eu fico perto do fogo.' : 'Tá escurecendo, e eu não tenho nem uma luzinha. Isso não me cheira bem.');
+  else if (h < 18 && hora() >= 18 && heroi.pose !== 'dormir') diz(S.tem.fogueira ? 'Uaaah... Tá escurecendo, e o sono já tá batendo na porta.' : 'Tá escurecendo, e eu não tenho nem uma luzinha. Isso não me cheira bem.');
 }
 
 /* ================= OBJETIVOS E SUGESTÃO ================= */
@@ -154,7 +156,7 @@ const OBJETIVOS = [
   construir('fornalha', 'Construir a fornalha'),
   construir('machadoF', 'Fazer o machado de ferro'), construir('picaretaF', 'Fazer a picareta de ferro'), construir('arco', 'Fazer um arco e flecha'),
   { id: 'exploraTudo', txt: 'Achar todas as pistas', ok: () => S.achados.length >= ACHADOS.length, prog: () => [S.achados.length, ACHADOS.length], passo: irExplorar },
-  { id: 'sonhos', txt: 'Lembrar quem ele era', ok: () => S.sonhos >= SONHOS.length, prog: () => [S.sonhos, SONHOS.length], passo: () => temSonho() && (noite() || S.energia < 92) ? { txt: 'Dormir e sonhar', ordem: { t: 'dormir' }, porque: 'as lembranças voltam nos sonhos' } : null },
+  { id: 'sonhos', txt: 'Lembrar quem ele era', ok: () => S.sonhos >= SONHOS.length, prog: () => [S.sonhos, SONHOS.length], passo: () => temSonho() && horaDeDormir() ? { txt: 'Dormir e sonhar', ordem: { t: 'dormir' }, porque: 'as lembranças voltam nos sonhos' } : null },
 ];
 const objetivoAtual = () => OBJETIVOS.find(o => !S.feitas[o.id]);
 
@@ -227,12 +229,12 @@ function calculaSugestao() {
     if (S.tem.fogueira && inteira('lanca')) return S.inv.carne ? rumoA('carneA', 'carneA', S.inv.carne) : rumoA('peixeA', 'peixeA', Math.max(2, S.inv.peixe));
     return irPegar('fruta', 5, 'a comida acabou');
   }
-  if (S.energia < 20) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'a energia está no fim' };
-  if (S.vida < 35 && S.energia < 95) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'pra recuperar a vida' };
+  if (horaDeDormir() && S.energia < 75) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'já é noite' };
+  if (S.energia < 10) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'a energia está no fim' };
+  if (S.vida < 35 && S.energia < 60) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'pra recuperar a vida' };
   const gasto = S.tem.bancada && emUso().find(k => estadoUso(k) < 20);
   if (gasto) return irReparar(gasto);
-  if (noite() && S.energia < 60) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'já é noite' };
-  if (S.feliz < 25) return { txt: 'Dançar um pouco', ordem: { t: 'dancar', d: outraDanca() }, porque: 'está triste e trabalha devagar' };
+  if (S.feliz < 18) return { txt: 'Dançar um pouco', ordem: { t: 'dancar', d: outraDanca() }, porque: 'está triste e trabalha devagar' };
   if (S.tem.armadilha && S.covo.n >= 3) return { txt: 'Recolher a armadilha', ordem: { t: 'covo' }, porque: `tem ${S.covo.n} peixes presos` };
   if (S.tem.horta && S.horta.t >= 40) return { txt: 'Colher a horta', ordem: { t: 'horta' }, porque: 'já está madura' };
   for (const o of OBJETIVOS) { if (S.feitas[o.id] || o.ok()) continue; const p = o.passo(); if (p) return p; }
@@ -250,7 +252,7 @@ function tresMelhores() {
   const l = [calculaSugestao()], poe = p => { if (p && l.length < 3 && !l.some(x => x.txt === p.txt || (x.ordem.r && x.ordem.r === p.ordem.r))) l.push(p); };
   if (S.sede < 60) poe({ txt: 'Beber água', ordem: { t: 'beber' }, porque: 'já está com sede' });
   if (S.fome < 55 && comida()) poe({ txt: 'Comer', ordem: { t: 'comer' }, porque: 'já está com fome' });
-  if (S.energia < 45) poe({ txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'está ficando cansado' });
+  if (S.energia < 35) poe({ txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'está ficando cansado' });
   if (S.feliz < 45) poe({ txt: 'Dançar um pouco', ordem: { t: 'dancar', d: outraDanca() }, porque: 'pra se animar' });
   for (const o of OBJETIVOS) if (!S.feitas[o.id] && !o.ok()) poe(o.passo());
   materiaisQueFaltam().forEach(([r, f]) => poe(irPegar(r, Math.min(10, f), 'pras próximas construções')));
@@ -859,7 +861,7 @@ function ganhaXp(n) {
 function confereMissao() {
   const novas = OBJETIVOS.filter(o => !S.feitas[o.id] && o.ok());
   if (!novas.length) return false;
-  novas.forEach(o => { S.feitas[o.id] = true; ganhaXp(9); alegra(6); });
+  novas.forEach(o => { S.feitas[o.id] = true; ganhaXp(9); alegra(5); });
   SOM.pronto(); pintaPainel(); salva();
   return true;
 }
@@ -951,6 +953,14 @@ function trabalha(tf, dt, dura, pose, ferramenta) {
   tf.trab = 0; progresso = null;
   return true;
 }
+// Refeição com começo, meio e fim: cada volta leva a comida à boca uma vez. A câmera chega perto pra ver.
+function serve(tf, dt, dura, pose, k, voltas = 1) {
+  if (!tf.perto && !calmo.matches) { tf.perto = true; focaEm(() => ({ x: S.x, y: S.y - 12, eu: true }), Math.min(4, dura * 2)); }
+  const antes = Math.floor((tf.trab || 0) / dura * voltas * 6), fim = trabalha(tf, dt, dura, pose), q = fim ? voltas * 6 - 1 : Math.floor(tf.trab / dura * voltas * 6);
+  heroi.ferramenta = pose === 'comer' ? `${k}:${q >= 3 ? 1 : 0}` : k; heroi.quadro = q % 6;
+  if (q !== antes && q % 6 === 3) { if (pose === 'comer') { SOM.morde(); lascas(S.x + 2, S.y - 26, ['#e0433c', '#ffb09c', '#b8702c'], 5); } else { SOM.gole(); lascas(S.x, S.y - 24, ['#9fe0f0', '#e8fbf4'], 3); } }
+  return fim;
+}
 function lascas(x, y, cores, n = 6) { for (let i = 0; i < n; i++) particulas.push({ x, y, vx: (Math.random() - .5) * 60, vy: -30 - Math.random() * 40, v: .5, cor: sorteia(cores) }); }
 
 const COMENTA = {
@@ -1003,7 +1013,7 @@ const FAZ = {
     gasta(f);
     n.q--; if (!n.q) { n.volta = T.volta; if (n.tipo !== 'arbusto') lascas(n.x, n.y - 8, ['#dba869', '#8cc152', '#c3cbc9'], 16); }
     S.inv[tf.r] += ganho; S.colhido[tf.r] = (S.colhido[tf.r] || 0) + ganho; tf.feito += ganho;
-    S.energia = Math.max(0, S.energia - .7); alegra(-.35);
+    S.energia = Math.max(0, S.energia - .25); alegra(-.15);
     SOM.pega(tf.r); solta(`+${ganho}`, tf.r); ganhaXp(1);
     if (tf.sempre && confereMissao()) conversa(() => fala('heroi', falaMissao(), 'feliz'));
     return tf.feito >= tf.n && { diz: `Peguei ${qtd(tf.r, tf.feito)}! ${sorteia(COMENTA[tf.r])}`, festa: tf.r, pose: 'feliz' };
@@ -1024,7 +1034,7 @@ const FAZ = {
     ganhaXp(R.repete ? 3 : 8); SOM.pronto(); lascas(l.x, l.y - 16, ['#ffd45c', '#fff', '#ff9b3d'], 14);
     if (--tf.resta > 0) return false;
     if (S.alvo && S.alvo.k === tf.k) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = !auto; }
-    return { diz: tf.k === 'roupa' ? 'Finalmente vestido! Descanse em paz, tanguinha.' : `${varia('fiz', ['Eu que fiz!', 'Ficou melhor do que eu esperava.', 'Pode aplaudir, voz.', 'Obra-prima!'])} ${tf.n > 1 ? `Saíram ${qtd(tf.k, tf.n)}.` : `Olha só que ${R.n}!`}`, pose: 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
+    return { diz: tf.k === 'roupa' ? 'Finalmente vestido! Descanse em paz, tanguinha.' : `${rabugento() ? varia('fizRab', ['Pronto. Satisfeito?', 'Tá aí. Não precisa agradecer, você nunca agradece.', 'Fiz. Ficou bom, infelizmente.']) : varia('fiz', ['Eu que fiz!', 'Ficou melhor do que eu esperava.', 'Pode aplaudir, voz.', 'Obra-prima!'])} ${tf.n > 1 ? `Saíram ${qtd(tf.k, tf.n)}.` : `Olha só que ${R.n}!`}`, pose: 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
   },
   horta(tf, dt) {
     if (!S.tem.horta) return responde({ t: 'horta' });
@@ -1069,10 +1079,8 @@ const FAZ = {
     if (r === 'fruta' && S.inv.fruta && S.fome >= 59) return { diz: 'Frutinha de novo, não! Só com isso eu não me sustento. Eu preciso de carne!', pose: 'pensar' };
     if (!S.inv[r]) return responde({ t: 'comer', r: tf.r });
     if (S.tem.bau && S.inv[r] && !naMochila(r)) { if (!FAZ.noBau(tf, dt)) return false; S.bau[r] = Math.max(0, noBau(r) - 3); return false; }
-    tf.morde = (tf.morde || 0) + dt;
-    if (tf.morde > .36) { tf.morde = 0; SOM.morde(); lascas(S.x + 4, S.y - 30, ['#e0433c', '#ffb09c'], 3); }
-    if (!trabalha(tf, dt, 1.1, 'comer')) return false;
-    S.inv[r]--; S.fome = r === 'fruta' ? Math.max(S.fome, Math.min(60, S.fome + PRATOS.fruta)) : Math.min(100, S.fome + PRATOS[r]); alegra(r === 'fruta' ? 1 : 8); if (r === 'peixeA' || r === 'carneA') S.refeicoes++; letreiros.push({ txt: 'Nhac!', x: S.x, y: S.y - 42, v: 1 });
+    if (!serve(tf, dt, r === 'fruta' ? 1.4 : 3.2, 'comer', r, r === 'fruta' ? 1 : 2)) return false;
+    S.inv[r]--; S.fome = r === 'fruta' ? Math.max(S.fome, Math.min(60, S.fome + PRATOS.fruta)) : Math.min(100, S.fome + PRATOS[r]); alegra(r === 'fruta' ? 1 : 6); if (r === 'peixeA' || r === 'carneA') S.refeicoes++; letreiros.push({ txt: 'Nhac!', x: S.x, y: S.y - 42, v: 1 });
     return (S.fome > 80 || !(tf.r ? S.inv[r] : comida()) || (r === 'fruta' && S.fome >= 59)) && (S.fome > 80 ? { diz: sorteia(['Uau! Barriga cheia!', 'Que delícia! Tô cheinho!', 'Opa, escapou um arroto. Que comida boa!']), pose: 'feliz', festa: r, som: 'cheia' } : { diz: S.fome >= 59 && r === 'fruta' ? 'Enganou a barriga. Mas só com frutinha eu não me alimento. Eu preciso de carne!' : 'Hum, comi tudo que tinha. Cabia mais um pouquinho.' });
   },
   // Corta tudo dentro de um quadrado e deixa o lugar livre de vez.
@@ -1139,13 +1147,13 @@ const FAZ = {
   },
   curar(tf, dt) {
     if (!S.inv.elixir) return responde({ t: 'curar' });
-    if (!trabalha(tf, dt, 1.4, 'comer')) return false;
+    if (!serve(tf, dt, 2.2, 'beber', 'elixir')) return false;
     S.inv.elixir--; S.vida = Math.min(100, S.vida + 60); SOM.gole();
     return { diz: 'Que gosto horrível! Mas já me sinto melhor.', pose: 'feliz', festa: 'elixir' };
   },
   soro(tf, dt) {
     if (!S.inv.soro) return responde({ t: 'soro' });
-    if (!trabalha(tf, dt, 1.8, 'comer')) return false;
+    if (!serve(tf, dt, 2.2, 'beber', 'soro')) return false;
     S.inv.soro--; S.sede = Math.min(100, S.sede + 40); S.vida = Math.min(100, S.vida + 20); S.energia = Math.min(100, S.energia + 20); SOM.gole();
     if (!S.virose) return { diz: 'Docinho e salgado ao mesmo tempo. Que coisa estranha!', pose: 'feliz' };
     S.virose = 0; S.enjoo = 0; S.cru = 0; S.incuba = 0; S.sabe.filtro = true; ganhaXp(6);
@@ -1161,25 +1169,25 @@ const FAZ = {
   },
   beber(tf, dt) {
     if (S.inv.agua && S.sede < 85) {
-      if (!trabalha(tf, dt, .9, 'comer')) return false;
+      if (!serve(tf, dt, 1.8, 'beber', 'agua')) return false;
       S.inv.agua--; S.sede = Math.min(100, S.sede + 40); SOM.gole();
       return S.sede >= 85 && { diz: 'Aah, água da cabaça. Que invenção boa!', pose: 'feliz', festa: 'agua' };
     }
     if (tf.busca) { // com filtro: a água vem do rio e ferve do lado da fogueira
       if (!andaAte(tf, LUGAR.filtro.x + 24, LUGAR.filtro.y - 8, dt)) return false;
       heroi.dir = tf.f > 2 ? 'dir' : 'esq'; tf.f = (tf.f || 0) + dt; tf.vapor = (tf.vapor || 0) + dt;
-      if (tf.f > 2 && tf.vapor > .25) { tf.vapor = 0; lascas(S.x + 8, S.y - 18, ['#fff', '#dff3f5'], 2); }
-      if (!trabalha(tf, dt, 4, tf.f > 2 ? 'olhar' : 'pegar')) return false;
+      if (tf.f > 2 && !tf.ferveu && tf.vapor > .25) { tf.vapor = 0; lascas(S.x + 8, S.y - 18, ['#fff', '#dff3f5'], 2); }
+      if (!tf.ferveu) { if (!trabalha(tf, dt, 4, tf.f > 2 ? 'olhar' : 'pegar')) return false; tf.ferveu = true; }
+      if (!serve(tf, dt, 2.4, 'beber', 'cuia')) return false;
       S.sede = 100; if (S.tem.cabaca) S.inv.agua = 4; SOM.gole();
       if (!S.aulas.ferveu) { S.aulas.ferveu = true; return { diz: 'Pedra quente dentro da água... e ela FERVEU! Sem panela!', pose: 'susto', festa: 'agua', cena: CENAS.ferveu }; }
       return { diz: varia('limpa', ['Água limpinha! Minha barriga agradece.', 'Filtrada e fervida. Agora eu sou chique.', 'Demora mais, mas não me manda pra moita.']), pose: 'feliz', festa: 'agua' };
     }
     if (tf.y === undefined) tf.y = Math.max(180, Math.min(350, S.y));
     if (!andaAte(tf, rioX(tf.y) - 14, tf.y, dt)) return false;
-    heroi.dir = 'dir'; tf.gole = (tf.gole || 0) + dt;
-    if (tf.gole > .5) { tf.gole = 0; SOM.gole(); lascas(S.x + 10, S.y - 4, ['#9fe0f0', '#e8fbf4'], 4); }
-    if (!trabalha(tf, dt, 2, 'pegar')) return false;
-    if (S.tem.filtro && S.tem.fogueira) { S.achouRio = true; tf.busca = true; tf.andando = 0; return false; }
+    heroi.dir = 'dir';
+    if (S.tem.filtro && S.tem.fogueira) { if (!trabalha(tf, dt, 1.4, 'pegar')) return false; SOM.gole(); S.achouRio = true; tf.busca = true; tf.andando = 0; return false; }
+    if (!serve(tf, dt, 3.4, 'beber', 'mao', 2)) return false;
     S.cru++; S.enjoo = 45; S.sede = 100; if (S.tem.cabaca) S.inv.agua = 4;
     if (S.achouRio) return { diz: S.tem.cabaca ? 'Matei a sede e enchi a cabaça!' : varia('crua', ['Matei a sede! Mas essa água desceu dando cambalhota.', 'Aah! Geladinha... Ué, por que minha barriga roncou?', 'Refrescou. Só que agora eu tô meio enjoado.', 'A sede foi embora e chegou o enjoo. Que troca, hein?']), pose: 'feliz', festa: 'agua' };
     S.achouRio = true; ganhaXp(5);
@@ -1194,7 +1202,7 @@ const FAZ = {
     tf.mira = (tf.mira || 0) + dt;
     if (tf.mira < 1.3) { heroi.pose = 'parado'; return false; }
     if (!trabalha(tf, dt, .7, 'cortar', 'lanca')) return false;
-    tf.mira = 0; gasta('lanca'); S.energia = Math.max(0, S.energia - .8); lascas(S.x + 14, S.y - 2, ['#9fe0f0', '#fff'], 10);
+    tf.mira = 0; gasta('lanca'); S.energia = Math.max(0, S.energia - .3); lascas(S.x + 14, S.y - 2, ['#9fe0f0', '#fff'], 10);
     if (Math.random() > .7) { SOM.gole(); letreiros.push({ txt: 'Escapou!', x: S.x, y: S.y - 42, v: 1.2 }); return false; }
     S.inv.peixe++; tf.feito++; ganhaXp(3); SOM.pega('fruta'); solta('+1', 'peixe');
     return tf.feito >= tf.n && { diz: `Peguei ${tf.feito > 1 ? `${tf.feito} peixes` : 'um peixe'} com a lança! ${S.tem.fogueira ? 'Hoje tem peixe assado!' : 'Mas cru eu não como. Tá pensando que eu sou o quê, um urso?'}`, pose: 'feliz', festa: 'peixe' };
@@ -1216,7 +1224,7 @@ const FAZ = {
     vira(b.x - S.x, 0);
     if (!tf.viu && !calmo.matches) { tf.viu = true; focaEm(() => tf.bicho, 1.6); }
     if (!trabalha(tf, dt, .6, 'cortar', arma)) return false;
-    const acerta = Math.random() < (arma === 'arco' ? .85 : .6); gasta(arma); S.energia = Math.max(0, S.energia - 1); SOM.bate();
+    const acerta = Math.random() < (arma === 'arco' ? .85 : .6); gasta(arma); S.energia = Math.max(0, S.energia - .4); SOM.bate();
     tiro = { x: S.x, y: S.y - 20, tx: b.x + (acerta ? 0 : 14), ty: b.y - 6, t: 0, fim: () => {
       if (acerta) { tf.acertou = true; b.caido = true; tf.andando = 0; }
       else { b.foge = 1.1; b.lado = Math.sign(b.x - S.x) || 1; tf.lado = 0; letreiros.push({ txt: 'Errou!', x: S.x, y: S.y - 42, v: 1.2 }); }
@@ -1243,10 +1251,16 @@ const FAZ = {
     }
     tf.f = (tf.f || 0) + dt;
     if (tf.dentro && tf.f < 2.6) { heroi.pose = 'andar'; return false; }
-    heroi.pose = 'dormir'; S.energia = Math.min(100, S.energia + dt * (S.tem.cabana ? 16 : 8)); progresso = S.energia / 100;
-    if (S.energia < 100 || tf.f < 8.6) return false;
+    // De noite ele só levanta com o sol; de dia é cochilo, e acaba logo.
+    if (tf.noite === undefined) { tf.noite = hora() >= 17 || hora() < 4.5; tf.acorda = 5.1 + Math.random() * .8; tf.desde = S.tempo; tf.e0 = S.energia; }
+    heroi.pose = 'dormir';
+    const falta = tf.noite ? ((tf.acorda - tf.desde % DIA / DIA * 24 + 24) % 24) / 24 * DIA : 25, q = Math.min(1, (S.tempo - tf.desde) / falta);
+    S.energia = Math.max(S.energia, tf.e0 + ((tf.noite ? 100 : Math.max(60, tf.e0 + 20)) - tf.e0) * q); S.energia = Math.min(100, S.energia); progresso = q;
+    if (q < 1 || tf.f < 5.2) return false;
+    alegra(tf.noite ? (S.tem.cabana ? 18 : 10) : 3);
     if (tf.dentro) S.y = LUGAR.cabana.y + 14;
-    if (!temSonho()) return { diz: 'Aah, dormi que nem uma pedra!', pose: 'feliz', festa: 'lua' };
+    if (!tf.noite) return { diz: varia('cochilo', ['Um cochilo e pronto. Tô novo... quase.', 'Fechei o olho um minutinho. Foi um minutinho, né?']), pose: 'feliz' };
+    if (!temSonho()) return { diz: varia('acordou', S.tem.cabana ? ['Aah, dormi que nem uma pedra!', 'Acordei junto com o sol. Que chique!', 'Uaaah! Bom dia, mundo sem café.'] : ['Ai, minhas costas. O chão não é cama.', 'Acordei com uma formiga no nariz.', 'O sol nasceu na minha cara. Tá bom, levantei!']), pose: 'feliz', festa: 'lua' };
     const m = SONHOS[S.sonhos++]; S.ultimoSonho = S.tempo;
     return { diz: m.txt, pose: 'pensar', festa: 'lua', cartao: { selo: `Sonho ${S.sonhos} de ${SONHOS.length}`, ic: 'lua', nome: m.n, txt: m.txt, efeitos: [] } };
   },
@@ -1324,10 +1338,14 @@ function atualiza(dt) {
   } else if (!S.tem.filtro && S.tem.fogueira && S.cru >= (S.viroses ? 3 : 1) && (S.incuba += dt) > 25 && !conversando && !quemFala && !pendente && !fechaCartao && !onca && heroi.pose !== 'dormir') adoece();
   if (S.tem.armadilha && S.covo.n < 3 && (S.covo.t += dt) > 70) S.covo = { t: 0, n: S.covo.n + 1 };
   if (tiro && (tiro.t += dt * 3.5) >= 1) { const f = tiro.fim; tiro = null; f(); }
-  alegra(-dt * (S.fome < 20 ? .2 : .06));
+  // O cansaço segue o sol: acorda inteiro e lá pelas 8 da noite já está caindo de sono.
+  if (heroi.pose !== 'dormir') { S.energia = Math.max(0, S.energia - dt * .5); alegra(-dt * (.13 + (S.fome < 25 ? .15 : 0) + (S.sede < 25 ? .15 : 0) + (S.energia < 20 ? .1 : 0) + (S.virose ? .15 : 0))); }
+  if (!conversando && !pendente && !fechaCartao && !onca && horaDeDormir() && S.energia < (auto ? 60 : 4) && (hora() > 20.2 || hora() < 4.5) && !fila.some(f => ['dormir', 'fugir', 'moita'].includes(f.t))) {
+    fila.unshift({ t: 'dormir', auto: true }); conversa(async () => { fala('heroi', varia('capota', ['Chega. Meus olhos já foram dormir, eu só vou atrás.', 'Uaaah... Boa noite, voz. O resto fica pra amanhã.', 'Acabou a luz, acabou o Tico. Fui!']).replace('Tico', S.nome)); });
+  }
   vontadePropria(dt);
   if (conversando) return;
-  progresso = null; heroi.ferramenta = null;
+  progresso = null; heroi.ferramenta = null; heroi.quadro = null;
   if (!fila.length) { heroi.pose = 'parado'; if (heroi.dir === 'cima') heroi.dir = 'baixo'; return; }
   const fim = FAZ[fila[0].t](fila[0], dt);
   if (!fim) return;
@@ -1452,7 +1470,7 @@ function pinta() {
   });
 
   const pose = poseConversa || heroi.pose, P = POSES[pose];
-  const q = quadroHeroi(pose, Math.floor(heroi.t * P.v) % P.q, heroi.dir, !!S.tem.roupa, heroi.ferramenta);
+  const q = quadroHeroi(pose, pose === heroi.pose && heroi.quadro != null ? heroi.quadro : Math.floor(heroi.t * P.v) % P.q, heroi.dir, !!S.tem.roupa, heroi.ferramenta);
   cena.push({ y: S.y + .1, f: () => { sombra(S.x, S.y, pose === 'dormir' ? 34 : 16); ctx.drawImage(q, Math.round(S.x - q.width / 2) + ox, Math.round(S.y - (pose === 'dormir' ? 35 : 48)) + oy); } });
   cena.sort((a, b) => a.y - b.y).forEach(o => o.f());
 
@@ -1491,7 +1509,7 @@ function pinta() {
   if (fechado > .5) { bx = hx; by = cy - 62; }
   heroi.sx = hx * esc; heroi.sy = hy * esc;
   // Olhando pra outra coisa, o balão fica embaixo da cena e sem a pontinha, que é de quem fala.
-  const longe = !!F && aperto > 1.25; $('balao').classList.toggle('longe', longe); if (longe) { const b = $('balao').offsetHeight + 10; bx = mx; by = Math.min(innerHeight - $('rodape').offsetHeight - 14, (my + 56) * esc + b) / esc; }
+  const longe = !!F && !F.eu && aperto > 1.25; $('balao').classList.toggle('longe', longe); if (longe) { const b = $('balao').offsetHeight + 10; bx = mx; by = Math.min(innerHeight - $('rodape').offsetHeight - 14, (my + 56) * esc + b) / esc; }
   poeBalao($('balao'), bx * esc, (by - (trofeu && !longe ? 36 : 0)) * esc);
   poeBalao($('vozceu'), bx * esc, by * esc);
   ctx.font = 'bold 9px Verdana, sans-serif';
@@ -1520,7 +1538,7 @@ const bichos = [{ k: 'cutia', x: 214, y: 300, v: 14, carne: 1 }, { k: 'cutia', x
 function mexeOnca(dt) {
   const dentro = fila[0] && fila[0].dentro, casa = Math.hypot(S.x - LUGAR.fogueira.x, S.y - LUGAR.fogueira.y);
   if (!onca) {
-    if (!noite() || dia() < 2 || dentro || heroi.pose === 'dormir' || casa < 130 || (calmaria -= dt) > 0) return;
+    if (!(hora() >= 18.5 || hora() < 5) || dia() < 2 || dentro || heroi.pose === 'dormir' || casa < 130 || (calmaria -= dt) > 0) return;
     const lado = S.x > L / 2 ? 1 : -1, x = S.x + lado * 125;
     if (altura(x, S.y) < .05) { calmaria = 5; return; }
     onca = { x, y: S.y, lado: -lado, t: 0 }; SOM.rosna();
@@ -1531,7 +1549,7 @@ function mexeOnca(dt) {
   }
   if (conversando) return;
   onca.t += dt;
-  if (onca.vai || dentro || onca.t > 12 || casa < 75 || !noite()) { onca.vai = true; onca.x -= onca.lado * 70 * dt; if (Math.abs(onca.x - S.x) > 260) { onca = null; calmaria = 100; } return; }
+  if (onca.vai || dentro || onca.t > 12 || casa < 75 || !(hora() >= 18.5 || hora() < 5)) { onca.vai = true; onca.x -= onca.lado * 70 * dt; if (Math.abs(onca.x - S.x) > 260) { onca = null; calmaria = 100; } return; }
   const dx = S.x - onca.x, dy = S.y - onca.y, d = Math.hypot(dx, dy);
   onca.lado = Math.sign(dx) || 1; onca.x += dx / d * 72 * dt; onca.y += dy / d * 72 * dt;
   if (d < 14) { onca.vai = true; onca.lado *= -1; S.vida = Math.max(0, S.vida - 35); alegra(-15); lascas(S.x, S.y - 20, ['#e0433c'], 8); conversa(async () => { fala('heroi', 'AI! Ela me arranhou! Isso não é um jogo, voz, isso DÓI!', 'susto'); }); }
