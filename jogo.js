@@ -1063,7 +1063,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 37;
+const VERSAO = 38;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -2426,6 +2426,7 @@ $('botaoVolta').onclick = () => { if (emIntro) return; if (menuAtual === MENUS.t
 $('botaoVolta').replaceChildren(icone('volta'));
 pintaControles();
 // Faz o que um jogador faria: resolve a ficha aberta ou toca na primeira sugestão, com pausa pra dar tempo de ver.
+let insiste = 0, ultimoPede = null;
 function jogaSozinho(dt) {
   if (!auto || $('inventario').open || $('diario').open || $('galeria').open) return;
   if (fechaCartao) { if ((esperaAuto += dt) > 5) { esperaAuto = 0; fechaCartao(); } return; }
@@ -2433,8 +2434,10 @@ function jogaSozinho(dt) {
   if ((esperaAuto += dt) < 1.4) return;
   esperaAuto = 0;
   const b = S.alvo && [$('fichaVai'), ...$('fichaLista').querySelectorAll('button')].find(x => !x.hidden && !x.disabled);
-  if (b) return b.click();
-  if (S.alvo) fechaFicha();
+  // Botão que não vira trabalho depois de 3 toques é beco sem saída (o forno que a chuva derreteu, por exemplo): larga e segue a vida.
+  const pede = b && JSON.stringify([S.alvo, b.id, S.inv]); insiste = pede === ultimoPede ? insiste + 1 : 0; ultimoPede = pede;
+  if (b && insiste < 3) return b.click();
+  if (S.alvo) { if (b) S.alvo.pai = null; fechaFicha(); }
   escolhe(sugestao());
 }
 function trocaNarra() {
