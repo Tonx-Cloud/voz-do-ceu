@@ -110,6 +110,11 @@ const VOZES = {
  "Morde a madeira de pouquinho em pouquinho. Com muitos dentes.": "847fde8cb8.mp3",
  "A madeira tem um risco por dentro. Vai com ele, não contra ele.": "4088b388bc.mp3",
  "Faz um sapato. Com o couro bom, aquele do chá de casca.": "ba0218e805.mp3",
+ "Tronco reto, senão trava. Com anel de bronze no apoio, ele gira liso e dura mais.": "1d76ad6d11.mp3",
+ "Tábua larga, pra correnteza empurrar. E em cada pá, um gomo de bambu aberto, pra água subir.": "94246f89b9.mp3",
+ "Abre o bambu no meio e tira os nós. A calha vai sempre descendo: água não sobe ladeira.": "e2c37ed6bb.mp3",
+ "Cada dente do eixo levanta o pilão e solta. Quem soca é o peso dele.": "de07be4e63.mp3",
+ "Farinha queima num piscar de olhos. Fogo baixo, e não para de mexer.": "800068a6aa.mp3",
  "Rolar briga bem menos com o chão. Prende duas rodas de tábua num eixo e passa gordura.": "c97dfc0ae0.mp3",
  "Vou te ensinar a fazer um arco e flecha. Dá pra caçar de longe e errar bem menos.": "77da9664e7.mp3",
  "Então vai buscar o que falta.": "b6a9ca48b1.mp3",
@@ -317,5 +322,12 @@ const VOZES = {
  "Rema dos dois lados. Um de cada vez.": "91be7d1be4.mp3",
  "Anda com calma. Elas são lentas, mas a pata pesa.": "27223ba4db.mp3",
  "Seu corpo sabe de alguma coisa.": "d659b61eb5.mp3",
- "Não foi o eco. O eco não corrige a nota.": "8d636235eb.mp3"
+ "Não foi o eco. O eco não corrige a nota.": "8d636235eb.mp3",
+ "O rio corre o dia inteiro. Põe ele pra carregar a água.": "64e5f5f252.mp3",
+ "O rio empurra as pás. A roda gira e leva a água pra cima.": "873895c264.mp3",
+ "Passa gordura no apoio. Eixo seco range, esquenta e se gasta.": "7c478e053d.mp3",
+ "Ele fez bem. Girando agora, ela atrapalha a montagem da calha.": "bc4e6dc589.mp3",
+ "Agora a horta bebe sozinha, e ninguém mais carrega água.": "6337e9d43b.mp3",
+ "A roda já gira. Põe dentes no eixo, e ela levanta o pilão.": "0263abf946.mp3",
+ "Espreme o líquido e torra bem a farinha. Seca, ela dura meses.": "9090e092a9.mp3"
 };

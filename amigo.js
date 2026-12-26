@@ -179,8 +179,9 @@ function ajudaNaMissao(tf, dt) {
 // Na obra ele segura a outra ponta, e o serviço anda mais rápido.
 function ajudaNaObra(f, dt) {
   const l = LUGAR[RECEITAS[f.k].onde || f.k]; if (!l || Math.hypot(l.x - amigo.x, l.y - amigo.y) > 230) return false;
-  if (!andaAmigo(l.x + 32, l.y + 5, dt, 84)) return true;
-  amigo.dir = 'esq'; amigo.mao = true; amigo.pose = ['martelar', 'tecer', 'empilhar'].includes(heroi.pose) ? heroi.pose : heroi.pose === 'andar' ? 'parado' : 'pegar'; amigo.ferr = amigo.pose === 'martelar' ? 'martelo' : null;
+  const campo = OBRA_RODA[f.k], [ax, ay] = campo ? campo[1] : [l.x + 32, l.y + 5];
+  if (!andaAmigo(ax, ay, dt, 84)) return true;
+  amigo.dir = campo && f.k !== 'rodaC' ? 'dir' : 'esq'; amigo.mao = true; amigo.pose = ['martelar', 'tecer', 'empilhar'].includes(heroi.pose) ? heroi.pose : heroi.pose === 'andar' ? 'parado' : 'pegar'; amigo.ferr = amigo.pose === 'martelar' ? 'martelo' : null;
   return true;
 }
 // O que ele adianta quando ninguém mandou nada: [vale a pena?, lugar, segundos, gesto, o que segura, o que acontece].

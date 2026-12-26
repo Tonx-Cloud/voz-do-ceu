@@ -89,7 +89,8 @@ const Ambiente = (() => {
       BICHOS[k](M, A.bicho, .075 * (1 - longe * .75), { lado: sorte(-.9, .9), longe: .25 + longe * .7 });
       A.bicho += L.noite ? sorte(1.6, 5) : L.manha ? sorte(1.4, 4.5) : sorte(3, 9);
     }
-    while (A.gota < ate) { if (L.rio > .25) gota(M, A.gota, .03 * L.rio); A.gota += sorte(.06, .5); }
+    // Perto da roda, a água cai das pás o tempo todo.
+    while (A.gota < ate) { if (L.roda) gota(M, A.gota, .05 * L.roda); if (L.rio > .25) gota(M, A.gota, .03 * L.rio); A.gota += L.roda ? sorte(.05, .22) : sorte(.06, .5); }
     while (A.fogo < ate) { if (L.fogo > .1) estalo(M, A.fogo, .5 * L.fogo * Math.random()); A.fogo += sorte(.03, .45); }
     // Uma melodia no fim da tarde, sempre; no resto do dia, só de vez em quando.
     if (L.tarde && !A.tarde) A.musica = Math.min(A.musica, ate + 2);
@@ -101,6 +102,7 @@ const Ambiente = (() => {
   function onde() {
     const h = hora(), dentro = !!(fila[0] && fila[0].dentro), f = LUGAR.fogueira;
     return { noite: h >= 19 || h < 4.8, manha: h >= 4.8 && h < 9, tarde: h >= 17.2 && h < 18.8, dentro, fala: !!quemFala, quieto: dentro,
+      roda: S.roda ? limita(1 - Math.hypot(S.x - LUGAR.rodaE.x, S.y - LUGAR.rodaE.y) / 150) : 0,
       rio: limita(1 - Math.abs(S.x - rioX(S.y)) / 190, .06), mar: limita(1 - altura(S.x, S.y) / .5, .08), fogo: S.tem.fogueira ? limita(1 - Math.hypot(S.x - f.x, S.y - f.y) / 130) : 0 };
   }
   function passo() {

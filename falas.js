@@ -84,6 +84,11 @@ Object.assign(DESEJOS, {
   serra: ['O machado corta, mas corta torto. Eu queria uma coisa RETA, voz. Uma só.'],
   tabua: ['Serrei o tronco e ganhei um monte de toquinho redondo.'],
   bota: ['Pisei num espinho. Aí pulei e pisei em outro.'],
+  rodaE: ['Ir ao rio, voltar do rio. Eu conheço cada pedra pelo nome.'],
+  rodaP: ['O eixo tá lá, sozinho, esperando as pás. Dá até pena.'],
+  rodaC: ['A roda tá pronta e a água não chega aqui. Falta o caminho!'],
+  rodaM: ['Se o rio soubesse cozinhar, eu não saía mais da cama.'],
+  farofa: ['Tem farinha, tem peixe e tem fome. Isso aí tem nome, voz.'],
   carroca: ['Arrastei um tronco até aqui. Agora eu e o tronco precisamos deitar.'],
 });
 // O que ele diz na primeira vez que consegue.
@@ -126,6 +131,11 @@ const FEITO = {
   serra: 'Risquei uma fila de dentes no bronze. Tá mordendo! Boa menina!',
   tabua: 'A primeira coisa reta desse lugar! Olha, voz! RETA!',
   bota: 'Sapato do tamanho do meu pé, feito pelo dono do pé. Que luxo!',
+  rodaE: 'Um tronco que GIRA! Eu inventei a roda! Quase!',
+  rodaP: 'A gente fez uma flor gigante de tábua! GIGANTE!',
+  rodaC: 'Um escorregador de água! E eu nem posso descer nele.',
+  rodaM: 'A gente botou dentes numa roda. Espero que ela não morda.',
+  farofa: 'FAROFA! Agora sim isso aqui é o Brasil!',
   carroca: 'Ela roda! Mas... cadê o cavalo?',
 };
 const LIVRE = ['E agora, qual é a próxima aventura?', 'Eu já fui o cara da tanguinha. Olha só pra mim agora!', 'Isso aqui já tá ficando com cara de casa.', 'Tá quieto demais. Sempre que fica quieto, aparece uma onça.'];
@@ -217,6 +227,11 @@ const AULAS = {
   serra: 'Morde a madeira de pouquinho em pouquinho. Com muitos dentes.',
   tabua: 'A madeira tem um risco por dentro. Vai com ele, não contra ele.',
   bota: 'Faz um sapato. Com o couro bom, aquele do chá de casca.',
+  rodaE: 'Tronco reto, senão trava. Com anel de bronze no apoio, ele gira liso e dura mais.',
+  rodaP: 'Tábua larga, pra correnteza empurrar. E em cada pá, um gomo de bambu aberto, pra água subir.',
+  rodaC: 'Abre o bambu no meio e tira os nós. A calha vai sempre descendo: água não sobe ladeira.',
+  rodaM: 'Cada dente do eixo levanta o pilão e solta. Quem soca é o peso dele.',
+  farofa: 'Farinha queima num piscar de olhos. Fogo baixo, e não para de mexer.',
   carroca: 'Rolar briga bem menos com o chão. Prende duas rodas de tábua num eixo e passa gordura.',
   arco: 'Vou te ensinar a fazer um arco e flecha. Dá pra caçar de longe e errar bem menos.',
 };
