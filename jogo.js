@@ -558,7 +558,7 @@ const MENUS = {
   dancar: { pai: 'cuidar', pergunta: 'Qual dancinha eu faço?', itens: () => Object.entries(DANCAS).map(([d, x]) => ({ txt: x.nome, ordem: { t: 'dancar', d }, sub: S.ultimaDanca === d ? 'acabou de dançar essa' : 'anima bastante' })) },
   ajustes: { itens: () => [
     { txt: auto ? 'Parar o automático' : 'Jogar automático', icone: 'menu', sub: auto ? 'está jogando sozinho' : 'ele segue as sugestões sozinho', acao: trocaAuto },
-    { txt: vozLigada ? 'Desligar o som' : 'Ligar o som', icone: 'som', acao: trocaSom }, { txt: narra ? 'Desligar as vozes' : 'Ligar as vozes', icone: 'balao', acao: trocaNarra }, { txt: 'Ver os sprites', icone: 'rosto', acao: abreGaleria }, { txt: 'Diário de pistas', icone: 'livro', acao: abreDiario },
+    { txt: vozLigada ? 'Desligar o som' : 'Ligar o som', icone: 'som', acao: trocaSom }, { txt: 'Sons da natureza', icone: 'nota', sub: { normal: 'volume normal', baixo: 'volume baixo', desligado: 'desligados' }[Ambiente.nivel()], acao: () => { Ambiente.muda(); pintaMenu(); } }, { txt: narra ? 'Desligar as vozes' : 'Ligar as vozes', icone: 'balao', acao: trocaNarra }, { txt: 'Ver os sprites', icone: 'rosto', acao: abreGaleria }, { txt: 'Diário de pistas', icone: 'livro', acao: abreDiario },
   ] },
   conversar: { pai: 'cuidar', pergunta: 'O que você quer me perguntar?', itens: () => [
     ['Como você está?', 'estado'], ['O que você tem?', 'inventario'], ['Há quanto tempo você está aqui?', 'tempo'], ['Do que você se lembra?', 'lembra'], ['O que você acha deste lugar?', 'lugar'], ['Qual é o plano?', 'missao'],
