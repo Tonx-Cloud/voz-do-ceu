@@ -17,8 +17,10 @@ const Oficina = (() => {
   }
   const arte = k => ICONES[k] || [].concat(OBJ[k])[0];
   const BRUTO = { madeira: [138, 90, 54], pedra: [142, 150, 156], fibra: [150, 176, 80], barra: [96, 140, 172], minerio: [150, 96, 78], fruta: [206, 70, 70], peixe: [127, 169, 189], carne: [207, 74, 85], argila: [170, 100, 70] };
-  const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', soro: 'mexe', elixir: 'mexe', barra: 'mexe' }, CHAO = new Set(['cabana', 'fogueira', 'horta', 'bau', 'fornalha', 'bancada', 'armadilha', 'filtro']);
+  const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', lanca: 'tranca', fogueira: 'esfrega', horta: 'cava', fornalha: 'empilha', soro: 'mexe', elixir: 'mexe', barra: 'mexe' }, CHAO = new Set(['cabana', 'fogueira', 'horta', 'bau', 'fornalha', 'bancada', 'armadilha', 'filtro']);
   const modo = k => ['fogueira', 'fornalha'].includes(RECEITAS[k].onde) && !MODO[k] ? 'fogo' : MODO[k] || 'martelo', quente = m => m === 'fogo' || m === 'mexe';
+  // O gesto dele no mapa sai daqui também, pra nunca discordar do close.
+  const GESTO = { martelo: 'martelar', tranca: 'tecer', mexe: 'mexer', fogo: 'assar', esfrega: 'esfregar', cava: 'cavar', empilha: 'empilhar' };
   const golpes = k => OBRAS[k] ? 30 : RECEITAS[k].repete ? 5 : 9;
   const ruido = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 
@@ -53,10 +55,10 @@ const Oficina = (() => {
   let alvoObra = null, olho = { x: 90, y: 180 }, farpas = [], tremor = 0, ultimo = -1, clarao = 0;
   function bate(m, cx, cy, k) {
     const cor = `rgb(${BRUTO[Object.keys(RECEITAS[k].c).find(r => BRUTO[r])] || BRUTO.madeira})`;
-    if (m === 'martelo') { SOM.bate(); if (!calmo.matches) tremor = .12; }
+    if (m === 'martelo' || m === 'cava') { SOM.bate(); if (!calmo.matches) tremor = .12; }
     else bip(quente(m) ? [140 + Math.random() * 60, 0, .1, 'sawtooth', .025] : [520 + Math.random() * 160, 0, .05, 'sine', .04]);
     if (calmo.matches) return;
-    for (let i = 0; i < (m === 'martelo' ? 12 : 5); i++) farpas.push({ x: cx + (Math.random() - .5) * 24, y: cy + (Math.random() - .5) * 14, vx: (Math.random() - .5) * 130, vy: -40 - Math.random() * 70, v: .6, cor: i % 3 ? cor : '#ffd45c' });
+    for (let i = 0; i < (m === 'martelo' || m === 'cava' ? 12 : 5); i++) farpas.push({ x: cx + (Math.random() - .5) * 24, y: cy + (Math.random() - .5) * 14, vx: (Math.random() - .5) * 130, vy: -40 - Math.random() * 70, v: .6, cor: i % 3 ? cor : '#ffd45c' });
   }
 
   function fundo(m, k, w, h, cy, t) {
@@ -96,7 +98,7 @@ const Oficina = (() => {
       for (let i = 0; i < 4; i++) { r(x - 10 + i * 5, y - 12, 4, 9, PELE_L); r(x - 6 + i * 5, y - 11, 1, 9, PELE_S); }
       r(x + lado * 12 - 4, y - 5, 8, 6, PELE); r(x + lado * 15 - 3, y - 8, 6, 6, PELE_L);
     };
-    if (m === 'martelo') {
+    if (m === 'martelo' || m === 'cava') {
       const e = Math.sin(t * 2) * 1;
       braco(cx - 74, cx - 45, cy + 32 + e); mao(cx - 45, cy + 30 + e, 1);
       // Sobe devagar e desce de uma vez: a pancada cai no fim da fase.
@@ -104,12 +106,24 @@ const Oficina = (() => {
       const mx = cx + 48 + alto * 12, my = cy + 34 - alto * 30, ang = -2.62 + alto * 1.15, fx = mx + Math.cos(ang) * 46, fy = my + Math.sin(ang) * 46;
       braco(cx + 82, mx, my);
       linha(mx - Math.cos(ang) * 16, my - Math.sin(ang) * 16, fx, fy, 6, '#8a5a33'); linha(mx, my - 1, fx, fy - 1, 2, '#c98a4a');
-      const px = -Math.sin(ang), py = Math.cos(ang); linha(fx - px * 12, fy - py * 12, fx + px * 12, fy + py * 12, 13, '#7d8890'); linha(fx - px * 11, fy - py * 11 - 3, fx + px * 9, fy + py * 9 - 3, 4, '#c3cbc9'); linha(fx - 3, fy - 5, fx + 3, fy + 5, 3, '#c3cf5d');
+      const px = -Math.sin(ang), py = Math.cos(ang); if (m === 'cava') { linha(fx, fy, fx + px * -20, fy + py * -20, 11, '#7d8890'); linha(fx, fy - 3, fx + px * -18, fy + py * -18 - 3, 3, '#c3cbc9'); linha(fx - 3, fy - 5, fx + 3, fy + 5, 3, '#c3cf5d'); mao(mx, my, -1); return fecha(); }
+      linha(fx - px * 12, fy - py * 12, fx + px * 12, fy + py * 12, 13, '#7d8890'); linha(fx - px * 11, fy - py * 11 - 3, fx + px * 9, fy + py * 9 - 3, 4, '#c3cbc9'); linha(fx - 3, fy - 5, fx + 3, fy + 5, 3, '#c3cf5d');
       mao(mx, my, -1);
     } else if (m === 'tranca') {
       const a = calmo.matches ? 0 : Math.sin(fase * Math.PI * 2), x1 = cx - 42 + a * 9, x2 = cx + 42 + a * 9, y1 = cy + 24 - a * 9, y2 = cy + 24 + a * 9;
       for (let i = 0; i < 3; i++) { linha(x1, y1 - 8, cx - 12 + i * 5, cy - 6 + i * 5, 2, i % 2 ? '#c3cf5d' : '#8faf45'); linha(x2, y2 - 8, cx + 12 - i * 5, cy - 6 + i * 5, 2, i % 2 ? '#a5c464' : '#c3cf5d'); }
       braco(cx - 78, x1, y1); mao(x1, y1, 1); braco(cx + 78, x2, y2); mao(x2, y2, -1);
+    } else if (m === 'esfrega') {
+      // Palma contra palma: a vareta roda e as mãos vão descendo por ela.
+      const a = calmo.matches ? 0 : Math.sin(t * 16) * 7, y = cy - 34 + (calmo.matches ? .4 : fase) * 34;
+      linha(cx, cy - 74, cx, cy + 6, 6, '#8a5a33'); linha(cx - 1 + (a > 0 ? 1 : -1), cy - 74, cx - 1 + (a > 0 ? 1 : -1), cy + 4, 2, '#c98a4a');
+      braco(cx - 84, cx - 13, y + a); mao(cx - 13, y + a, 1); braco(cx + 84, cx + 13, y - a); mao(cx + 13, y - a, -1);
+      for (let i = 0; i < 5; i++) { const q = (t * .7 + i / 5) % 1; r(cx - 3 + Math.sin(q * 9 + i) * 7, cy + 2 - q * 44, 5 - q * 3, 5 - q * 3, q < .2 ? '#ff9b3d' : '#dfe5e6'); }
+    } else if (m === 'empilha') {
+      // Traz a pedra, assenta e aperta.
+      const q = calmo.matches ? .5 : fase, y = cy + 34 - Math.sin(q * Math.PI) * 40, x = cx + 30 - Math.min(1, q * 1.5) * 26;
+      if (q < .75) { r(x - 15, y - 24, 32, 19, '#647178'); r(x - 13, y - 25, 28, 17, '#8f9c9f'); r(x - 12, y - 25, 24, 4, '#c3cbc9'); }
+      braco(cx - 78, x - 24, y - 8); mao(x - 24, y - 8, 1); braco(cx + 82, x + 26, y - 8); mao(x + 26, y - 8, -1);
     } else if (m === 'fogo') {
       const b = giro(t);
       braco(cx - 92, cx - 66, cy + 8 + b); mao(cx - 66, cy + 5 + b, 1); braco(cx + 92, cx + 66, cy + 8 - b); mao(cx + 66, cy + 5 - b, -1);
@@ -119,9 +133,12 @@ const Oficina = (() => {
       braco(cx - 86, cx - 50, cy + 24); mao(cx - 50, cy + 21, 1);
       linha(x, y, cx + Math.cos(a) * 9, cy - 20 + Math.sin(a) * 3, 4, '#8a5a33'); braco(cx + 86, x, y); mao(x, y, -1);
     }
+    fecha();
+    function fecha() {
     s.globalCompositeOperation = 'source-over'; s.clearRect(0, 0, w, h); s.drawImage(maos, 0, 0); s.globalCompositeOperation = 'source-in'; s.fillStyle = CONTORNO_CSS; s.fillRect(0, 0, w, h);
     for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ctx.drawImage(sombra, x, y);
     ctx.drawImage(maos, 0, 0);
+    }
   }
 
   /* Obra grande: base, vigas em pé, travessas, paredes tábua por tábua e o telhado de baixo pra cima.
@@ -185,7 +202,7 @@ const Oficina = (() => {
   let mostra = 0, atual = null;
   return {
     OBRAS,
-    dura: (k, repetida) => OBRAS[k] ? 17 : RECEITAS[k].repete ? (repetida ? 2 : 3.4) : 6, modo,
+    dura: (k, repetida) => OBRAS[k] ? 17 : RECEITAS[k].repete ? (repetida ? 2 : 3.4) : 6, modo, gesto: k => GESTO[modo(k)],
     get aberto() { return mostra; },
     // tf = tarefa em andamento (ou nada, e a câmera volta). Devolve quanto da tela o close ocupa.
     pinta(dt, trabalho, w, h, hx, hy, cyLivre) {
@@ -220,6 +237,13 @@ const Oficina = (() => {
       const q = peca(atual.k, feitos / G), pronto = feitos >= G, pula = pronto && !calmo.matches ? Math.round(Math.abs(Math.sin((atual.p - .84) / .16 * Math.PI)) * 7) : 0;
       if (!quente(m)) { ctx.fillStyle = 'rgba(40,20,20,.28)'; ctx.beginPath(); ctx.ellipse(cx, cy + q.height / 2 - 5, q.width * .46, 7, 0, 0, 7); ctx.fill(); }
       if (pronto) { ctx.fillStyle = '#ffe58a'; for (let i = 0; i < 12; i++) { const g = i * Math.PI / 6 + (calmo.matches ? 0 : t); for (let d = 52; d < 66; d += 4) ctx.fillRect(Math.round(cx + Math.cos(g) * d), Math.round(cy - pula + Math.sin(g) * d), 2, 2); } }
+      // Fogo só existe depois da faísca: até lá é tábua, palha e uma brasa crescendo.
+      if (m === 'esfrega' && !pronto) {
+        const R = (x, y, a, b, cor) => { ctx.fillStyle = cor; ctx.fillRect(Math.round(x), Math.round(y), a, b); }, br = 2 + Math.round(feitos / G * 9);
+        R(cx - 46, cy + 2, 92, 16, CONTORNO_CSS); R(cx - 45, cy + 3, 90, 14, '#8a5a33'); R(cx - 45, cy + 3, 90, 3, '#c98a4a');
+        for (let i = 0; i < 16; i++) R(cx - 30 + i * 4, cy - 4 + (i * 7) % 6, 3, 9, i % 2 ? '#c3cf5d' : '#dba869');
+        R(cx - br, cy + 2, br * 2, 6, '#e8622a'); R(cx - br / 2, cy + 3, br, 3, '#ffe58a');
+      } else
       ctx.drawImage(q, Math.round(cx - q.width / 2), Math.round(cy - q.height / 2 - pula));
       farpas = farpas.filter(f => (f.v -= dt) > 0); for (const f of farpas) { f.vy += 260 * dt; f.x += f.vx * dt; f.y += f.vy * dt; ctx.fillStyle = f.cor; ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2); }
       if (!pronto) pintaMaos(m, w, h, cx, cy, n % 1, t);

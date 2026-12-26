@@ -64,6 +64,18 @@ const POSES = {
   martelar: { nome: 'Construindo', q: 3, v: 8 },
   comer: { nome: 'Comendo', q: 6, v: 4 },
   beber: { nome: 'Bebendo', q: 6, v: 4 },
+  assar: { nome: 'Assando no espeto', q: 4, v: 3 },
+  mexer: { nome: 'Mexendo o caldo', q: 4, v: 5 },
+  tecer: { nome: 'Trançando fibra', q: 4, v: 5 },
+  esfregar: { nome: 'Fazendo fogo', q: 4, v: 9 },
+  cavar: { nome: 'Cavando', q: 3, v: 5 },
+  empilhar: { nome: 'Empilhando pedra', q: 4, v: 4 },
+  regar: { nome: 'Regando', q: 2, v: 4 },
+  espreitar: { nome: 'De olho no peixe', q: 2, v: 2 },
+  fincar: { nome: 'Espetando o peixe', q: 3, v: 5 },
+  lancar: { nome: 'Atirando a lança', q: 3, v: 5 },
+  atirar: { nome: 'Atirando de arco', q: 4, v: 5 },
+  banho: { nome: 'Tomando banho', q: 4, v: 5 },
   feliz: { nome: 'Comemorando', q: 2, v: 5 },
   dormir: { nome: 'Dormindo', q: 2, v: 1 },
 };
@@ -72,12 +84,19 @@ const DANCAS = {
   forro: { nome: 'Forrozinho', v: 5, tom: [392, 0, 440, 392, 330, 0, 392, 0], maos: [[[18, 33], [31, 28]], [[18, 33], [31, 27]], [[8, 28], [21, 33]], [[8, 27], [21, 33]]], pes: [[[13, 43], [22, 43]], [[17, 41], [22, 43]], [[17, 43], [26, 43]], [[17, 43], [22, 41]]], dy: [0, -1, 0, -1] },
   samba: { nome: 'Sambinha', v: 9, tom: [523, 523, 0, 587, 0, 523, 440, 0], maos: [[[9, 31], [29, 25]], [[8, 28], [31, 28]], [[10, 25], [30, 31]], [[8, 28], [31, 28]]], pes: [[[19, 43], [23, 40]], [[14, 43], [24, 43]], [[16, 40], [20, 43]], [[15, 43], [25, 43]]], dy: [-1, 0, -1, 0] },
   robo: { nome: 'Robozinho', v: 3, tom: [220, 0, 220, 330, 220, 0, 165, 0], maos: [[[8, 20], [31, 36]], [[8, 28], [31, 28]], [[8, 36], [31, 20]], [[8, 28], [31, 28]]], pes: [[[15, 43], [24, 43]], [[15, 43], [24, 43]], [[15, 43], [24, 43]], [[15, 43], [24, 43]]], dy: [0, 1, 0, 1], serio: true },
-  onda: { nome: 'Ondinha', v: 5, tom: [440, 494, 523, 494, 440, 392, 440, 0], maos: [[[5, 21], [27, 13]], [[9, 14], [30, 14]], [[12, 13], [34, 21]], [[9, 14], [30, 14]]], pes: [[[17, 40], [22, 43]], [[17, 43], [22, 43]], [[17, 43], [22, 40]], [[17, 43], [22, 43]]], dy: [-1, 0, -1, 0] },
-  giro: { nome: 'Pião maluco', v: 7, tom: [523, 587, 659, 784, 659, 587, 523, 0], maos: [[[6, 28], [33, 28]], [[11, 28], [30, 28]], [[6, 28], [33, 28]], [[11, 28], [30, 28]]], pes: [[[17, 43], [22, 40]], [[19, 43], [22, 41]], [[17, 40], [22, 43]], [[19, 43], [22, 41]]], dy: [0, -1, 0, -1] },
+  // Os dois braços vão juntos pro mesmo lado, que nem maré.
+  onda: { nome: 'Ondinha', v: 4, tom: [440, 494, 523, 494, 440, 392, 440, 0], maos: [[[5, 26], [13, 31]], [[15, 33], [24, 33]], [[26, 31], [34, 26]], [[15, 33], [24, 33]]], pes: [[[15, 43], [23, 41]], [[17, 43], [22, 43]], [[16, 41], [24, 43]], [[17, 43], [22, 43]]], dy: [0, 1, 0, 1] },
+  // Roda no lugar de braço cruzado, senão parece que está batendo asa.
+  giro: { nome: 'Pião maluco', v: 9, tom: [523, 587, 659, 784, 659, 587, 523, 0], maos: [[[21, 32], [18, 32]], [[23, 32], [24, 31]], [[17, 32], [22, 32]], [[23, 32], [24, 31]]], pes: [[[18, 43], [21, 43]], [[19, 43], [21, 42]], [[18, 43], [21, 43]], [[19, 42], [21, 43]]], dy: [0, -1, 0, -1] },
+  // Uma perna dobrada o tempo todo e a outra pulando, mão na cintura.
+  saci: { nome: 'Pulo do Saci', v: 7, tom: [330, 0, 440, 0, 330, 0, 523, 0], maos: [[[13, 35], [27, 35]], [[13, 30], [27, 30]], [[13, 28], [27, 28]], [[13, 32], [27, 32]]], pes: [[[18, 43], [30, 40]], [[18, 39], [30, 35]], [[18, 36], [30, 32]], [[18, 40], [30, 37]]], dy: [2, -4, -7, -2] },
 };
 for (const [k, d] of Object.entries(DANCAS)) POSES[k] = { nome: d.nome, q: 4, v: d.v };
-const GOLPES = new Set(['cortar', 'minerar', 'martelar']);
-const SO_FRENTE = new Set(['olhar', 'pensar', 'falar', 'susto', 'vergonha', 'comer', 'beber', 'feliz', 'dormir']);
+const GOLPES = new Set(['cortar', 'minerar', 'martelar', 'cavar']);
+const DE_LADO = new Set(['assar', 'mexer', 'esfregar', 'empilhar', 'regar', 'espreitar', 'fincar', 'lancar', 'atirar']), AGACHA = { assar: 5, mexer: 4, esfregar: 6, espreitar: 1, regar: 1 };
+// Gesto que acontece uma vez só: acompanha o andamento da tarefa em vez de repetir.
+const UMA_VEZ = new Set(['fincar', 'lancar', 'atirar']);
+const SO_FRENTE = new Set(['olhar', 'pensar', 'falar', 'susto', 'vergonha', 'comer', 'beber', 'feliz', 'dormir', 'tecer', 'banho']);
 const guardaQuadros = new Map();
 
 // Comida e bebida na mão dele. mordida = já deu a primeira dentada.
@@ -94,7 +113,8 @@ function naMao({ r, linha }, k, x, y, mordida, vira) {
 
 // Desenhado numa área de 40x48 com margem pra ferramenta não cortar: quadro final 56x56, pés em (28, 48).
 function quadroHeroi(pose, f, dir, vestido, ferramenta) {
-  if (GOLPES.has(pose) && dir !== 'esq') dir = 'dir';
+  if ((GOLPES.has(pose) || DE_LADO.has(pose)) && dir !== 'esq') dir = 'dir';
+  if (pose === 'cavar') ferramenta = 'enxada';
   const danca = DANCAS[pose];
   if (SO_FRENTE.has(pose) || danca) dir = pose === 'giro' ? ['baixo', 'dir', 'cima', 'esq'][f] : 'baixo';
   const chave = [pose, f, dir, vestido, ferramenta].join();
@@ -109,6 +129,12 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (pose === 'andar') dy = f % 2 ? -1 : 0;
     if (pose === 'pegar') dy = 4 + f;
     if (pose === 'beber' && ferramenta === 'mao') dy = f < 2 ? 5 : 1;
+    if (AGACHA[pose]) dy = AGACHA[pose];
+    if (pose === 'mexer' || pose === 'espreitar') dy += f % 2;
+    if (pose === 'empilhar') dy = [6, 3, 1, 3][f];
+    if (pose === 'fincar') dy = [0, 3, 4][f];
+    if (pose === 'tecer') dy = 5;
+    if (pose === 'banho') dy = 4 + f % 2;
     if (golpe) dy = f === 2 ? 2 : 0;
     const pulo = pose === 'feliz' && f ? -4 : 0;
     dy += pulo;
@@ -123,6 +149,9 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     }
     if (golpe) pe = [[16, 43], [24, 43]];
     if (danca) pe = danca.pes[f];
+    if (pose === 'lancar' || pose === 'atirar' || pose === 'fincar') pe = [[15, 43], [24, 43]];
+    if (AGACHA[pose] > 3) pe = [[16, 43], [23, 43]];
+    if (pose === 'tecer') pe = [[24, 43], [15, 43]];
     const quadril = lado ? [19, 21] : [17, 22], qy = 36 + Math.min(dy, 3);
     [1, 0].forEach(i => {
       const cor = i ? PELE_S : PELE;
@@ -147,6 +176,17 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (refeicao) m = pose === 'comer' && (!prato || prato === 'fruta') ? [[12, 35], [22, ma]] : [[15, ma], [25, ma]];
     if (golpe) m = [[[14, 17], [14, 17]], [[26, 20], [27, 21]], [[29, 33], [30, 33]]][f];
     if (danca) m = danca.maos[f];
+    if (pose === 'assar') m = [[25, 36], [28, 35]];
+    if (pose === 'mexer') m = [[28 + [0, 2, 3, 1][f], 32 + [0, 1, 0, -1][f]], [26, 37]];
+    if (pose === 'tecer') m = [[[13, 36], [15, 33], [13, 36], [16, 38]][f], [[25, 33], [27, 36], [24, 38], [26, 36]][f]];
+    if (pose === 'esfregar') { const d = [0, 3, 6, 3][f]; m = [[f % 2 ? 29 : 27, 31 + d], [f % 2 ? 27 : 29, 31 + d]]; }
+    if (pose === 'empilhar') m = [[[27, 39], [27, 35], [30, 31], [28, 33]][f], [[29, 39], [29, 35], [32, 31], [29, 33]][f]];
+    if (pose === 'regar') m = [[29, 30], [28, 31]];
+    if (pose === 'espreitar') m = [[17, 22], [25, 27]];
+    if (pose === 'fincar') m = [[[16, 19], [27, 28], [28, 32]][f], [[24, 24], [32, 33], [33, 38]][f]];
+    if (pose === 'lancar') m = [[[11, 21], [18, 19], [31, 26]][f], [[29, 26], [28, 29], [17, 33]][f]];
+    if (pose === 'atirar') m = [[[28, 29], [21, 28], [16, 28], [15, 26]][f], [32, 28]];
+    if (pose === 'banho') m = [[[14, 13], [13, 16], [17, 33], [22, 32]][f], [[22, 32], [17, 33], [26, 16], [25, 13]][f]];
     const ombro = lado ? [[19, 29 + dy], [21, 29 + dy]] : [[14, 29 + dy], [25, 29 + dy]];
     const braco = i => {
       const [hx, hy] = m[i], [ox, oy] = ombro[i];
@@ -162,6 +202,7 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
       linha(hx, hy, x, y, 2, '#8a5a33');
       if (ferramenta === 'lanca') { linha(hx - px, hy - py, hx + px * 1.3, hy + py * 1.3, 2, '#a06f45'); linha(hx + px * 1.1, hy + py * 1.1, hx + px * 1.5, hy + py * 1.5, 3, '#c3cbc9'); }
       else if (ferramenta === 'arco') { linha(hx + 3, hy - 8, hx + 7, hy, 2, '#a06f45'); linha(hx + 7, hy, hx + 3, hy + 8, 2, '#a06f45'); linha(hx + 3, hy - 8, hx + 3, hy + 8, 1, '#fdf6e0'); }
+      else if (ferramenta === 'enxada') { linha(x, y, x + (f === 2 ? -2 : 5), y + (f === 2 ? 6 : 3), 4, '#8e9aa3'); }
       else if (ferramenta === 'martelo') { r(x - 5, y - 3, 10, 6, '#6d4229'); r(x - 5, y - 3, 10, 2, '#b0804c'); r(x - 5, y - 3, 2, 6, '#dba869'); }
       else if (ferramenta.startsWith('picareta')) {
         const n = Math.hypot(px, py), ox = -py / n, oy = px / n;
@@ -189,6 +230,27 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (!vestido) { r(tx + 3, ny + 3, 1, 3, TANGA_S); r(tx + tw - 4, ny + 3, 1, 2, TANGA_S); }
 
     const maoNoRosto = pose === 'pensar' || refeicao;
+    // O que ele segura enquanto trabalha.
+    if (pose === 'assar') {
+      const [oq, ponto = 0] = (ferramenta || 'peixeA:1').split(':'), sobe = f % 2, cor = (oq === 'assado' ? ['#d8344a', '#c8442c', '#b8582c', '#a04a24'] : oq === 'carneA' ? ['#cf4a55', '#b85a45', '#9a5528', '#8a4a24'] : ['#7fa9bd', '#a8a08a', '#c08a48', '#b8702c'])[ponto], luz = ['#ffb0b8', '#ffc0a0', '#f0b060', '#f0b060'][ponto];
+      linha(24, 37, 43, 32 - sobe, 1, '#a06f45');
+      if (oq === 'assado') [33, 37, 41].forEach(x => { r(x - 1, 32 - sobe, 3, 4, cor); r(x - 1, 32 - sobe, 2, 1, luz); });
+      else if (oq === 'carneA') { r(34, 29 - sobe, 9, 7, cor); r(35, 29 - sobe, 6, 2, luz); r(37, 32 - sobe, 2, 2, '#fdf6e0'); }
+      else { r(34, 30 - sobe, 8, 5, cor); r(34, 30 - sobe, 8, 1, luz); r(31, 29 - sobe, 3, 7, cor); r(40, 31 - sobe, 1, 1, PRETO); }
+    }
+    if (pose === 'mexer') { const a = [0, 2, 3, 1][f]; linha(28 + a, 28, 36 - a, 42, 2, '#a06f45'); }
+    if (pose === 'tecer') { r(14, 36, 12, 5, '#8faf45'); for (let i = 0; i < 4; i++) r(14 + i * 3 + f % 2, 36, 1, 5, '#c3cf5d'); linha(20, 37, m[0][0], m[0][1], 1, '#c3cf5d'); linha(20, 37, m[1][0], m[1][1], 1, '#c3cf5d'); }
+    if (pose === 'esfregar') { linha(28, 26, 28, 43, 2, f % 2 ? '#a06f45' : '#8a5a33'); r(22, 43, 14, 3, '#7b4f30'); r(22, 43, 14, 1, '#a06f45'); r(27, 42, 3, 1, f % 2 ? '#ff9b3d' : '#ffd45c'); r(31 + f % 2, 39 - f * 3, 2, 2, '#dfe5e6'); }
+    if (pose === 'empilhar') { const [x, y] = m[1]; r(x - 3, y - 6, 10, 7, '#8f9c9f'); r(x - 2, y - 6, 8, 2, '#c3cbc9'); }
+    if (pose === 'regar') { linha(29, 28, 36, 31, 5, '#8a5a33'); linha(29, 27, 36, 30, 2, '#c98a4a'); [[37, 33], [39, 37], [38, 41]].forEach(([x, y]) => r(x + f, y + f * 2, 1, 3, '#6fd0e8')); }
+    if (pose === 'espreitar') { linha(12, 18, 38, 36, 2, '#a06f45'); linha(37, 35, 41, 38, 3, '#c3cbc9'); }
+    if (pose === 'fincar') { const [a, b, x, y] = [[10, 14, 34, 32], [22, 23, 40, 41], [24, 27, 42, 46]][f]; linha(a, b, x, y, 2, '#a06f45'); linha(x - 1, y - 1, x + 2, y + 2, 3, '#c3cbc9'); }
+    if (pose === 'lancar' && f < 2) { const [x, y] = m[0]; linha(x - 11, y - 1, x + 17, y - 3, 2, '#a06f45'); linha(x + 17, y - 3, x + 21, y - 3, 3, '#c3cbc9'); }
+    if (pose === 'atirar') {
+      const cx = f < 3 ? m[0][0] : 31; linha(31, 17, 35, 22, 2, '#a06f45'); linha(35, 22, 35, 34, 2, '#a06f45'); linha(35, 34, 31, 39, 2, '#a06f45');
+      linha(31, 17, cx, 28, 1, '#fdf6e0'); linha(cx, 28, 31, 39, 1, '#fdf6e0');
+      if (f < 3) { linha(cx, 28, cx + 18, 28, 1, '#dba869'); r(cx + 18, 27, 3, 3, '#c3cbc9'); }
+    }
     if (!refeicao) braco(0);
     if (!lado && !maoNoRosto) braco(1);
 
@@ -212,7 +274,7 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
       if (!s) { r(16, hy + 3, 3, 2, CAB); r(22, hy + 3, 2, 2, CAB); }
       r(15, hy - 1, 6, 2, CAB_L); r(11, oy, 1, 3, PELE); r(28, oy, 1, 3, PELE_S);
       olhos.forEach(x => {
-        if (pose === 'dormir' || pose === 'feliz' || pose === 'beber' && f > 1 || pose === 'comer' && f > 3 || (danca && !danca.serio)) r(x - 1, oy + 1, 3, 1, PRETO);
+        if (pose === 'dormir' || pose === 'feliz' || pose === 'banho' || pose === 'beber' && f > 1 || pose === 'comer' && f > 3 || (danca && !danca.serio)) r(x - 1, oy + 1, 3, 1, PRETO);
         else if (pose === 'susto') { r(x - 1, oy - 1, 4, 4, '#fff'); r(x, oy, 2, 2, PRETO); }
         else if (s) { r(x - 1, oy - 1, 3, 4, '#fff'); r(pose === 'pensar' ? x : x - 1, oy - 1, 2, 2, PRETO); }
         else { r(x, oy, 2, 3, PRETO); r(x, oy, 1, 1, '#fff'); }
@@ -239,6 +301,12 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     }
   });
 
+  // Da cintura pra baixo ele está dentro d'água.
+  if (pose === 'banho') {
+    const g = c.getContext('2d'); g.clearRect(0, 41, 56, 15);
+    g.fillStyle = '#e8fbf4'; g.fillRect(17 - f % 2, 41, 22 + f % 2 * 2, 1); g.fillStyle = '#7fd6d0'; g.fillRect(14 + f % 2, 43, 28 - f % 2 * 2, 1);
+    [[18, 14], [38, 18], [15, 24], [40, 27]].forEach(([x, y], i) => { if ((i + f) % 2) g.fillRect(x, y + f, 2, 2); });
+  }
   if (dir === 'esq') {
     const e = criaTela(56, 56), g = e.getContext('2d');
     g.translate(56, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); c = e;
