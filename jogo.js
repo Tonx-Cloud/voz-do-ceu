@@ -398,8 +398,25 @@ if (window.speechSynthesis) { achaVoz(); speechSynthesis.onvoiceschanged = achaV
 
 let quemFala = null, poseConversa = null, conversando = false, pulaFala = null, ultimaFala = null;
 
+// Guarda o arquivo como veio: aberto na memória cada um ocupa muito mais, e o celular engasga.
 const somVoz = {};
-const gravada = texto => somVoz[texto] || (somVoz[texto] = fetch('voz/' + VOZES[texto]).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => audio.decodeAudioData(b)).catch(e => { delete somVoz[texto]; throw e; }));
+const baixaVoz = texto => somVoz[texto] || (somVoz[texto] = fetch('voz/' + VOZES[texto]).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).catch(e => { delete somVoz[texto]; throw e; }));
+const gravada = async texto => audio.decodeAudioData((await baixaVoz(texto)).slice(0));
+const prazo = (p, ms) => Promise.race([p, new Promise((_, nao) => setTimeout(nao, ms, Error('demorou')))]);
+// Bloquear o celular ou abrir outro app faz o navegador adormecer o som. Aqui ele acorda, ou é criado de novo.
+async function acordaSom() {
+  if (!audio || audio.state === 'running') return;
+  try { await prazo(audio.resume(), 700); } catch { /* preso: cria outro logo abaixo */ }
+  if (audio.state === 'running') return;
+  const velho = audio; audio = new (window.AudioContext || window.webkitAudioContext)(); velho.close().catch(() => {});
+  if (audio.state !== 'running') await prazo(audio.resume(), 700);
+  if (audio.state !== 'running') throw Error('som bloqueado');
+}
+// Baixa todas as falas aos poucos, pra nenhuma atrasar no meio do jogo.
+async function baixaTodas() {
+  if (navigator.connection && navigator.connection.saveData) return;
+  for (const a of Object.values(VOZES)) await fetch('voz/' + a).then(r => r.blob()).catch(() => {});
+}
 
 // Mostra a fala e só termina quando a voz acaba (ou quando dá o tempo de ler).
 function fala(quem, texto, pose) {
@@ -418,7 +435,8 @@ function fala(quem, texto, pose) {
       ok();
     };
     const tenta = () => { if (leu && falou) acaba(); };
-    const leitura = setTimeout(() => { leu = true; tenta(); }, 2000 + texto.length * 75), limite = setTimeout(acaba, 6000 + texto.length * 190);
+    const leitura = setTimeout(() => { leu = true; tenta(); }, 2000 + texto.length * 75), estica = ms => { clearTimeout(limite); limite = setTimeout(acaba, ms); };
+    let limite = setTimeout(acaba, 6000 + texto.length * 190);
     pulaFala = () => { if (window.speechSynthesis) speechSynthesis.cancel(); acaba(); };
     if (!narra) return;
     const doAparelho = () => {
@@ -432,13 +450,14 @@ function fala(quem, texto, pose) {
       speechSynthesis.speak(u);
     };
     if (quem === 'heroi' || !VOZES[texto] || !audio) return doAparelho();
-    falou = false;
-    gravada(texto).then(b => {
+    falou = false; estica(40000);
+    prazo(acordaSom().then(() => gravada(texto)), 12000).then(b => {
       if (fim) return;
       const f = audio.createBufferSource(), g = audio.createGain(); f.buffer = b; f.connect(g).connect(audio.destination); f.start();
+      estica(b.duration * 1000 + 4000);
       f.onended = () => { falou = true; tenta(); };
       calaRobo = () => { g.gain.setTargetAtTime(0, audio.currentTime, .08); f.stop(audio.currentTime + .4); };
-    }).catch(() => { falou = true; if (!fim) doAparelho(); });
+    }).catch(e => { console.warn('voz do céu sem gravação:', e.message); falou = true; if (!fim) { estica(6000 + texto.length * 190); doAparelho(); } });
   });
 }
 
@@ -819,7 +838,7 @@ function salva() { S.mapa = nos.map(n => [n.tipo, n.x, n.y, n.q, Math.round(n.vo
 /* ================= TAREFAS ================= */
 const heroi = { dir: 'baixo', pose: 'parado', t: 0, ferramenta: null };
 const particulas = [], letreiros = [];
-let progresso = null;
+let progresso = null, closeDe = null, antesClose = 0;
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 const solta = (txt, ic) => { letreiros.push({ txt, ic, x: S.x, y: S.y - 42, v: 1.3 }); if (NOMES[ic]) voa(ic); };
 // O item sai da mão dele e voa até a mochila lá em cima.
@@ -965,9 +984,7 @@ const FAZ = {
     tf.alvo = alvo;
     if (!andaAte(tf, l.x - (alvo === 'cabana' || alvo === 'horta' ? 40 : 30), l.y + 2, dt)) return false;
     heroi.dir = 'dir';
-    tf.bate = (tf.bate || 0) + dt;
-    if (tf.bate > .38) { tf.bate = 0; SOM.bate(); lascas(l.x - 8, l.y - 14, ['#ffd45c', '#dba869'], 3); }
-    if (!trabalha(tf, dt, R.repete ? 1.8 : LUGAR[tf.k] ? 3.4 : 2.6, 'martelar', 'martelo')) return false;
+    if (!trabalha(tf, dt, Oficina.dura(tf.k, tf.resta < tf.n), 'martelar', 'martelo')) { closeDe = { k: tf.k, p: progresso }; return false; }
     // Só gasta o material quando termina: se mandar parar no meio, não perde nada.
     if (Object.entries(R.c).some(([r, c]) => S.inv[r] < c)) return impede(tf.k, 1);
     for (const [r, c] of Object.entries(R.c)) S.inv[r] -= c;
@@ -1059,9 +1076,8 @@ const FAZ = {
     if (faltaReparo(tf.k).length) return responde({ t: 'reparar', k: tf.k });
     tf.alvo = 'bancada';
     if (!andaAte(tf, LUGAR.bancada.x - 30, LUGAR.bancada.y + 2, dt)) return false;
-    heroi.dir = 'dir'; tf.bate = (tf.bate || 0) + dt;
-    if (tf.bate > .38) { tf.bate = 0; SOM.bate(); lascas(LUGAR.bancada.x - 8, LUGAR.bancada.y - 14, ['#ffd45c', '#c3cbc9'], 3); }
-    if (!trabalha(tf, dt, 2.2, 'martelar', 'martelo')) return false;
+    heroi.dir = 'dir';
+    if (!trabalha(tf, dt, 4, 'martelar', 'martelo')) { closeDe = { k: tf.k, p: progresso }; return false; }
     custoReparo(tf.k).forEach(([r, c]) => S.inv[r] -= c); S.uso[tf.k] = 100; ganhaXp(3);
     return { diz: `Consertei! ${RECEITAS[tf.k].n[0].toUpperCase() + RECEITAS[tf.k].n.slice(1)} com 100% de resistência.`, pose: 'feliz', festa: tf.k };
   },
@@ -1251,6 +1267,7 @@ function adoece() {
   conversa(() => cena(S.viroses > 1 ? CENAS.recaida : CENAS.virose));
 }
 function atualiza(dt) {
+  closeDe = null;
   heroi.t += dt; relogio += dt;
   if (trofeu && (trofeu.t += dt) > trofeu.dura) trofeu = null;
   for (const n of nos) { n.treme = Math.max(0, n.treme - dt); if (!n.q && (n.volta -= dt) <= 0) { if (n.tipo === 'arbusto') n.q = NOS.arbusto.max; else renasce(n); } }
@@ -1426,8 +1443,10 @@ function pinta() {
   heroi.sx = hx * esc; heroi.sy = hy * esc;
   if (trofeu) pintaTrofeu(hx, hy);
   if ((S.virose || S.enjoo > 0) && !(fila[0] && fila[0].dentro)) for (let i = 0; i < 3; i++) { const g = relogio * 3 + i * 2.1; ctx.fillStyle = i % 2 ? '#8cc152' : '#c3cf5d'; ctx.fillRect(Math.round(hx + Math.cos(g) * 11), Math.round(hy - 34 + Math.sin(g) * 3), 3, 3); }
-  poeBalao($('balao'), hx * esc, (hy - (trofeu ? 72 : 36)) * esc);
-  poeBalao($('vozceu'), hx * esc, (hy - 36) * esc);
+  const cy = (area.alto + (innerHeight - area.alto - $('rodape').offsetHeight) * .5) / esc, perto = Oficina.pinta(Math.min(.05, relogio - antesClose), closeDe, vw, vh, hx, hy, cy); antesClose = relogio;
+  const cabeca = perto > .5 ? cy - 62 : hy - 36;
+  poeBalao($('balao'), hx * esc, (cabeca - (trofeu ? 36 : 0)) * esc);
+  poeBalao($('vozceu'), hx * esc, cabeca * esc);
   ctx.font = 'bold 9px Verdana, sans-serif';
   for (const l of letreiros) {
     const x = Math.round(l.x) + ox, y = Math.round(l.y) + oy;
@@ -1602,6 +1621,7 @@ function inicia(continuar) {
   audio = new (window.AudioContext || window.webkitAudioContext)();
   // O celular só libera a voz se a primeira fala sair do toque no botão.
   if (narra && window.speechSynthesis) { achaVoz(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }
+  setTimeout(baixaTodas, 4000);
   $('inicio').hidden = true;
   if (continuar) { S = Object.assign(novoEstado(), JSON.parse(localStorage.getItem('ilha'))); if (S.mapa) nos.splice(0, nos.length, ...S.mapa.map(([tipo, x, y, q, volta]) => ({ tipo, x: noRio(x, y) ? Math.round(rioX(y)) + 22 : x, y, q, volta, treme: 0 }))); S.inv = { ...novoEstado().inv, ...S.inv }; S.sabe.lanca = true; if (S.achouRio && !S.tem.filtro) S.cru = Math.max(1, S.cru); cam = { x: S.x, y: S.y }; comecaJogo('Olha quem voltou! Achei que tinha me largado aqui, voz.'); }
   else intro();
@@ -1690,7 +1710,14 @@ addEventListener('keydown', e => {
 addEventListener('resize', mede);
 mede();
 
-document.addEventListener('visibilitychange', () => { if (document.hidden && !emIntro) salva(); });
+// Versão nova publicada: troca sozinho, mas só na tela inicial ou quando ele volta pro jogo.
+let temNova = false;
+const troca = () => { if (temNova && (!$('inicio').hidden || !document.hidden && !emIntro)) { if ($('inicio').hidden) salva(); location.reload(); } };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (!emIntro) salva(); return; }
+  acordaSom().catch(() => {}); if (temNova) troca(); else if (registro) registro.update().catch(() => {});
+});
+document.addEventListener('pointerdown', () => { acordaSom().catch(() => {}); });
 let antes = performance.now(), contaPainel = 0, contaSalva = 0;
 requestAnimationFrame(function quadro(agora) {
   const dt = Math.min(.05, (agora - antes) / 1000); antes = agora;
@@ -1700,4 +1727,9 @@ requestAnimationFrame(function quadro(agora) {
   if ((contaPainel += dt) > .25 && !emIntro) { contaPainel = 0; pintaPainel(); }
   requestAnimationFrame(quadro);
 });
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+let registro = null;
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const jaTinha = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (jaTinha) { temNova = true; if (!$('inicio').hidden) troca(); } });
+  navigator.serviceWorker.register('sw.js').then(r => { registro = r; });
+}
