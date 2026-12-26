@@ -79,10 +79,10 @@ function pintaMargem(hx, hy, tf, X, r, objeto) {
   r(a, y - 12, b - a, vh, '#3f9cc9'); r(a, y - 12, b - a, 2, '#8fd3ea'); r(a, y + 24, b - a, vh, '#388fbb');
   for (let i = 0; i < 34; i++) { const x = a + ((hash(i, 2) * (b - a) - relogio * 16) % (b - a) + b - a) % (b - a); r(x, y - 7 + hash(i, 3) * 90, Math.min(11, b - x), 1, '#9fe0f0'); }
   [[a - 5, 5], [b, 6]].forEach(([x, w]) => r(x, y - 12, w, vh, '#8b8279'));
-  for (let i = 0; i < 9; i++) { const x = b + 26 + i * 34; if (x > -20 && x < vw + 20 && Math.abs(x - X) > 34) objeto(BAMBU, x, y - 6 + i % 3 * 2); }
+  for (let i = 0; i < 9; i++) { const x = b + 26 + i * 34; if (x > -20 && x < vw + 20 && Math.abs(x - X) > 34 && (i < 1 || i > 4)) objeto(BAMBU, x, y - 6 + i % 3 * 2); }
   objeto(OBJ.arvore, a - 24, y - 8); objeto(OBJ.arvore, a - 66, y - 6);
   // A família: mãe grande e dois filhotes, longe, sossegados.
-  for (const [m, e, s] of [[64, .8, 1], [106, .42, 1], [30, .36, -1]]) { const im = BICHO.preguica, w = im.width * e, h = im.height * e; ctx.save(); ctx.translate(Math.round(b + m + 30), Math.round(y - 9 + (Math.floor(relogio * 1.5 + m) % 4 ? 0 : 1))); ctx.scale(s, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
+  for (const [m, e, s] of [[104, .72, 1], [78, .36, 1], [130, .34, -1]]) { const im = BICHO.preguica, w = im.width * e, h = im.height * e; ctx.save(); ctx.translate(Math.round(b + m + 30), Math.round(y - 9 + (Math.floor(relogio * 1.5 + m) % 4 ? 0 : 1))); ctx.scale(s, 1); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); }
   // O pé de bambu que ele corta some aos poucos.
   for (let i = 0; i < 4; i++) if (i * 2 >= (tf.feito || 0)) objeto(BAMBU, X + 24 + i * 11, y + 5 + i % 2 * 4); else r(X + 22 + i * 11, y + i % 2 * 4, 4, 5, '#9cbf4a');
   for (let i = 0; i < 12; i++) { const x = b + 14 + i * 37; if (x < X - 40 || x > X + 90) objeto(OBJ.capim, x, y + 24 + i % 3 * 5); }
@@ -97,15 +97,18 @@ function pintaDupla(hx, hy, tf, q, r) {
   if (agua) {
     const y = hy + bal, x0 = Math.round(hx - (esq ? -15 : 15)) - 44, dentro = (im, x) => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, vw, y - 1); ctx.clip(); ctx.drawImage(im, Math.round(x - im.width / 2), y - 41); ctx.restore(); };
     r(x0 + 4, y - 6, 80, 8, '#4a2c1c'); if (tf.enche) r(x0 + 6, y - 4, 76, 5, '#9fe0f0');
+    if (tf.leva) ctx.drawImage(OBJ[tf.leva], x0 + (esq ? 2 : 66), y - 23);
     dentro(f, fx); dentro(eu, hx);
     r(x0 - 3, y - 7, 8, 5, '#dba869'); r(x0 + 83, y - 7, 8, 5, '#dba869'); r(x0, y - 3, 88, 3, '#dba869'); r(x0 + 1, y, 86, 6, '#a06f45'); r(x0 + 6, y + 6, 76, 3, '#7b4f30'); for (let i = 0; i < 7; i++) r(x0 + 8 + i * 11, y + 2, 6, 1, '#8a5a33');
+    // O remo passa por fora do casco: puxa a água pra trás e volta.
+    [[hx, anda && !poseConversa, 0], [fx, pz === 'remar', 2.2]].forEach(([x, rema, fase]) => { if (!rema) return; const s = esq ? -1 : 1, v = Math.sin(relogio * (tf.enche ? 9 : 5) + fase); for (let i = 0; i <= 13; i++) r(x + s * (9 - i * v * .9), y - 15 + i * 2, 2, 3, i > 9 ? '#dba869' : '#6d4229'); r(x + s * (9 - 13 * v * .9) - 2, y + 9, 5, 5, '#dba869'); });
     r(x0 - 6, y + 9, 100, 2, '#dff3f5'); if (tf.enche && !calmo.matches) for (let i = 0; i < 6; i++) { const p = (relogio * 1.6 + i / 6) % 1; r(hx - 10 + i * 5 + p * 14, y - 8 - Math.sin(p * Math.PI) * 26, 2, 3, '#dff3f5'); }
     return;
   }
   const por = (im, x) => { r(x - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(im, Math.round(x - im.width / 2), hy - 48); };
   if (!tf.buraco) { por(f, fx); return por(eu, hx); }
   // No buraco só aparece da cintura pra cima, e a corda vem da mão do amigo.
-  r(hx - 24, hy - 6, 48, 12, '#6b5334'); r(hx - 21, hy - 5, 42, 9, '#2b1a22'); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, vw, hy + 1); ctx.clip(); ctx.drawImage(eu, Math.round(hx - eu.width / 2), hy - 24); ctx.restore(); r(hx - 21, hy + 1, 42, 4, '#4f3c26'); por(f, fx);
+  r(hx - 24, hy - 6, 48, 12, '#6b5334'); r(hx - 21, hy - 5, 42, 9, '#2b1a22'); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, vw, hy + 1); ctx.clip(); ctx.drawImage(eu, Math.round(hx - eu.width / 2), hy - 32); ctx.restore(); r(hx - 21, hy + 1, 42, 4, '#4f3c26'); por(f, fx);
   if (tf.corda) for (let i = 0; i <= 24; i++) r(fx - 8 - i * .9, hy - 16 + Math.sin(i / 24 * Math.PI) * 5, 2, 2, i % 3 ? '#d3a845' : '#f0cf73');
 }
 OBJ.garra = desenho(12, 12, ({ r }) => { [1, 4, 7].forEach(x => { r(x, 1, 2, 6, '#fdf6e0'); r(x + 1, 6, 1, 3, '#d8ccb0'); }); r(0, 0, 10, 2, '#8a5a33'); });
@@ -310,7 +313,10 @@ function encena(tf, dt) {
     if (cheguei) { heroi.pose = 'parado'; heroi.dir = 'baixo'; }
     if ((!cheguei || !ele) && tf.anda < 14) return false;
     if (!ele) Object.assign(amigo, amigo.ir); if (amigo.ir || tf.id === 'amigo_grito') heroi.dir = amigo.x > S.x ? 'dir' : 'esq'; tf.onde = null; tf.anda = 0;
-  } else if (p.diz) { conversa(() => cenaGente(...p.diz)); }
+  } else if (p.diz) { // a conversa começa um instante depois: sem esperar, o passo seguinte passava na frente
+    if (!tf.fala) { tf.fala = 1; conversa(() => cenaGente(...p.diz)).then(() => { tf.fala = 2; }); }
+    if (tf.fala < 2) return false; tf.fala = 0;
+  }
   else if (p.faz) p.faz(tf);
   else if ('anda' in p) { const d = p.anda * IDA - tf.anda, k = dt * (d < 0 ? 1.3 : 1); if (Math.abs(d) > k) { heroi.pose = 'andar'; heroi.dir = d > 0 ? 'dir' : 'esq'; tf.anda += Math.sign(d) * k; return false; } tf.anda = p.anda * IDA; }
   else if (p.cartao) { SOM.novo(); conversa(() => mostraCartao(p.cartao(), '', 'feliz')); }
