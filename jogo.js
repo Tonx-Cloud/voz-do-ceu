@@ -76,6 +76,8 @@ const PERGUNTAS_ABERTAS = [
 ];
 
 /* ================= ESTADO ================= */
+// Um dia dura 10 minutos de jogo e cada estação, 3 meses, como na vida real. O tempo só anda com o jogo aberto.
+const DIA = 600, DIAS_ESTACAO = 90;
 const L = 768, A = 480, BASE = { x: 384, y: 330 };
 const LUGAR = {
   bancada: { x: 440, y: 316 }, fornalha: { x: 524, y: 332 }, fogueira: { x: 398, y: 366 }, horta: { x: 322, y: 342 }, armadilha: { x: 608, y: 268 }, bau: { x: 464, y: 368 }, filtro: { x: 372, y: 336 }, cabana: { x: 374, y: 290 },
@@ -83,7 +85,7 @@ const LUGAR = {
 const novoEstado = () => ({
   nome: '', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, barra: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, elixir: 0, soro: 0, moeda: 0 }, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
   tem: {}, sabe: { bancada: true, machado: true, lanca: true }, nivel: 1, xp: 0, pontos: 0, carteira: 100,
-  fome: 60, sede: 62, achouRio: false, cru: 0, incuba: 0, virose: 0, viroses: 0, enjoo: 0, moita: 0, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, estacaoVista: 0, aulas: {}, pediu: '',
+  fome: 60, sede: 62, achouRio: false, cru: 0, incuba: 0, virose: 0, viroses: 0, enjoo: 0, moita: 0, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, estacaoVista: 0, aulas: {}, pediu: '', durDia: DIA,
 });
 let S = novoEstado();
 const sabe = k => !!S.sabe[RECEITAS[k].vem || k];
@@ -101,8 +103,6 @@ const ritmo = () => (S.feliz > 75 ? 1.25 : S.feliz < 25 ? .7 : 1) * (S.energia <
 const rabugento = () => S.feliz < 35;
 
 /* ================= CALENDÁRIO ================= */
-// Um dia dura 4 minutos de jogo e cada estação, 3 meses, como na vida real. O tempo só anda com o jogo aberto.
-const DIA = 240, DIAS_ESTACAO = 90;
 const ESTACOES = [
   { n: 'Primavera', cor: null, cai: ['#f9b8d4', '#fff'], q: 12, vem: 'O frio tá indo embora, e tem broto em todo galho. Acho que a primavera tá chegando.', diz: 'Nossa, olha quantas flores! Deve ser a primavera.' },
   { n: 'Verão', cor: 'rgba(255,214,90,.10)', cai: [], q: 0, vem: 'Tá esquentando cada dia mais. Será que o verão tá chegando?', diz: 'Que calorão! Tô suando parado. Isso aqui é verão, com certeza.' },
@@ -125,7 +125,7 @@ function reparaEstacao() {
 }
 function passaTempo(dt) {
   const h = hora();
-  S.tempo += dt * (heroi.pose === 'dormir' ? 10 : 1); // dormindo, a noite passa em uns 10 segundos
+  S.tempo += dt * (heroi.pose === 'dormir' ? DIA / 24 : 1); // dormindo, a noite passa em uns 10 segundos
   const diz = x => conversa(async () => { fala('heroi', x); });
   if (h < 6 && hora() >= 6) diz(sorteia(['Bom dia, voz!', 'Amanheceu e eu tô vivo. Já é lucro!', 'Mais um dia nesse mundo maluco.']) + ' ' + tempoAqui());
   else if (h < 11 && hora() >= 11 && heroi.pose !== 'dormir') { const x = reparaEstacao(); if (x) diz(x); }
@@ -1019,7 +1019,7 @@ const FAZ = {
     gasta(f);
     n.q--; if (!n.q) { n.volta = T.volta; if (n.tipo !== 'arbusto') lascas(n.x, n.y - 8, ['#dba869', '#8cc152', '#c3cbc9'], 16); }
     S.inv[tf.r] += ganho; S.colhido[tf.r] = (S.colhido[tf.r] || 0) + ganho; tf.feito += ganho;
-    S.energia = Math.max(0, S.energia - .25); alegra(-.15);
+    S.energia = Math.max(0, S.energia - .1); alegra(-.15);
     SOM.pega(tf.r); solta(`+${ganho}`, tf.r); ganhaXp(1);
     if (tf.sempre && confereMissao()) conversa(() => fala('heroi', falaMissao(), 'feliz'));
     return tf.feito >= tf.n && { diz: `Peguei ${qtd(tf.r, tf.feito)}! ${sorteia(COMENTA[tf.r])}`, festa: tf.r, pose: 'feliz' };
@@ -1217,7 +1217,7 @@ const FAZ = {
     tf.mira = (tf.mira || 0) + dt;
     if (tf.mira < 1.3) { heroi.pose = 'espreitar'; return false; }
     if (!trabalha(tf, dt, .7, 'fincar')) return false;
-    tf.mira = 0; gasta('lanca'); S.energia = Math.max(0, S.energia - .3); lascas(S.x + 14, S.y - 2, ['#9fe0f0', '#fff'], 10);
+    tf.mira = 0; gasta('lanca'); S.energia = Math.max(0, S.energia - .12); lascas(S.x + 14, S.y - 2, ['#9fe0f0', '#fff'], 10);
     if (Math.random() > .7) { SOM.gole(); letreiros.push({ txt: 'Escapou!', x: S.x, y: S.y - 42, v: 1.2 }); return false; }
     S.inv.peixe++; tf.feito++; ganhaXp(3); SOM.pega('fruta'); solta('+1', 'peixe');
     return tf.feito >= tf.n && { diz: `Peguei ${tf.feito > 1 ? `${tf.feito} peixes` : 'um peixe'} com a lança! ${S.tem.fogueira ? 'Hoje tem peixe assado!' : 'Mas cru eu não como. Tá pensando que eu sou o quê, um urso?'}`, pose: 'feliz', festa: 'peixe' };
@@ -1239,7 +1239,7 @@ const FAZ = {
     vira(b.x - S.x, 0);
     if (!tf.viu && !calmo.matches) { tf.viu = true; focaEm(() => tf.bicho, 1.6); }
     if (!trabalha(tf, dt, arma === 'arco' ? .9 : .6, arma === 'arco' ? 'atirar' : 'lancar')) return false;
-    const acerta = Math.random() < (arma === 'arco' ? .85 : .6); gasta(arma); S.energia = Math.max(0, S.energia - .4); SOM.bate();
+    const acerta = Math.random() < (arma === 'arco' ? .85 : .6); gasta(arma); S.energia = Math.max(0, S.energia - .16); SOM.bate();
     tiro = { x: S.x, y: S.y - 20, tx: b.x + (acerta ? 0 : 14), ty: b.y - 6, t: 0, fim: () => {
       if (acerta) { tf.acertou = true; b.caido = true; tf.andando = 0; }
       else { b.foge = 1.1; b.lado = Math.sign(b.x - S.x) || 1; tf.lado = 0; letreiros.push({ txt: 'Errou!', x: S.x, y: S.y - 42, v: 1.2 }); }
@@ -1269,7 +1269,7 @@ const FAZ = {
     // De noite ele só levanta com o sol; de dia é cochilo, e acaba logo.
     if (tf.noite === undefined) { tf.noite = hora() >= 17 || hora() < 4.5; tf.acorda = 5.1 + Math.random() * .8; tf.desde = S.tempo; tf.e0 = S.energia; }
     heroi.pose = 'dormir';
-    const falta = tf.noite ? ((tf.acorda - tf.desde % DIA / DIA * 24 + 24) % 24) / 24 * DIA : 25, q = Math.min(1, (S.tempo - tf.desde) / falta);
+    const falta = tf.noite ? ((tf.acorda - tf.desde % DIA / DIA * 24 + 24) % 24) / 24 * DIA : DIA * .1, q = Math.min(1, (S.tempo - tf.desde) / falta);
     S.energia = Math.max(S.energia, tf.e0 + ((tf.noite ? 100 : Math.max(60, tf.e0 + 20)) - tf.e0) * q); S.energia = Math.min(100, S.energia); progresso = q;
     if (q < 1 || tf.f < 5.2) return false;
     alegra(tf.noite ? (S.tem.cabana ? 18 : 10) : 3);
@@ -1344,7 +1344,7 @@ function atualiza(dt) {
   if (emIntro) return;
   passaTempo(dt); mexeBichos(dt);
   if (S.horta.t >= 0) S.horta.t += S.horta.regada ? dt : dt / 2;
-  S.fome = Math.max(0, S.fome - dt * .12);
+  S.fome = Math.max(0, S.fome - dt * .1);
   // Três dias de jogo sem beber secam a barra inteira.
   const sedeAntes = S.sede; S.sede = Math.max(0, S.sede - dt * 100 / (3 * DIA) * (S.virose ? 2.5 : 1));
   if (sedeAntes >= 25 && S.sede < 25) conversa(async () => { fala('heroi', 'Voz, é sério: eu vou secar aqui!'); });
@@ -1358,7 +1358,7 @@ function atualiza(dt) {
   if (S.tem.armadilha && S.covo.n < 3 && (S.covo.t += dt) > 70) S.covo = { t: 0, n: S.covo.n + 1 };
   if (tiro && (tiro.t += dt * 3.5) >= 1) { const f = tiro.fim; tiro = null; f(); }
   // O cansaço segue o sol: acorda inteiro e lá pelas 8 da noite já está caindo de sono.
-  if (heroi.pose !== 'dormir') { S.energia = Math.max(0, S.energia - dt * .5); alegra(-dt * (.13 + (S.fome < 25 ? .15 : 0) + (S.sede < 25 ? .15 : 0) + (S.energia < 20 ? .1 : 0) + (S.virose ? .15 : 0))); }
+  if (heroi.pose !== 'dormir') { S.energia = Math.max(0, S.energia - dt * 120 / DIA); alegra(-dt * (.035 + (S.fome < 25 ? .15 : 0) + (S.sede < 25 ? .15 : 0) + (S.energia < 20 ? .1 : 0) + (S.virose ? .15 : 0))); }
   if (!conversando && !pendente && !fechaCartao && !onca && horaDeDormir() && S.energia < (auto ? 60 : 4) && (hora() > 20.2 || hora() < 4.5) && !fila.some(f => ['dormir', 'fugir', 'moita'].includes(f.t))) {
     fila.unshift({ t: 'dormir', auto: true }); conversa(async () => { fala('heroi', varia('capota', ['Chega. Meus olhos já foram dormir, eu só vou atrás.', 'Uaaah... Boa noite, voz. O resto fica pra amanhã.', 'Acabou a luz, acabou o Tico. Fui!']).replace('Tico', () => S.nome)); });
   }
@@ -1736,7 +1736,11 @@ function inicia(continuar) {
   if (narra && window.speechSynthesis) { achaVoz(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }
   setTimeout(baixaTodas, 4000);
   $('inicio').hidden = true;
-  if (continuar) { S = Object.assign(novoEstado(), JSON.parse(localStorage.getItem('ilha'))); if (S.mapa) nos.splice(0, nos.length, ...S.mapa.map(([tipo, x, y, q, volta]) => ({ tipo, x: noRio(x, y) ? Math.round(rioX(y)) + 22 : x, y, q, volta, treme: 0 }))); S.inv = { ...novoEstado().inv, ...S.inv }; S.sabe.lanca = true; if (S.achouRio && !S.tem.filtro) S.cru = Math.max(1, S.cru); cam = { x: S.x, y: S.y }; comecaJogo('Olha quem voltou! Achei que tinha me largado aqui, voz.'); }
+  if (continuar) { 
+    // Quem salvou com outra duração de dia continua no mesmo dia e na mesma hora.
+    const salvo = JSON.parse(localStorage.getItem('ilha')), k = DIA / (salvo.durDia || 240);
+    S = Object.assign(novoEstado(), salvo, { tempo: salvo.tempo * k, ultimoSonho: (salvo.ultimoSonho || 0) * k, durDia: DIA });
+    if (S.mapa) nos.splice(0, nos.length, ...S.mapa.map(([tipo, x, y, q, volta]) => ({ tipo, x: noRio(x, y) ? Math.round(rioX(y)) + 22 : x, y, q, volta, treme: 0 }))); S.inv = { ...novoEstado().inv, ...S.inv }; S.sabe.lanca = true; if (S.achouRio && !S.tem.filtro) S.cru = Math.max(1, S.cru); cam = { x: S.x, y: S.y }; comecaJogo('Olha quem voltou! Achei que tinha me largado aqui, voz.'); }
   else intro();
 }
 
@@ -1816,7 +1820,7 @@ $('fechaGaleria').onclick = () => $('galeria').close();
 $('galeria').onclose = () => cancelAnimationFrame(galeria);
 tela.onclick = () => { if (pulaFala) pulaFala(); };
 addEventListener('keydown', e => {
-  if ($('inventario').open || $('galeria').open || $('diario').open || $('painel').hidden || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (document.querySelector('dialog[open]') || $('painel').hidden || e.ctrlKey || e.altKey || e.metaKey) return;
   const o = e.key === '0' ? opcoes.find(x => x.volta) : /^[1-9]$/.test(e.key) && opcoes.filter(x => !x.semNumero)[e.key - 1];
   if (o) escolhe(o);
 });
