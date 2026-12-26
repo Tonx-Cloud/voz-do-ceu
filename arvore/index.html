@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Árvore de tecnologia</title><link rel="icon" href="../icone.svg">
+<style>
+:root{--tinta:#14333d;--tinta2:#1f4955;--papel:#fdf6e0;--sol:#ffcf4d;--coral:#ff6b4a;--ceu:#58e0e8;--borda:#261820;--suave:#b9d6d6}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html{scroll-padding-top:150px}
+body{background:var(--tinta);color:var(--papel);font:16px/1.45 Verdana,"DejaVu Sans",sans-serif;padding-bottom:40px}
+body.aberta{padding-bottom:62vh}
+main,.dentro{max-width:900px;margin:auto;padding:0 14px}
+h1{font-size:clamp(25px,6vw,36px);line-height:1.1;margin:20px 0 6px;color:var(--sol)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sol);outline-offset:2px}
+#controle{position:sticky;top:0;z-index:2;background:var(--tinta);border-bottom:3px solid var(--borda);margin-top:16px;padding:8px 0 2px}
+.linha{display:flex;align-items:center;gap:10px}
+#nivel{font-size:22px;font-weight:bold;min-width:118px}#conta{flex:1;font-size:14px;line-height:1.3;color:var(--suave)}
+.passo{width:46px;height:46px;border-radius:50%;border:3px solid var(--borda);background:var(--papel);color:var(--borda);font-weight:bold;font-size:22px;line-height:1;padding:0;flex:none}
+#barra{width:100%;height:44px;accent-color:var(--sol);display:block}
+.resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px 18px;margin-top:16px}
+.resumo b{display:block;font-size:24px;line-height:1.15;color:var(--sol)}.resumo span{font-size:14px;color:var(--suave)}
+section{margin-top:28px}
+h2{font-size:19px;line-height:1.25;border-left:10px solid var(--cor);padding-left:10px;margin-bottom:12px}h2 small{display:block;font-size:14px;font-weight:normal;color:var(--suave)}
+.bolas{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:10px 3px}
+.bola{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;line-height:1.2;min-width:52px}
+.bola i,.mini i{width:52px;height:52px;border-radius:50%;background:var(--papel);border:3px solid var(--cor,var(--borda));display:grid;place-items:center;position:relative;flex:none}
+img{image-rendering:pixelated;display:block}
+.bola img,.mini img{width:36px;height:36px;object-fit:contain}.bola img.pequena,.mini img.pequena{width:30px;height:30px}
+.fechada i{background:#8fa3a4;border-color:#3b5a63}.fechada img{filter:grayscale(1) brightness(.45);opacity:.75}.fechada{color:#9dbcbd}
+.antes i{box-shadow:0 0 0 4px var(--coral)}.depois i{box-shadow:0 0 0 4px var(--ceu)}.eleita i{box-shadow:0 0 0 5px var(--sol);transform:scale(1.1)}
+#ficha{position:fixed;z-index:3;left:0;right:0;bottom:0;max-height:60vh;overflow:auto;background:var(--papel);color:var(--borda);border-top:4px solid var(--borda);padding:12px 14px calc(14px + env(safe-area-inset-bottom))}
+#ficha .topo{display:flex;gap:14px;align-items:center}#grande{width:120px;height:120px;flex:none;object-fit:contain;background:#dfeccb;border:3px solid var(--borda)}
+#ficha h3{font-size:20px;line-height:1.15}#ficha .topo p{font-size:15px;margin-top:4px}#ficha h4{font-size:14px;margin:12px 0 6px}
+#fecha{position:sticky;float:right;top:0;margin:0 0 4px 8px}
+.par{display:flex;flex-wrap:wrap;gap:0 26px}.minis{display:flex;flex-wrap:wrap;gap:8px 6px}.mini{background:none;border:0;padding:0;width:74px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;line-height:1.15;text-align:center}
+.mini i{background:#fff}.mini em{position:absolute;right:-7px;bottom:-4px;min-width:24px;padding:0 4px;border-radius:12px;background:var(--borda);color:#fff;font:bold 13px/22px Verdana,sans-serif}
+.m-antes i{border-color:#d1431f}.m-depois i{border-color:#1590a0}
+.marca{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+@media (min-width:760px),(max-height:480px) and (min-width:640px){
+ body.aberta{padding-bottom:40px;padding-right:372px}#ficha{left:auto;top:0;width:372px;max-height:none;border-top:0;border-left:4px solid var(--borda)}
+}
+@media (max-height:480px){.linha{flex-wrap:nowrap}#controle .dentro{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center}#nivel{min-width:104px;font-size:19px}html{scroll-padding-top:76px}#conta{display:none}}
+</style></head><body>
+<main><h1>Árvore de tecnologia</h1><p>Do nível 1 ao 100, para você aprovar. Nada disto está no jogo ainda.</p><div class="resumo" id="resumo"></div></main>
+<div id="controle"><div class="dentro"><div class="linha"><span id="nivel"></span><span id="conta"></span><button class="passo" id="menos" aria-label="Voltar um nível">−</button><button class="passo" id="mais" aria-label="Avançar um nível">+</button></div>
+<input type="range" id="barra" min="1" max="100" value="100" aria-label="Nível do jogador"></div></div>
+<main id="arvore"></main>
+<aside id="ficha" hidden aria-live="polite"></aside>
+<script src="../sprites.js"></script><script src="dados.js"></script><script src="artes.js"></script><script>
+const $ = i => document.getElementById(i), cria = (t, c, ...f) => { const e = document.createElement(t); if (c) e.className = c; e.append(...f); return e; };
+const TODOS = { ...MATERIAIS_ARVORE, ...ARVORE }, nomeDe = (k, n = 1) => { const x = TODOS[k].n; return Array.isArray(x) ? x[n > 1 ? 1 : 0] : x; };
+const maiusc = x => x[0].toUpperCase() + x.slice(1), urls = {};
+const arteDe = k => { const i = new Image(); i.src = urls[k] || (urls[k] = ARTES[k].toDataURL()); i.alt = ''; if (ARTES[k].width < 20) i.className = 'pequena'; return i; };
+const antesDe = k => { const R = ARVORE[k]; return R ? [...new Set([...(R.vem ? [R.vem] : []), ...(R.onde ? [R.onde] : []), ...(R.pre || []), ...Object.keys(R.c).filter(m => ARVORE[m])])] : MATERIAIS_ARVORE[k].com.slice(0, 1); };
+const depoisDe = k => Object.keys(ARVORE).filter(x => x !== k && (antesDe(x).includes(k) || k in ARVORE[x].c));
+const bolas = {}; let N = 100, eleita = null;
+
+function bola(k) {
+  const b = cria('button', 'bola', cria('i', '', arteDe(k)), String(TODOS[k].nv));
+  b.setAttribute('aria-label', `${nomeDe(k)}, nível ${TODOS[k].nv}`); b.onclick = () => abre(k); return bolas[k] = b;
+}
+function secao(titulo, nota, cor, ks) {
+  const h = cria('h2', '', titulo, cria('small', '', nota)), s = cria('section', '', h, cria('div', 'bolas', ...ks.map(bola)));
+  s.style.setProperty('--cor', cor); $('arvore').append(s);
+}
+const porNivel = l => l.sort((a, b) => TODOS[a].nv - TODOS[b].nv);
+ERAS_ARVORE.forEach(E => { const ks = porNivel(Object.keys(ARVORE).filter(k => ARVORE[k].era === E.k)); secao(E.n, `Nível ${E.de} a ${E.ate}, ${ks.length} itens`, E.cor, ks); });
+secao('Materiais da natureza', 'O que ele colhe, e o nível em que passa a colher', '#8cc152', porNivel(Object.keys(MATERIAIS_ARVORE)));
+
+function mini(k, tipo, n) {
+  const i = cria('i', '', arteDe(k)); if (n) i.append(cria('em', '', String(n)));
+  const b = cria('button', 'mini ' + tipo, i, nomeDe(k, n)); b.onclick = () => abre(k); return b;
+}
+function bloco(titulo, cor, l) {
+  const t = cria('h4', ''); if (cor) { const m = cria('span', 'marca'); m.style.background = cor; t.append(m); } t.append(titulo);
+  return l.length ? [t, cria('div', 'minis', ...l)] : [];
+}
+function abre(k) {
+  eleita = k; const R = ARVORE[k], X = TODOS[k], f = $('ficha'), fim = cria('button', 'passo', '×'); fim.id = 'fecha'; fim.setAttribute('aria-label', 'Fechar'); fim.onclick = fecha;
+  const g = arteDe(k), antes = antesDe(k), depois = depoisDe(k); g.id = 'grande'; g.className = '';
+  const pontos = !R ? 'Não precisa aprender' : R.vem ? `Vem junto com ${nomeDe(R.vem)}` : R.p ? `${R.p} ${R.p > 1 ? 'pontos' : 'ponto'} para aprender` : 'Ele já sabe fazer';
+  const dizer = R ? `${maiusc(R.dica)}.` : `De onde sai: ${X.de}.` + (X.com.length ? '' : ' Pega com a mão.');
+  f.replaceChildren(fim, cria('div', 'topo', g, cria('div', '', cria('h3', '', maiusc(nomeDe(k))), cria('p', '', cria('b', '', `Nível ${X.nv}`)), cria('p', '', pontos))),
+    cria('p', '', dizer), ...(R && R.dura ? [cria('p', '', `Aguenta ${R.dura} usos antes de quebrar.`)] : []));
+  if (R) f.append(cria('div', 'par', cria('div', '', ...bloco('Materiais', '', Object.entries(R.c).map(([m, n]) => mini(m, '', n)))), cria('div', '', ...(R.onde ? bloco('Onde faz', '', [mini(R.onde, '')]) : [cria('h4', '', 'Onde faz'), cria('p', '', 'No chão da base.')]))));
+  f.append(...bloco(R ? 'Precisa antes' : 'Colhe com', '#d1431f', (R ? antes : X.com).map(x => mini(x, 'm-antes'))), ...bloco('Abre caminho pra', '#1590a0', depois.map(x => mini(x, 'm-depois'))));
+  f.hidden = false; f.scrollTop = 0; document.body.classList.add('aberta');
+  for (const [x, b] of Object.entries(bolas)) { b.classList.toggle('eleita', x === k); b.classList.toggle('antes', antes.includes(x)); b.classList.toggle('depois', depois.includes(x)); }
+  bolas[k].scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function fecha() { const b = bolas[eleita]; $('ficha').hidden = true; document.body.classList.remove('aberta'); Object.values(bolas).forEach(x => x.classList.remove('eleita', 'antes', 'depois')); eleita = null; if (b) b.focus({ preventScroll: true }); }
+addEventListener('keydown', e => { if (e.key === 'Escape' && eleita) fecha(); });
+
+function mostra(n) {
+  N = Math.max(1, Math.min(100, n)); $('barra').value = N; $('nivel').textContent = 'Nível ' + N;
+  for (const [k, b] of Object.entries(bolas)) b.classList.toggle('fechada', TODOS[k].nv > N);
+  const l = Object.values(ARVORE), tem = l.filter(R => R.nv <= N).length, prox = Math.min(...l.filter(R => R.nv > N).map(R => R.nv));
+  $('conta').textContent = `${tem} de ${l.length}` + (prox < 101 ? `, próximo no ${prox}` : ' liberados');
+}
+$('barra').oninput = e => mostra(+e.target.value); $('menos').onclick = () => mostra(N - 1); $('mais').onclick = () => mostra(N + 1);
+
+const horas = simula(xpProposto, e => XP_ERA[e]), hoje = simula(xpHoje, () => ({ golpe: 1, refino: 3, obra: 8, missao: 9 })), ate = (l, n) => Math.round(l.find(x => x.nv === n).horas);
+const custo = Object.values(ARVORE).reduce((a, R) => a + (R.p || 0), 0), ganha = PONTOS_INICIAIS + PONTOS_POR_NIVEL * (NIVEL_FINAL - 1);
+[[`Nível ${NIVEL_FINAL}`, 'sai a última tecnologia. Do 91 ao 100 é só usar tudo'], [`${ganha} pontos`, `ganhos até lá. Aprender tudo custa ${custo}, sobram ${ganha - custo}`],
+  [`Umas ${ate(horas, NIVEL_FINAL)} h`, `de jogo até a última tecnologia (estimativa). Na regra de hoje seriam umas ${ate(hoje, NIVEL_FINAL)}`], [`Umas ${ate(horas, 99)} h`, `até o nível 100 (estimativa). Na regra de hoje, umas ${ate(hoje, 99)}`],
+].forEach(([a, b]) => $('resumo').append(cria('div', '', cria('b', '', a), cria('span', '', b))));
+mostra(100);
+</script></body></html>
