@@ -511,7 +511,7 @@ const quebrou = k => !!(S.estrago && S.estrago[k]), FORNOS = ['fornoBarro', 'for
 // Barro refeito precisa secar na sombra: os fornos só voltam depois do telhado. O resto se conserta no lugar.
 const quebrados = comForno => Object.keys(S.estrago || {}).filter(k => comForno || !FORNOS.includes(k));
 // O barro do forno quebrado vai pro telheiro junto com a mudança: some do lugar velho e só volta quando ele levanta de novo.
-const naBase = k => !(S.tem.galpao && FORNOS.includes(k) && quebrou(k));
+const naBase = k => !(S.tem.galpao && FORNOS.includes(k) && quebrou(k)) || !!fila[0] && fila[0].t === 'arrumar' && fila[0].k === k && !fila[0].andando;
 // [material, gesto, o que ele diz quando termina]
 const CONSERTO = {
   fogueira: [{ madeira: 2 }, 'esfregar', 'Pegou! Fogo é igual a mim: apanha, mas volta!'],
@@ -614,10 +614,11 @@ function pintaTemporal(ox, oy) {
 // Encostado na casa e mais alto do lado dela: a água corre pro lado do rio.
 const GALPAO = { x0: 408, x1: 580, y0: 244, y1: 350 }, noGalpao = (x, y) => x > GALPAO.x0 - 4 && x < GALPAO.x1 + 4 && y > GALPAO.y0 - 4 && y < GALPAO.y1 + 3;
 // Fogo no fundo, embaixo da abertura; trabalho de mão na frente; e um corredor livre no meio.
-const NO_GALPAO = { defumador: { x: 442, y: 282 }, fornoBarro: { x: 495, y: 282 }, fornoMetal: { x: 546, y: 282 }, tear: { x: 432, y: 338 }, bancada: { x: 488, y: 338 }, bau: { x: 552, y: 338 } };
+const NO_GALPAO = { defumador: { x: 442, y: 282 }, fornoBarro: { x: 495, y: 282 }, fornoMetal: { x: 546, y: 282 }, tear: { x: 432, y: 338 }, bancada: { x: 485, y: 338 }, bau: { x: 545, y: 338 } };
 const peDireito = x => 68 - 20 * (x - GALPAO.x0) / (GALPAO.x1 - GALPAO.x0);
+const zonaGalpao = (x, y, tipo) => x > 392 && x < 594 && y > 232 && y < (tipo === 'arvore' || tipo === 'palmeira' ? 420 : 374);
 function limpaGalpao() {
-  for (let i = nos.length; i--;) { const n = nos[i]; if (n.x < 394 || n.x > 592 || n.y < 236 || n.y > (n.tipo === 'arvore' || n.tipo === 'palmeira' ? 418 : 372)) continue; if (n.tipo === 'arbusto') nos.splice(i, 1); else { n.q = 0; renasce(n); } }
+  for (let i = nos.length; i--;) { const n = nos[i]; if (!zonaGalpao(n.x, n.y, n.tipo)) continue; if (n.tipo === 'arbusto') nos.splice(i, 1); else { n.q = 0; renasce(n); } }
   // Bicho que passeava por ali muda o passeio: pra trás do telheiro ou pra frente dele.
   for (const b of bichos) if (b.k !== 'preguica' && b.x0 > 340 && b.x0 < 640 && b.y > 214 && b.y < 372) b.y = b.y < 300 ? 206 : 386;
 }
@@ -641,7 +642,7 @@ const PARTE = {
     for (let j = 0; j < 4; j++) for (let x = x0 + 4; x < x1 - 6; x += 7) r(x, y0 - 15 + j * 5 + ((x / 7 | 0) + j) % 2, 7, 2, j % 2 ? '#a06f45' : '#b98350');
     [x0 + 3, 494, x1 - 4].forEach(x => { linha(x, y0 + 2, x, y0 - peDireito(x), 4, '#8a5a33'); linha(x - 1, y0 + 1, x - 1, y0 - peDireito(x), 1, '#b98350'); });
   }, true),
-  frente: telaG((r, linha) => { const { x0, x1, y1 } = GALPAO; [x0 + 3, 504, x1 - 4].forEach(x => { linha(x, y1 + 1, x, y1 - peDireito(x), 4, '#8a5a33'); linha(x - 1, y1, x - 1, y1 - peDireito(x), 1, '#dba869'); r(x - 3, y1 - peDireito(x) + 4, 7, 2, '#d3a845'); r(x - 4, y1, 8, 3, '#8e969c'); }); }, true),
+  frente: telaG((r, linha) => { const { x0, x1, y1 } = GALPAO; [x0 + 3, 501, x1 - 4].forEach(x => { linha(x, y1 + 1, x, y1 - peDireito(x), 4, '#8a5a33'); linha(x - 1, y1, x - 1, y1 - peDireito(x), 1, '#dba869'); r(x - 3, y1 - peDireito(x) + 4, 7, 2, '#d3a845'); r(x - 4, y1, 8, 3, '#8e969c'); }); }, true),
   vigas: telaG((r, linha) => {
     const { x0, x1, y0, y1 } = GALPAO, v = (x, y, a, b) => { linha(x, y, a, b, 3, '#8a5a33'); linha(x, y - 1, a, b - 1, 1, '#c98a4a'); };
     v(x0, y0 - peDireito(x0), x1, y0 - peDireito(x1)); [x0 + 2, 494, x1 - 3].forEach(x => v(x, y0 - peDireito(x), x, y1 - peDireito(x))); v(x0, y1 - peDireito(x0), x1, y1 - peDireito(x1));
