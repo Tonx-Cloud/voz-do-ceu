@@ -277,7 +277,7 @@ const HISTORIA = [
   { id: 'corpo_cantiga', ok: () => folga() && S.feliz > 60 && S.sonhos >= 3 && !!fila[0] && fila[0].t === 'pegar' },
   { id: 'corpo_reflexo', ok: () => folga() && S.sonhos >= 4 && Math.abs(rioX(S.y) - S.x) < 40 },
   { id: 'corpo_cicatriz', ok: () => folga() && dia() >= 7 && claro() },
-  { id: 'amigo_corda', ok: () => S.nivel >= 14 && S.viagens.margem && podeSair(), passos: () => [...praMargem(), faz(tf => { tf.buraco = true; SOM.bate(); lascas(S.x, S.y - 4, ['#6b5334', '#8cc152'], 14); }),
+  { id: 'amigo_corda', ok: () => S.nivel >= 14 && S.viagens.margem && !!S.fez.corda && podeSair(), passos: () => [...praMargem(), faz(tf => { tf.buraco = true; SOM.bate(); lascas(S.x, S.y - 4, ['#6b5334', '#8cc152'], 14); }),
     diz('amigo_corda', 0, 5, i => { if (i === 2) fila[0].corda = true; }), faz(tf => { tf.buraco = tf.corda = false; SOM.pega(); lascas(S.x, S.y - 2, ['#6b5334'], 8); }), diz('amigo_corda', 5), faz(() => ganhaCoisa('bambu', 4)), ...praCasa()] },
   { id: 'amigo_elogio', ok: () => outroDia('amigo_corda') && claro(), passos: () => [vai(naFogueira, 0, 64, -4), diz('amigo_elogio')] },
   { id: 'reliquia_2_acha', ok: () => S.nivel >= 15 && !!S.reliquias[1] && outroDia('amigo_corda') && viu('amigo_elogio') && podeSair(), passos: () => [...praMargem(), faz(tf => { tf.chao = true; SOM.achou(); lascas(S.x + 14, S.y - 4, ['#c3cbc9', '#8cc152'], 10); }), diz('reliquia_2_acha'), faz(tf => { tf.chao = false; tf.leva = 'bocejudo'; }), ...praCasa(),

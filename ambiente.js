@@ -108,7 +108,7 @@ const Ambiente = (() => {
     if (!M || M.c !== audio) { M = monta(audio); A = novaAgenda(); for (const k of ['bicho', 'gota', 'fogo', 'musica']) A[k] += audio.currentTime; }
     const t = audio.currentTime, vai = (g, v, s = 1.2) => g.gain.setTargetAtTime(v, t, s), calado = document.hidden || !vozLigada || emIntro && !$('inicio').hidden, L = onde();
     vai(M.saida, calado ? 0 : VOLUME[nivel] * (L.dentro ? .4 : 1) * (L.fala ? .5 : 1), calado ? .1 : .35);
-    vai(M.rio, L.rio * .5); vai(M.mar, L.mar * .42); vai(M.vento, L.noite ? .3 : .42);
+    vai(M.rio, L.rio * .5); vai(M.mar, L.mar * .42); vai(M.vento, flores ? 1 : L.noite ? .3 : .42);
     if (calado || nivel === 'desligado') { for (const k of ['bicho', 'gota', 'fogo']) A[k] = t + .5; return; }
     for (const k of ['bicho', 'gota', 'fogo', 'musica']) A[k] = Math.max(A[k], t);
     agenda(M, A, t + .6, L);

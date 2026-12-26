@@ -77,6 +77,7 @@ const POSES = {
   lancar: { nome: 'Atirando a lança', q: 3, v: 5 },
   atirar: { nome: 'Atirando de arco', q: 4, v: 5 },
   tocar: { nome: 'Tocando flauta', q: 4, v: 4 },
+  raspar: { nome: 'Alisando com pedra', q: 4, v: 8 },
   remar: { nome: 'Remando', q: 4, v: 4 },
   banho: { nome: 'Tomando banho', q: 4, v: 5 },
   feliz: { nome: 'Comemorando', q: 2, v: 5 },
@@ -94,7 +95,7 @@ const DANCAS = {
 };
 for (const [k, d] of Object.entries(DANCAS)) POSES[k] = { nome: d.nome, q: 4, v: d.v };
 const GOLPES = new Set(['cortar', 'minerar', 'martelar', 'cavar']);
-const DE_LADO = new Set(['remar', 'assar', 'mexer', 'ferver', 'esfregar', 'empilhar', 'regar', 'espreitar', 'fincar', 'lancar', 'atirar']), AGACHA = { assar: 5, ferver: 5, mexer: 4, esfregar: 6, espreitar: 1, regar: 1 };
+const DE_LADO = new Set(['remar', 'raspar', 'assar', 'mexer', 'ferver', 'esfregar', 'empilhar', 'regar', 'espreitar', 'fincar', 'lancar', 'atirar']), AGACHA = { assar: 5, ferver: 5, mexer: 4, esfregar: 6, raspar: 5, espreitar: 1, regar: 1 };
 // Gesto que acontece uma vez só: acompanha o andamento da tarefa em vez de repetir.
 const UMA_VEZ = new Set(['fincar', 'lancar', 'atirar']);
 const SO_FRENTE = new Set(['olhar', 'pensar', 'falar', 'susto', 'vergonha', 'comer', 'beber', 'feliz', 'dormir', 'tecer', 'banho', 'tocar']);
@@ -123,7 +124,7 @@ function tinge(c, mapa) {
 }
 function quadroHeroi(pose, f, dir, vestido, ferramenta) {
   if ((GOLPES.has(pose) || DE_LADO.has(pose)) && dir !== 'esq') dir = 'dir';
-  if (pose === 'cavar') ferramenta = 'enxada';
+  if (pose === 'cavar' && ferramenta !== 'enxada') ferramenta = 'vara';
   const danca = DANCAS[pose];
   if (SO_FRENTE.has(pose) || danca) dir = pose === 'giro' ? ['baixo', 'dir', 'cima', 'esq'][f] : 'baixo';
   const chave = [pose, f, dir, vestido, ferramenta].join();
@@ -196,6 +197,7 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (pose === 'fincar') m = [[[16, 19], [27, 28], [28, 32]][f], [[24, 24], [32, 33], [33, 38]][f]];
     if (pose === 'lancar') m = [[[11, 21], [18, 19], [31, 26]][f], [[29, 26], [28, 29], [17, 33]][f]];
     if (pose === 'atirar') m = [[[28, 29], [21, 28], [16, 28], [15, 26]][f], [32, 28]];
+    if (pose === 'raspar') m = [[27 + [0, 3, 6, 3][f], 35], [25, 38]];
     if (pose === 'tocar') m = [[25, 26 + (f === 1 ? 1 : 0)], [31, 27 + (f === 3 ? 1 : 0)]];
     if (pose === 'remar') m = [[[29, 27], [30, 30], [25, 32], [22, 29]][f], [[27, 33], [26, 36], [20, 37], [19, 35]][f]];
     if (pose === 'banho') m = [[[14, 13], [13, 16], [17, 33], [22, 32]][f], [[22, 32], [17, 33], [26, 16], [25, 13]][f]];
@@ -211,11 +213,13 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (golpe && ferramenta) {
       const [hx, hy] = m[1], [px, py] = [[-7, -8], [6, -10], [8, 3]][f];
       const x = hx + px, y = hy + py, metal = { B: ['#d9a227', '#fff0a0', '#e6b52e'], P: ['#a9b7ad', '#f1f6f0', '#c6d2c8'] }[ferramenta.slice(-1)];
-      linha(hx, hy, x, y, 2, '#8a5a33');
+      // Pra montar, ele bate com pedra na mão: martelo de cabo ele nunca fez.
+      if (ferramenta !== 'martelo') linha(hx, hy, x, y, 2, '#8a5a33');
       if (ferramenta === 'lanca') { linha(hx - px, hy - py, hx + px * 1.3, hy + py * 1.3, 2, '#a06f45'); linha(hx + px * 1.1, hy + py * 1.1, hx + px * 1.5, hy + py * 1.5, 3, '#c3cbc9'); }
       else if (ferramenta === 'arco') { linha(hx + 3, hy - 8, hx + 7, hy, 2, '#a06f45'); linha(hx + 7, hy, hx + 3, hy + 8, 2, '#a06f45'); linha(hx + 3, hy - 8, hx + 3, hy + 8, 1, '#fdf6e0'); }
-      else if (ferramenta === 'enxada') { linha(x, y, x + (f === 2 ? -2 : 5), y + (f === 2 ? 6 : 3), 4, '#8e9aa3'); }
-      else if (ferramenta === 'martelo') { r(x - 5, y - 3, 10, 6, '#6d4229'); r(x - 5, y - 3, 10, 2, '#b0804c'); r(x - 5, y - 3, 2, 6, '#dba869'); }
+      else if (ferramenta === 'enxada') linha(x, y, x + (f === 2 ? -2 : 5), y + (f === 2 ? 6 : 3), 4, '#8e9aa3');
+      else if (ferramenta === 'vara') { linha(hx - px * .8, hy - py * .8, x, y, 2, '#a06f45'); linha(x, y, x + px * .45, y + py * .45, 3, '#c3cbc9'); }
+      else if (ferramenta === 'martelo') { const a = hx + px * .35, b = hy + py * .35; r(a - 3, b - 4, 8, 7, '#8f9c9f'); r(a - 3, b - 4, 8, 2, '#c3cbc9'); r(a + 3, b - 2, 2, 5, '#647178'); }
       else if (ferramenta.startsWith('picareta')) {
         const n = Math.hypot(px, py), ox = -py / n, oy = px / n;
         linha(x - ox * 6, y - oy * 6, x + ox * 6, y + oy * 6, 2, metal ? metal[2] : '#aab6bd');
@@ -242,6 +246,7 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (!vestido) { r(tx + 3, ny + 3, 1, 3, TANGA_S); r(tx + tw - 4, ny + 3, 1, 2, TANGA_S); }
 
     const maoNoRosto = pose === 'pensar' || pose === 'tocar' || refeicao;
+    if (pose === 'raspar') { r(22, 40, 20, 4, '#a06f45'); r(22, 40, 20, 1, '#dba869'); r(m[0][0] - 2, 36, 8, 4, '#8f9c9f'); r(m[0][0] - 2, 36, 8, 1, '#c3cbc9'); }
     if (pose === 'remar') { const [a, b] = m[0], [x, y] = m[1], ex = x + (x - a) * 1.5, ey = y + (y - b) * 1.6; linha(a, b, ex, ey, 2, '#a06f45'); linha(ex - 1, ey, ex + (x - a) * .5, ey + 5, 4, '#dba869'); }
     // O que ele segura enquanto trabalha.
     if (pose === 'assar') {
@@ -252,7 +257,7 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
       else { r(34, 30 - sobe, 8, 5, cor); r(34, 30 - sobe, 8, 1, luz); r(31, 29 - sobe, 3, 7, cor); r(40, 31 - sobe, 1, 1, PRETO); }
     }
     const cuia = (x, y, caldo) => { r(x - 7, y, 15, 2, caldo); r(x - 7, y + 2, 15, 3, '#8a5a33'); r(x - 7, y + 2, 15, 1, '#c98a4a'); r(x - 5, y + 5, 11, 2, '#6d4229'); };
-    if (pose === 'mexer') { const a = [0, 2, 3, 1][f]; cuia(36, 39, '#e0705c'); linha(28 + a, 28, 37 - a, 39, 2, '#a06f45'); r(33 + f, 33 - f * 2, 2, 2, '#fff'); }
+    if (pose === 'mexer') { const a = [0, 2, 3, 1][f]; r(29, 36, 15, 2, ferramenta === 'agua' ? '#9fe0f0' : '#e0705c'); r(28, 38, 17, 2, '#e0976a'); r(29, 40, 15, 5, '#b8683f'); r(29, 40, 3, 5, '#d08355'); r(31, 45, 11, 2, '#86452a');  linha(28 + a, 28, 37 - a, 39, 2, '#a06f45'); r(33 + f, 33 - f * 2, 2, 2, '#fff'); }
     // Pinça de galho soltando a pedra em brasa dentro da cuia.
     if (pose === 'ferver') { const y = [27, 32, 38, 38][f]; cuia(36, 39, '#9fe0f0'); linha(27, m[0][1], 34, y, 1, '#a06f45'); linha(27, m[0][1] + 3, 34, y + 3, 1, '#a06f45'); if (f < 2) { r(34, y, 5, 5, '#e8622a'); r(35, y, 3, 2, '#ffd45c'); } else { r(32, 36, 3, 3, '#fff'); r(38, 34 - f, 3, 3, '#fff'); r(35, 30 - f, 2, 2, '#dff3f5'); } }
     if (pose === 'pegar' && ferramenta === 'cuia') cuia(lado ? 31 : 20, 38, '#9fe0f0');

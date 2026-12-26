@@ -33,8 +33,8 @@ const RECEITAS = {
   peixeA: { n: 'peixe assado', art: 'um', vem: 'fogueira', c: { peixe: 1 }, onde: 'fogueira', repete: 1 },
   carneA: { n: 'carne assada', art: 'uma', vem: 'fogueira', c: { carne: 1 }, onde: 'fogueira', repete: 1 },
   assado: { n: 'espetinho de fruta', art: 'um', vem: 'fogueira', c: { fruta: 2 }, onde: 'fogueira', repete: 1 },
-  soro: { n: 'soro', art: 'um', vem: 'fogueira', c: { fruta: 3 }, onde: 'fogueira', repete: 1, dica: 'cura a virose' },
-  filtro: { n: 'filtro de água', art: 'um', nv: 2, c: { fibra: 4, madeira: 3, pedra: 4 }, onde: 'bancada', pede: 'fogueira', dica: 'água limpa, sem virose' },
+  soro: { n: 'soro', art: 'um', vem: 'fogueira', c: { fruta: 3 }, onde: 'fogueira', pede: 'panela', repete: 1, dica: 'cura a virose' },
+  filtro: { n: 'filtro de água', art: 'um', nv: 2, c: { fibra: 4, madeira: 3, pedra: 4 }, onde: 'bancada', pede: 'panela', dica: 'água limpa, sem virose' },
   roupa: { n: 'roupa de fibra', art: 'uma', nv: 2, c: { fibra: 6 }, onde: 'bancada', dica: 'chega de tanguinha' },
   cabaca: { n: 'cabaça', art: 'uma', nv: 2, c: { madeira: 2, fibra: 3 }, onde: 'bancada', dica: 'leva água junto' },
   cabana: { n: 'cabana', art: 'a', nv: 5, so: () => S.tem.cabana || S.tempo > DIA * 6, c: { madeira: 12, pedra: 6, fibra: 8 }, dica: 'dorme na metade do tempo' },
@@ -45,8 +45,8 @@ const RECEITAS = {
   picareta: { n: 'picareta', art: 'uma', nv: 4, c: { madeira: 3, pedra: 3, corda: 1 }, onde: 'bancada', dica: 'dobra a pedra' },
   bau: { n: 'baú', art: 'um', nv: 4, c: { madeira: 8, pedra: 2 }, onde: 'bancada', dica: 'guarda o peso' },
   arco: { n: 'arco e flecha', art: 'um', nv: 4, c: { madeira: 4, corda: 2, lasca: 2 }, onde: 'bancada', dica: 'caça de longe' },
-  horta: { n: 'horta', art: 'a', nv: 5, c: { madeira: 4, pedra: 2, fibra: 3 }, dica: 'comida que cresce sozinha' },
-  elixir: { n: 'elixir', art: 'um', nv: 5, c: { fruta: 2, fibra: 3 }, onde: 'fogueira', repete: 1, dica: 'recupera a vida' },
+  horta: { n: 'horta', art: 'a', nv: 5, pede: 'panela', c: { madeira: 4, pedra: 2, fibra: 3 }, dica: 'comida que cresce sozinha' },
+  elixir: { n: 'elixir', art: 'um', nv: 5, c: { fruta: 2, fibra: 3 }, onde: 'fogueira', pede: 'panela', repete: 1, dica: 'recupera a vida' },
   machadoP: { n: 'machado de pedra polida', art: 'um', nv: 6, c: { pedra: 4, madeira: 2, corda: 1 }, onde: 'bancada', dica: 'triplica a madeira' },
   tocha: { n: 'tocha', art: 'uma', nv: 6, c: { madeira: 2, fibra: 4, corda: 1 }, onde: 'fogueira', dica: 'luz pra noite e pra gruta' },
   fornoBarro: { n: 'forno de barro', art: 'o', nv: 7, c: { argila: 8, pedra: 6 }, dica: 'guarda o calor e faz carvão' },
@@ -64,7 +64,7 @@ const RECEITAS = {
   roupaC: { n: 'roupa de couro', art: 'uma', nv: 10, so: () => S.sabe.roupaC, c: { couroC: 4 }, onde: 'bancada', dica: 'quente, uma pra cada um' },
   machadoB: { n: 'machado de bronze', art: 'um', nv: 11, c: { bronze: 2, madeira: 2 }, onde: 'bancada', dica: '4 madeiras por golpe' },
   picaretaB: { n: 'picareta de bronze', art: 'uma', nv: 12, c: { bronze: 2, madeira: 2 }, onde: 'bancada', dica: '4 pedras por golpe' },
-  canoa: { n: 'canoa', art: 'uma', nv: 8, pede: 'machadoP', c: { madeira: 16, corda: 1 }, dica: 'atravessa o rio' },
+  canoa: { n: 'canoa', art: 'uma', nv: 8, pede: 'machadoP', c: { madeira: 18, corda: 1 }, dica: 'atravessa o rio, já com os remos' },
   enxada: { n: 'enxada', art: 'uma', nv: 9, pede: 'horta', c: { pedra: 2, madeira: 3, corda: 1 }, onde: 'bancada', dica: 'planta algodão na horta' },
   tear: { n: 'tear', art: 'o', nv: 10, pede: 'enxada', c: { madeira: 6, corda: 4 }, dica: 'tece o algodão' },
   pano: { n: 'pano', art: 'um', vem: 'tear', c: { algodao: 2 }, onde: 'tear', repete: 1, dica: 'vira mochila' },
@@ -73,15 +73,15 @@ const RECEITAS = {
   lancaB: { n: 'lança de bronze', art: 'uma', nv: 12, pede: 'lanca', c: { bronze: 1, madeira: 2 }, onde: 'bancada', dica: 'erra menos e dura mais' },
   pilao: { n: 'pilão', art: 'um', nv: 12, pede: 'horta', c: { madeira: 8, pedra: 2 }, onde: 'bancada', dica: 'soca a mandioca da horta' },
   pao: { n: 'beiju', art: 'um', vem: 'pilao', pede: 'pilao', c: { mandioca: 2 }, onde: 'fornoBarro', repete: 1, dica: 'comida leve pra viagem' },
-  arpao: { n: 'arpão', art: 'um', nv: 13, c: { madeira: 3, bronze: 1, corda: 3 }, onde: 'bancada', dica: '2 peixes por pesca' },
+  arpao: { n: 'arpão', art: 'um', nv: 13, pede: 'lanca', c: { madeira: 3, bronze: 1, corda: 3 }, onde: 'bancada', dica: '2 peixes por pesca' },
   espada: { n: 'espada de bronze', art: 'uma', nv: 13, c: { bronze: 5, couro: 1 }, onde: 'bancada', dica: 'a onça respeita' },
   // Bambu ele só conhece depois de atravessar o rio.
-  flauta: { n: 'flauta', art: 'uma', nv: 14, so: () => S.tem.flauta || S.viagens.margem, c: { bambu: 2, fibra: 1 }, onde: 'bancada', dica: 'anima mais que dançar' },
-  mochila: { n: 'mochila', art: 'uma', nv: 14, c: { pano: 3, couro: 2, corda: 2 }, onde: 'bancada', dica: 'aguenta 30 kg a mais' },
+  flauta: { n: 'flauta', art: 'uma', nv: 14, so: () => S.tem.flauta || S.viagens.margem, pede: 'facaB', c: { bambu: 2, fibra: 1 }, onde: 'bancada', dica: 'anima mais que dançar' },
+  mochila: { n: 'mochila', art: 'uma', nv: 14, pede: 'facaB', c: { pano: 3, couro: 2, corda: 2 }, onde: 'bancada', dica: 'aguenta 30 kg a mais' },
   serra: { n: 'serra de bronze', art: 'uma', nv: 15, c: { bronze: 2, madeira: 2 }, onde: 'bancada', dica: 'corta tronco em tábua' },
   tabua: { n: 'tábua', art: 'uma', vem: 'serra', pede: 'serra', c: { madeira: 2 }, onde: 'bancada', repete: 1, dica: 'madeira reta' },
-  bota: { n: 'bota de couro', art: 'uma', nv: 15, c: { couro: 3, corda: 1 }, onde: 'bancada', dica: 'anda mais rápido' },
-  carroca: { n: 'carroça', art: 'uma', nv: 16, c: { tabua: 8, corda: 2, bronze: 1 }, onde: 'bancada', dica: 'traz o dobro das viagens' },
+  bota: { n: 'bota de couro', art: 'uma', nv: 15, so: () => S.tem.bota || S.viu.couro_fumaca !== undefined, pede: 'facaB', c: { couro: 3, corda: 1 }, onde: 'bancada', dica: 'anda mais rápido' },
+  carroca: { n: 'carroça', art: 'uma', nv: 16, pede: 'serra', c: { tabua: 8, corda: 2, bronze: 1 }, onde: 'bancada', dica: 'traz o dobro das viagens' },
 };
 // Material que não existe perto da base: ele viaja, trabalha lá e volta no mesmo dia.
 const EXPED = {
@@ -200,7 +200,7 @@ function passaTempo(dt) {
   const diz = x => conversa(async () => { fala('heroi', x); });
   // Quem dormiu já deu bom dia ao acordar. Aqui é só pra quem virou a noite.
   if (h < 6 && hora() >= 6 && heroi.pose !== 'dormir' && S.bomDia !== dia()) diz(bomDia());
-  else if (h < 11 && hora() >= 11 && !S.virose && heroi.pose !== 'dormir') { const x = reparaEstacao(); if (x) diz(x); }
+  else if (h < 11 && hora() >= 11 && !S.virose && heroi.pose !== 'dormir') { const x = reparaEstacao(); if (x) x === ESTACOES[0].diz && !calmo.matches && !longe() && !(fila[0] && fila[0].dentro) ? veFlores(x) : diz(x); }
   else if (h < 18 && hora() >= 18 && heroi.pose !== 'dormir') diz(S.tem.fogueira ? varia('tarde', ['Uaaah... Tá escurecendo, e o sono já tá batendo na porta.', 'O sol tá indo embora. Vou ficar perto do fogo.', 'Olha o céu, voz. Ficou todo laranja!', 'Já tá tarde. Meu corpo pediu descanso.', 'Os grilos começaram. É hora de ir parando.', 'Mais um dia inteiro. E eu ainda tô aqui!']) : 'Tá escurecendo, e eu não tenho nem uma luzinha. Isso não me cheira bem.');
 }
 
@@ -240,10 +240,10 @@ const OBJETIVOS = [
   construir('machadoB', 'Fazer o machado de bronze'), construir('picaretaB', 'Fazer a picareta de bronze'),
   { id: 'exploraTudo', txt: 'Achar todas as pistas', ok: () => S.achados.length >= ACHADOS.length, prog: () => [S.achados.length, ACHADOS.length], passo: irExplorar },
   construir('enxada', 'Fazer uma enxada'), construir('canoa', 'Cavar uma canoa'),
-  { id: 'margem', txt: 'Atravessar o rio com o Felício', quando: () => S.viagens.margem || S.viu.couro_roupa !== undefined, ok: () => !!S.viagens.margem, passo: () => irViajar('margem', 'canoa') },
-  construir('tear', 'Montar um tear'), { id: 'pano', txt: 'Tecer o primeiro pano', ok: () => !!S.fez.pano, passo: () => rumoA('pano', 'pano') },
+  { id: 'margem', txt: 'Atravessar o rio com o Felício', quando: () => S.viagens.margem || S.viu.couro_roupa !== undefined && S.tem.cabaca, ok: () => !!S.viagens.margem, passo: () => irViajar('margem', 'canoa') },
+  construir('tear', 'Montar um tear'), { id: 'pano', txt: 'Tecer o primeiro pano', quando: () => S.fez.pano || S.inv.algodao > 1, ok: () => !!S.fez.pano, passo: () => rumoA('pano', 'pano') },
   construir('facaB', 'Fazer a faca de bronze'), construir('lancaB', 'Fazer a lança de bronze'), construir('pilao', 'Cavar um pilão'),
-  { id: 'pao', txt: 'Assar um beiju', ok: () => !!S.fez.pao, passo: () => rumoA('pao', 'pao') },
+  { id: 'pao', txt: 'Assar um beiju', quando: () => S.fez.pao || S.inv.mandioca > 1, ok: () => !!S.fez.pao, passo: () => rumoA('pao', 'pao') },
   construir('arpao', 'Fazer um arpão'), construir('panelaB', 'Bater um caldeirão de bronze'), construir('flauta', 'Fazer uma flauta'), construir('mochila', 'Costurar uma mochila'),
   construir('bota', 'Costurar uma bota'), construir('serra', 'Fazer uma serra'), { id: 'tabua', txt: 'Serrar a primeira tábua', ok: () => !!S.fez.tabua, passo: () => rumoA('tabua', 'tabua') },
   construir('carroca', 'Montar uma carroça'), construir('espada', 'Fazer uma espada'),
@@ -800,8 +800,8 @@ const alvoPronto = () => !!S.alvo && requisitos(S.alvo.k, S.alvo.n).every(x => x
 // O que ele pergunta quando você escolhe um objeto.
 function pergunta(k, n = 1) {
   const p = impede(k, n), l = requisitos(k, n);
-  const x = nomeAlvo(k, n);
-  if (!p) return varia('pronto', [`Tá tudo aqui pra ${verbo(k).toLowerCase()} ${x}. Minhas mãos tão coçando!`, `Material completo! Hoje tem ${x}.`, `Não falta mais nada pra ${verbo(k).toLowerCase()} ${x}. Bora!`]);
+  const x = nomeAlvo(k, n), v = verbo(k).toLowerCase();
+  if (!p) return varia('pronto', [`Tá tudo aqui pra ${v} ${x}. Deixa eu estalar os dedos!`, `Material completo! Hoje tem ${x}.`, `Não falta mais nada pra ${v} ${x}. Bora!`, `Juntei tudo pra ${v} ${x}. Minhas mãos tão doendo, mas vamos.`, `Tenho tudo pra ${v} ${x}. Já tô aceitando aplausos.`, `Conferi duas vezes: dá pra ${v} ${x}!`, `Tudo separado pra ${v} ${x}. Eu sou muito organizado, né?`, `Pronto pra ${v} ${x}. Se ficar feio, a gente fala que é arte.`, `Olha a pilha que eu juntei! Dá pra ${v} ${x} com folga.`, `Já posso ${v} ${x}. Só me dá um segundo pras costas.`, `Era isso que faltava pra ${v} ${x}. Sai da frente!`, `Já dá pra ${v} ${x}. E eu ganhei um calo novo de brinde.`]);
   return p.diz;
 }
 function mostraFicha(k, n = 1, pai = null) {
@@ -1028,7 +1028,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 32;
+const VERSAO = 33;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -1093,14 +1093,14 @@ const CARTAO = {
   abrigo: ['Quatro paus e um monte de folha. É dele!', ['Dorme no seco, não no chão', 'Um dia vira cabana de verdade']],
   fogueira: ['Luz, calor e jantar.', ['Assa peixe, carne e fruta', 'O fogo espanta a onça de noite']],
   lanca: ['Madeira, pedra afiada e fibra trançada.', ['Pesca no riozinho', 'Caça cutia e capivara', 'Aguenta 22 golpes']],
-  filtro: ['Pedrinha, areia e carvão num cone de fibra.', ['Tira a sujeira da água', 'Depois ferve com pedra quente', 'Água limpa não dá virose']],
+  filtro: ['Pedrinha, areia e carvão num cone de fibra.', ['Tira a sujeira da água', 'Depois ferve na panela de barro', 'Água limpa não dá virose']],
   bau: ['Agora ele tem onde guardar.', ['Tira o peso das costas', 'O que está no baú também serve pra construir']],
   cabaca: ['Um cantil feito pela natureza.', ['Leva 4 goles de água', 'Bebe em qualquer lugar']],
   armadilha: ['Um cesto que o peixe entra e não sai.', ['1 peixe a cada 70 segundos', 'Guarda até 3 peixes']],
   arco: ['Silencioso e certeiro.', ['Caça de longe', 'Acerta 85% das vezes, a lança acerta 60%']],
   cabana: ['Um teto só dele.', ['Dorme na metade do tempo']],
   cavadeira: ['Um galho com a ponta chata.', ['Tira barro do barranco']],
-  panela: ['Barro que virou pedra no fogo.', ['Libera o caldo de peixe', 'O caldo mata a fome e a sede']],
+  panela: ['Barro que virou pedra no fogo.', ['Libera o caldo, que mata a fome e a sede', 'Ferve água e remédio']],
   machadoP: ['Pedra lisa não lasca à toa.', ['3 madeiras por corte, antes eram 2', 'Aguenta 70 golpes']],
   tocha: ['O fogo saiu pra passear.', ['Ilumina bem mais em volta, de noite', 'A onça desiste mais rápido', 'Dá pra entrar na gruta']],
   fornoBarro: ['Uma fogueira de casaco.', ['Segura o calor lá dentro', 'Transforma lenha em carvão']],
@@ -1116,7 +1116,7 @@ const CARTAO = {
   carneD: ['Escura, salgada e cheirosa.', ['Enche mais que a assada', 'Pesa menos da metade']],
   lancaG: ['Vara grossa e ponta do tamanho da mão.', ['A tira de couro seca e aperta', 'Aguenta o peso da preguiça-gigante']],
   roupaC: ['Uma pra cada um. Agora eles têm ombro.', ['A onça machuca só a metade', 'O Felício também ganhou uma']],
-  canoa: ['Um tronco que virou barco.', ['Atravessa o rio a dois', 'Leva até a Outra Margem']],
+  canoa: ['Um tronco que virou barco.', ['Vem com dois remos', 'Leva até a Outra Margem']],
   enxada: ['A terra agora vem até ele.', ['A horta também dá algodão', '4 algodões por colheita']],
   tear: ['Uma teia de aranha com moldura.', ['Transforma algodão em pano']],
   pano: ['A primeira coisa tecida daqui.', ['Vira mochila']],
@@ -1186,13 +1186,13 @@ function serve(tf, dt, dura, pose, k, voltas = 1) {
 function fabrica(tf, dt, dura) {
   const g = Oficina.gesto(tf.k), ponto = Math.min(3, Math.floor((tf.trab || 0) / dura * 4));
   if (g === 'mexer' && Math.random() < dt * 5) lascas(S.x + 20, S.y - 12, ['#fff', '#dff3f5'], 1);
-  return trabalha(tf, dt, dura, g, g === 'assar' ? `${tf.k}:${ponto}` : 'martelo');
+  return trabalha(tf, dt, dura, g, g === 'assar' ? `${tf.k}:${ponto}` : g === 'cavar' && S.tem.enxada ? 'enxada' : 'martelo');
 }
 function lascas(x, y, cores, n = 6) { for (let i = 0; i < n; i++) particulas.push({ x, y, vx: (Math.random() - .5) * 60, vy: -30 - Math.random() * 40, v: .5, cor: sorteia(cores) }); }
 
 const COMENTA = {
-  fruta: ['Estão madurinhas!', 'Essas parecem doces.', 'Só comi uma no caminho.'], madeira: ['Meus braços vão ficar fortes!', 'Madeira da boa!', 'Abri um espaço ali.'],
-  pedra: ['Ufa, como pesa!', 'Essa aqui tem cara de sapo.', 'Dura que nem minha cabeça.'], fibra: ['Dá pra trançar um monte de coisa.', 'Coça um pouco, mas serve.'], minerio: ['Olha como brilha!', 'Isso vai virar ferro!'],
+  fruta: ['Estão madurinhas!', 'Essas parecem doces.', 'Só comi uma no caminho.', 'Peguei só as melhores. O resto fica pros bichos.', 'Meus dedos ficaram roxos de fruta.', 'Uma tava azeda. Eu fiz careta sozinho.'], madeira: ['Meus braços vão ficar fortes!', 'Madeira da boa!', 'Abri um espaço ali.', 'Essa deu trabalho.', 'Tem farpa no meu dedo. Deixa, já somos amigos.', 'Olha essa tora! Fui eu, viu?', 'Essa madeira tá mais pesada que a minha consciência.'],
+  pedra: ['Ufa, como pesa!', 'Essa aqui tem cara de sapo.', 'Dura que nem minha cabeça.', 'Vitória! A pedra nem teve chance.', 'Escolhi as mais simpáticas.', 'Arranquei a pedra do chão. Peso de academia!', 'Olha o peso disso, voz!'], fibra: ['Dá pra trançar um monte de coisa.', 'Um belo maço de mato!', 'Cortei só dois dedos. Tô melhorando.', 'Tô com mato até na orelha.', 'Fibra da comprida, a boa!', 'Minhas mãos tão ardendo, mas veio bastante.'], minerio: ['Olha como brilha!', 'Isso vai virar ferro!'],
 };
 // Quantos golpes cada ferramenta aguenta. Quebrada, só volta a servir depois do conserto na estação.
 const RESISTE = { machado: 45, picareta: 45, machadoP: 70, picaretaP: 70, machadoB: 110, picaretaB: 110, lanca: 22, lancaB: 80, arco: 40, arpao: 60, espada: 90 };
@@ -1249,7 +1249,7 @@ const FAZ = {
     S.energia = Math.max(0, S.energia - .1); alegra(-.15);
     SOM.pega(tf.r); solta(`+${ganho}`, tf.r); ganhaXp(1);
     if (tf.sempre && confereMissao()) conversa(() => fala('heroi', falaMissao(), 'feliz'));
-    return tf.feito >= tf.n && { diz: `Peguei ${qtd(tf.r, tf.feito)}! ${sorteia(COMENTA[tf.r])}`, festa: tf.r, pose: 'feliz' };
+    return tf.feito >= tf.n && { diz: `Peguei ${qtd(tf.r, tf.feito)}! ${varia('fim' + tf.r, COMENTA[tf.r])}`, festa: tf.r, pose: 'feliz' };
   },
   fazer(tf, dt) {
     const R = RECEITAS[tf.k];
@@ -1282,7 +1282,7 @@ const FAZ = {
     ganhaXp(R.repete ? 3 : 8); SOM.pronto(); lascas(lugar.x, lugar.y - 16, ['#ffd45c', '#fff', '#ff9b3d'], 14);
     tf.resta -= rende(tf.k); if (tf.resta > 0) return false;
     if (S.alvo && S.alvo.k === tf.k) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = !auto; }
-    return { diz: tf.novo && FEITO[tf.k] ? FEITO[tf.k] : tf.k === 'roupa' ? 'Finalmente vestido! Descanse em paz, tanguinha.' : `${rabugento() ? varia('fizRab', ['Pronto. Satisfeito?', 'Tá aí. Não precisa agradecer, você nunca agradece.', 'Fiz. Ficou bom, infelizmente.']) : varia('fiz', ['Eu que fiz!', 'Ficou melhor do que eu esperava.', 'Pode aplaudir, voz.', 'Obra-prima!'])} ${tf.n > 1 ? `Saíram ${qtd(tf.k, tf.n)}.` : `Olha só que ${R.n}!`}`, pose: rabugento() && tf.k !== 'roupa' ? 'falar' : 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && (tf.novo || !R.repete) && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
+    return { diz: tf.novo && FEITO[tf.k] ? FEITO[tf.k] : tf.k === 'roupa' ? 'Finalmente vestido! Descanse em paz, tanguinha.' : `${rabugento() ? varia('fizRab', ['Pronto. Satisfeito?', 'Tá aí. Não precisa agradecer, você nunca agradece.', 'Fiz. Ficou bom, infelizmente.']) : varia('fiz', ['Eu que fiz!', 'Ficou melhor do que eu esperava.', 'Pode aplaudir, voz.', 'Obra-prima!', 'Nem doeu. Mentira, doeu.', 'Ficou torto só de um lado.', 'Minhas mãos merecem um descanso depois dessa.', 'Isso aqui devia ir pra um museu.', 'Nem eu acreditei que ia dar certo.'])} ${tf.n > 1 ? `Saíram ${qtd(tf.k, tf.n)}.` : `Olha só que ${R.n}!`}`, pose: rabugento() && tf.k !== 'roupa' ? 'falar' : 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && (tf.novo || !R.repete) && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
   },
   horta(tf, dt) {
     if (!S.tem.horta) return responde({ t: 'horta' });
@@ -1293,12 +1293,12 @@ const FAZ = {
       if (!trabalha(tf, dt, 2, 'pegar')) return false;
       const da = daHorta(), raiz = da.mandioca && !S.viu.mandioca; if (raiz) S.viu.mandioca = S.tempo;
       H.t = -1; H.regada = false; S.colheitas++; ganhaXp(6); for (const [r, n] of Object.entries(da)) { S.inv[r] += n; solta(`+${n}`, r); } SOM.pega();
-      return { diz: raiz ? 'Olha o tamanho dessa raiz! É mandioca, voz! Eu conheço isso!' : da.mandioca ? varia('colhe2', ['Colhi fruta e arranquei mandioca. Hoje a terra caprichou.', 'Colhi fruta e uma nuvem de algodão. Essa horta tá chique!']) : da.algodao ? 'Colhi fruta e uma nuvem de algodão. Essa horta tá chique!' : 'Colhi 8 frutinhas da horta! Já dá pra plantar de novo.', pose: 'feliz', festa: 'fruta' };
+      return { diz: raiz ? 'Olha o tamanho dessa raiz! É mandioca, voz! Eu conheço isso!' : da.mandioca ? varia('colhe2', ['Colhi fruta e arranquei mandioca. Hoje a terra caprichou.', 'A terra trabalhou, e eu levo a fama. Combinado.', 'Enchi os braços! Cada raiz tem o tamanho do meu pé.', 'Plantei uma fruta e saiu tudo isso. Que negócio bom!', ...(da.algodao ? ['Olha essa colheita! Tem roupa em cima e comida embaixo da terra.', 'Colhi fruta e uma nuvem de algodão. Essa horta tá chique!'] : [])]) : da.algodao ? 'Colhi fruta e uma nuvem de algodão. Essa horta tá chique!' : 'Colhi 8 frutinhas da horta! Já dá pra plantar de novo.', pose: 'feliz', festa: 'fruta' };
     }
     if (H.t < 0) {
       if (!S.inv.fruta) return { diz: 'Plantar o quê, ar? Não tem nem uma frutinha pra semente.', menu: [{ txt: 'Buscar frutinha e plantar', ordens: [{ t: 'pegar', r: 'fruta', n: 1 }, { t: 'horta' }] }], pergunta: 'Busco a semente?' };
       // Primeiro abre a cova, depois põe a semente.
-      if (!tf.cavou) { if (!trabalha(tf, dt, 1.7, 'cavar')) return false; tf.cavou = true; }
+      if (!tf.cavou) { if (!trabalha(tf, dt, 1.7, 'cavar', S.tem.enxada ? 'enxada' : null)) return false; tf.cavou = true; }
       if (!trabalha(tf, dt, 1.3, 'pegar', 'semente')) return false;
       S.inv.fruta--; H.t = 0; H.regada = false; ganhaXp(3);
       return { diz: 'Plantei! Se eu regar, cresce no dobro da velocidade.', pose: 'feliz', festa: 'broto' };
@@ -1432,12 +1432,12 @@ const FAZ = {
       if (!tf.ferveu) {
         if (!andaAte(tf, LUGAR.fogueira.x - 34, LUGAR.fogueira.y + 4, dt)) return false;
         heroi.dir = 'dir'; if (Math.random() < dt * 9) lascas(S.x + 14, S.y - 10, ['#fff', '#dff3f5'], 1);
-        if (!trabalha(tf, dt, 3, 'ferver')) return false;
+        if (!trabalha(tf, dt, 3, S.tem.panela ? 'mexer' : 'ferver', 'agua')) return false;
         tf.ferveu = true;
       }
       if (!serve(tf, dt, 2.4, 'beber', 'cuia')) return false;
       S.sede = 100; if (S.tem.cabaca) S.inv.agua = 4; SOM.gole();
-      if (!S.aulas.ferveu) { S.aulas.ferveu = true; return { diz: 'Pedra quente dentro da água... e ela FERVEU! Sem panela!', pose: 'susto', festa: 'agua', cena: CENAS.ferveu }; }
+      if (!S.aulas.ferveu) { S.aulas.ferveu = true; return { diz: S.tem.panela ? 'Olha as bolhas! Hoje o prato do dia é ÁGUA.' : 'Pedra quente dentro da água... e ela FERVEU! Sem panela!', pose: 'susto', festa: 'agua', cena: CENAS.ferveu }; }
       return { diz: poucas('limpa', ['Água limpinha! Minha barriga agradece.', 'Filtrada e fervida. Agora eu sou chique.', 'Demora mais, mas não me manda pra moita.']), pose: 'feliz', festa: 'agua' };
     }
     if (tf.y === undefined) tf.y = Math.max(180, Math.min(350, S.y));
@@ -1446,7 +1446,7 @@ const FAZ = {
     if (S.tem.filtro && S.tem.fogueira) { if (!trabalha(tf, dt, 1.4, 'pegar', 'cuia')) return false; SOM.gole(); S.achouRio = true; S.idasRio++; tf.busca = true; tf.andando = 0; return false; }
     if (!serve(tf, dt, 3.4, 'beber', 'mao', 2)) return false;
     // Nos primeiros dias a água só parece boa. O enjoo vem depois de ele insistir.
-    S.cru++; S.idasRio++; if (S.diaCru === null) S.diaCru = S.tempo; const pesou = S.tempo - S.diaCru > DIA * 1.4;
+    S.cru++; S.idasRio++; if (S.diaCru === null) S.diaCru = S.tempo; const pesou = S.tem.panela && S.tempo - S.diaCru > DIA * 1.4;
     if (pesou) S.enjoo = 45; S.sede = 100; if (S.tem.cabaca) S.inv.agua = 4;
     if (S.achouRio) return { diz: S.tem.cabaca && !pesou ? poucas('enche', ['Matei a sede e enchi a cabaça!']) : !pesou ? poucas('boa', ['Essa água do rio é uma beleza. Bebo direto, nem precisa de copo!', 'Lá vim eu de novo até o rio. Isso cansa, viu?']) : varia('crua', ['Matei a sede! Mas essa água desceu dando cambalhota.', 'Aah! Geladinha... Ué, por que minha barriga roncou?', 'Refrescou. Só que agora eu tô meio enjoado.', 'A sede foi embora e chegou o enjoo. Que troca, hein?']), pose: pesou ? 'pensar' : 'feliz', festa: 'agua' };
     S.achouRio = true; ganhaXp(5);
@@ -1553,7 +1553,7 @@ const FAZ = {
     if (tempo !== tf.tempo) { tf.tempo = tempo; tf.nota = Math.max(0, Math.min(6, tf.nota + sorteia([-2, -1, -1, 1, 1, 2]))); if (tempo % 8 !== 7) { bip([[523, 587, 659, 784, 880, 1047, 1175][tf.nota], 0, .3, 'sine', .07]); letreiros.push({ txt: '♪', x: S.x + (tempo % 2 ? 16 : -22), y: S.y - 34, v: 1 }); } }
     if (!trabalha(tf, dt, 6 * ritmo(), 'tocar')) return false;
     alegra(35); S.energia = Math.max(0, S.energia - 1);
-    return { diz: varia('tocou', ['Fiuuu! Essa até o vento parou pra ouvir.', 'Toquei, e ninguém jogou pedra. Já é sucesso.', 'Errei três notas. Ninguém percebeu, né, voz?', 'Olha, voz! Já sai música, e não só vento.']), pose: 'feliz' };
+    return { diz: varia('tocou', ['Fiuuu! Essa até o vento parou pra ouvir.', 'Toquei, e ninguém jogou pedra. Já é sucesso.', 'Errei três notas. Ninguém percebeu, né, voz?', 'Olha, voz! Já sai música, e não só vento.', 'Essa eu inventei agora. Dá pra perceber?', 'Acho que o passarinho respondeu. Ou reclamou.', 'Fiquei sem ar no final. Mas foi um final bonito.']), pose: 'feliz' };
   },
   passear(tf, dt) {
     while (!tf.x) { const x = 60 + Math.random() * (L - 120), y = NEBLINA + 30 + Math.random() * (A - NEBLINA - 60); if (altura(x, y) > .08) { tf.x = x; tf.y = y; } }
@@ -1626,17 +1626,13 @@ FAZ.expedicao = (tf, dt) => {
   if (tf.feito < quanto) {
     const f = E.com === 'picareta' ? melhor('picareta') : null, corta = tf.dois ? melhor('machado') : null, leva = quanto / E.q * 2;
     heroi.dir = 'dir'; tf.bate = (tf.bate || 0) + dt;
-    if (tf.bate > .42) { tf.bate = 0; if (E.com || tf.dois) { SOM.bate(); lascas(S.x + 20, S.y - 14, tf.dois ? ['#d4e88a', '#9cbf4a'] : tf.k === 'gruta' ? ['#5fbf8a', '#aab6bd'] : ['#a9a39b', '#b8683f'], 4); } else { SOM.gole(); lascas(S.x + 8, S.y - 4, ['#9fe0f0', '#fff'], 4); } }
-    if (!trabalha(tf, dt, 1.5, f ? 'minerar' : corta ? 'cortar' : E.com ? 'cavar' : 'pegar', f || corta || (E.com ? 'enxada' : null))) return false;
-    if (f || corta) gasta(f || corta);
-    tf.feito += leva; S.inv[E.r] += leva; solta(`+${leva}`, E.r); SOM.pega('pedra'); ganhaXp(3);
     return false;
   }
   heroi.pose = 'andar'; heroi.dir = 'esq'; tf.volta += dt * (tf.dois ? 1 : passo()); tf.anda = Math.max(0, IDA * (1 - tf.volta / VOLTA)); progresso = null;
   if (tf.volta < VOLTA) return false;
   if (tf.dois) Object.assign(amigo, { x: S.x - 24, y: S.y + 3 });
   tf.longe = false; S.viagens[tf.k] = (S.viagens[tf.k] || 0) + 1; alegra(8); ganhaXp(nova ? 12 : 4);
-  return { diz: nova ? 'Casa! Nunca fiquei tão feliz de ver essa areia.' : varia('voltei', [`Cheguei! Trouxe ${qtd(E.r, quanto)}.`, `Voltei inteiro e com ${qtd(E.r, quanto)}. Pode contar.`]), pose: 'feliz', festa: E.r, cena: nova ? tf.dois ? CENAS_GENTE.exped_margem_volta[0] : CENAS[`${tf.k}_volta`] : null, cartao: nova && { selo: 'Lugar novo!', ic: E.r, nome: E.n, txt: E.txt, efeitos: [`Trouxe ${qtd(E.r, quanto)}`] } };
+  return { diz: nova ? 'Casa! Nunca fiquei tão feliz de ver essa areia.' : varia('voltei', [`Cheguei! Trouxe ${qtd(E.r, quanto)}.`, `Voltei inteiro e com ${qtd(E.r, quanto)}. Pode contar.`, 'Voltei! A base ficou me esperando quietinha.', 'Cheguei com as pernas moles e as mãos cheias.', 'Já conheço cada pedra desse caminho. Umas duas até me cumprimentam.', 'Missão cumprida! Agora me deixa sentar um minutinho.']), pose: 'feliz', festa: E.r, cena: nova ? tf.dois ? CENAS_GENTE.exped_margem_volta[0] : CENAS[`${tf.k}_volta`] : null, cartao: nova && { selo: 'Lugar novo!', ic: E.r, nome: E.n, txt: E.txt, efeitos: [`Trouxe ${qtd(E.r, quanto)}`] } };
 };
 FAZ.encena = encena;
 const cena = async l => { for (const [q, x, pose] of l) await fala(q, x, pose); };
@@ -1676,7 +1672,8 @@ function atualiza(dt) {
   if (S.virose) {
     S.energia = Math.max(0, S.energia - dt * .12);
     if ((S.moita += dt) > 50 && !longe() && !conversando && !fila.some(f => ['moita', 'fugir', 'dormir', 'soro'].includes(f.t))) { S.moita = 0; fila.unshift({ t: 'moita', auto: true }); }
-  } else if (!S.tem.filtro && S.tem.fogueira && S.cru >= 2 && S.tempo - (S.diaCru || 0) > DIA * 2.2 && (S.incuba += dt) > 3 && !(fila[0] && fila[0].t === 'encena') && !conversando && !quemFala && !pendente && !fechaCartao && !onca && !longe() && heroi.pose !== 'dormir') adoece();
+    // Só adoece quem já tem panela: sem vasilha não dá pra ferver o soro.
+  } else if (!S.tem.filtro && S.tem.panela && S.cru >= 2 && S.tempo - (S.diaCru || 0) > DIA * 2.2 && (S.incuba += dt) > DIA * .4 && !(fila[0] && fila[0].t === 'encena') && !conversando && !quemFala && !pendente && !fechaCartao && !onca && !longe() && heroi.pose !== 'dormir') adoece();
   if (S.tem.armadilha && S.covo.n < 3 && (S.covo.t += dt) > 70) S.covo = { t: 0, n: S.covo.n + 1 };
   if (tiro && (tiro.t += dt * 3.5) >= 1) { const f = tiro.fim; tiro = null; f(); }
   // O cansaço segue o sol: acorda inteiro e lá pelas 8 da noite já está caindo de sono.
@@ -1836,6 +1833,7 @@ function pinta() {
   amigo.tela = null;
   if (longe()) (fila[0].palco && !fila[0].k ? pintaCaca : pintaViagem)(Math.round(S.x) + ox, Math.round(S.y) + oy, fila[0]);
   if (naCasa) pintaQuarto(Math.round(S.x) + ox, Math.round(S.y) + oy, fila[0]);
+  if (flores) pintaFlores(Math.round(S.x) + ox, Math.round(S.y) + oy);
   for (const p of particulas) { ctx.fillStyle = p.cor; ctx.fillRect(Math.round(p.x) + ox, Math.round(p.y) + oy, 2, 2); }
   const hx = Math.round(S.x) + ox, hy = Math.round(S.y) + oy;
 
@@ -1908,7 +1906,7 @@ function mexeOnca(dt) {
   if (onca.vai || dentro || onca.t > (S.tem.tocha ? 5 : 12) || casa < 75 || !(hora() >= 18.5 || hora() < 5)) { onca.vai = true; onca.x -= onca.lado * 70 * dt; if (Math.abs(onca.x - S.x) > 260) { onca = null; calmaria = 100; } return; }
   const dx = S.x - onca.x, dy = S.y - onca.y, d = Math.hypot(dx, dy);
   onca.lado = Math.sign(dx) || 1; onca.x += dx / d * 72 * dt; onca.y += dy / d * 72 * dt;
-  if (d < 26 && inteira('espada')) { onca.vai = true; onca.lado *= -1; gasta('espada'); SOM.bate(); lascas((S.x + onca.x) / 2, S.y - 20, ['#fff0a0', '#e6b52e'], 8); conversa(async () => { fala('heroi', varia('espada', ['Ela olhou a espada, olhou pra mim e foi embora. Pensa bem, moça!', 'Eu nem precisei usar! Só levantei a espada e fiz cara de bravo.']), 'feliz'); }); }
+  if (d < 26 && inteira('espada')) { onca.vai = true; onca.lado *= -1; gasta('espada'); SOM.bate(); lascas((S.x + onca.x) / 2, S.y - 20, ['#fff0a0', '#e6b52e'], 8); conversa(async () => { fala('heroi', varia('espada', ['Ela olhou a espada, olhou pra mim e foi embora. Pensa bem, moça!', 'Eu nem precisei usar! Só levantei a espada e fiz cara de bravo.', 'A onça bocejou e deu meia-volta. Vou fingir que foi medo.', 'Isso, vai pra casa! E avisa as suas amigas!', 'Meu joelho tremeu inteiro, mas a espada não. Boa, espada!', 'Ela viu o brilho e mudou de ideia. Bronze também espanta gato.']), 'feliz'); }); }
   else if (d < 14) { onca.vai = true; onca.lado *= -1; S.vida = Math.max(0, S.vida - (S.tem.roupaC ? 17 : 35)); alegra(-15); lascas(S.x, S.y - 20, ['#e0433c'], 8); conversa(async () => { fala('heroi', 'AI! Ela me arranhou! Isso não é um jogo, voz, isso DÓI!', 'susto'); }); }
 }
 function mexeBichos(dt) {
@@ -1997,6 +1995,53 @@ function pintaViagem(hx, hy, tf) {
     if (!tf.apagou) { ctx.drawImage(ICONES.tocha, hx - 24, hy - 46, 18, 18); }
     g.addColorStop(0, tf.apagou ? 'rgba(10,8,20,.55)' : 'rgba(255,170,70,.14)'); g.addColorStop(1, `rgba(10,8,20,${tf.apagou ? .96 : .8})`); ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
   }
+}
+// Primavera: a câmera desce pro meio das flores, o vento passa e só depois ele fala.
+let flores = null;
+const veFlores = x => conversa(async () => {
+  document.body.classList.add('cenario'); flores = { t0: performance.now(), fim: Infinity }; poseConversa = 'olhar';
+  await espera(2600); await fala('heroi', x, 'feliz'); poseConversa = 'olhar'; await espera(1500);
+  flores.fim = performance.now(); document.body.classList.remove('cenario');
+});
+// Todas nativas do Brasil: salsa-da-praia, onze-horas, petúnia e, no fundo, o ipê-amarelo.
+const petalas = (w, raio, k, cor, miolo, n) => desenho(w, w, ({ r, bola }) => {
+  const m = w >> 1; for (let i = 0; i < n; i++) { const g = -Math.PI / 2 + i * Math.PI * 2 / n; bola(Math.round(m + Math.cos(g) * raio), Math.round(m + Math.sin(g) * raio), Math.round(k), Math.round(k), cor); }
+  for (let i = 0; i < n; i++) { const g = -Math.PI / 2 + (i + .5) * Math.PI * 2 / n; r(Math.round(m + Math.cos(g) * raio * .8), Math.round(m + Math.sin(g) * raio * .8), 1, 1, cor[2]); }
+  bola(m, m, 2, 2, [miolo[0], miolo[0], miolo[1]]); r(m, m, 1, 1, miolo[1]);
+});
+const FLOR = {
+  salsa: petalas(17, 5.2, 3.6, ['#f7b4ea', '#e07ed2', '#b2549f'], ['#8d2f86', '#6d2168'], 5),
+  onze: petalas(15, 4.6, 2.9, ['#ff9a80', '#f0523f', '#b8322c'], ['#fff0a0', '#ffc53d'], 5),
+  petunia: petalas(15, 4.4, 3.1, ['#ffffff', '#f3eefc', '#c4b8e0'], ['#f0e27a', '#c9b23e'], 5),
+  ipe: desenho(58, 62, ({ r, bola, linha }) => { linha(29, 60, 28, 32, 5, '#6d4a35'); linha(28, 40, 14, 24, 3, '#6d4a35'); linha(29, 38, 44, 22, 3, '#6d4a35'); [[14, 20, 11], [29, 13, 13], [44, 20, 11], [21, 28, 9], [37, 29, 9]].forEach(([x, y, k]) => bola(x, y, k, k - 2, ['#ffe873', '#f8c62e', '#d69a1c'])); for (let i = 0; i < 26; i++) r(6 + i * 17 % 46, 6 + i * 11 % 27, 2, 2, i % 2 ? '#fff3a8' : '#c98a14'); }),
+};
+function pintaFlores(hx, hy) {
+  const agora = performance.now(), t = (agora - flores.t0) / 1000, sai = (agora - flores.fim) / 1000; if (sai > .7) { flores = null; return; }
+  const v = Math.min(1, t / .7, 1 - sai / .7), r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h)); };
+  // A rajada atravessa a tela da esquerda pra direita: cada flor se deita na sua vez.
+  const vento = x => 2.2 * Math.sin(relogio * 1.7 + x * .02) + 7 * Math.max(0, Math.sin(relogio * 1.15 - x * .012)) ** 3, y = hy + 2;
+  ctx.save(); ctx.globalAlpha = v;
+  r(0, 0, vw, vh, '#a9def0'); r(0, y - 80, vw, 90, '#cdeef0'); r(vw - 52, 26, 22, 22, '#fff3b8'); r(vw - 48, 22, 14, 30, '#fff3b8');
+  for (let i = 0; i < 4; i++) { const x = (i * 97 + relogio * 5) % (vw + 60) - 50, c = 20 + i * 41 % 90; r(x, c, 42, 7, '#eefafc'); r(x + 9, c - 5, 20, 6, '#fff'); }
+  for (let i = 0; i <= vw / 6; i++) { const h = 58 + Math.sin(i / 7) * 16 + Math.sin(i / 3) * 4; r(i * 6, y - h, 6, h, '#86bfa2'); }
+  for (let i = 0; i <= vw / 5; i++) { const h = 28 + Math.sin(i / 9 + 2) * 9; r(i * 5, y - h, 5, h, '#6fae5c'); }
+  [[.1, 14], [.86, 9]].forEach(([p, b]) => ctx.drawImage(FLOR.ipe, Math.round(vw * p - 29), Math.round(y - 62 - b)));
+  r(0, y - 12, vw, vh, '#7fbb52');
+  const pe = (n, a, b, tam) => { for (let i = 0; i < n; i++) {
+    const x = (i * .618 % 1) * (vw + 20) - 10 + hash(i, a) * 8, z = y + b + i / n * tam, h = 9 + hash(i, a + 1) * 9 + b * .12, d = vento(x) * (h / 14), f = [FLOR.salsa, FLOR.onze, FLOR.petunia][i % 3];
+    for (let j = 0; j < h; j += 2) r(x + d * (j / h) ** 2, z - j - 2, 2, 2, '#3f8a3c'); r(x - 4, z - 4, 4, 2, '#4f9a40'); r(x + 3, z - 6, 4, 2, '#4f9a40');
+    ctx.drawImage(f, Math.round(x + d - f.width / 2 + 1), Math.round(z - h - f.height / 2 - 1));
+  } };
+  for (let i = 0; i < vw * .7; i++) { const x = hash(i, 21) * vw, z = y - 8 + hash(i, 22) * (vh - y + 8); r(x + vento(x) * .3, z - 4, 1, 5, i % 2 ? '#5d9a40' : '#a2d46a'); }
+  pe(Math.round(vw / 11), 31, -7, 6);
+  const P = POSES[poseConversa] || POSES.olhar, q = quadroHeroi(poseConversa || 'olhar', Math.floor(relogio * P.v) % P.q, heroi.dir, vesteDele(), null);
+  r(hx - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(q, Math.round(hx - q.width / 2), hy - 48);
+  pe(Math.round(vw * (vh - y) / 620), 41, 14, vh - y + 14);
+  // Pétalas na rajada e uma borboleta passeando.
+  for (let i = 0; i < 26; i++) { const x = (hash(i, 51) * vw + relogio * (34 + hash(i, 52) * 40)) % (vw + 20) - 10, z = (hash(i, 53) * vh + relogio * 11 + Math.sin(relogio * 2 + i) * 9) % vh; r(x, z, 3, 2, ['#ffe873', '#f0a6e0', '#fff'][i % 3]); }
+  const bx = hx + 34 + Math.sin(relogio * .9) * 30, by = hy - 46 + Math.sin(relogio * 2.3) * 12, asa = Math.floor(relogio * 9) % 2 ? 4 : 2;
+  r(bx - asa, by - 3, asa, 5, '#4aa8ff'); r(bx + 1, by - 3, asa, 5, '#4aa8ff'); r(bx, by - 3, 1, 6, PRETO);
+  ctx.restore();
 }
 const sombraNoite = criaTela(1, 1), sn = sombraNoite.getContext('2d');
 function pintaClima(ox, oy) {
@@ -2146,6 +2191,9 @@ function comecaJogo(texto) {
 // Quem já tinha ferro no jogo antigo recebe o mesmo degrau em bronze.
 function atualizaSalvo() {
   Object.assign(S.sabe, { lanca: true, lasca: true, corda: true, fogueira: true, abrigo: true }); if (S.tem.cabana) S.tem.abrigo = true; if (S.cru && S.diaCru === null) S.diaCru = S.tempo - DIA;
+  // Doente sem panela não tinha como fazer o soro nem viajar atrás de barro: sara, e a virose fica pra depois.
+  if (S.virose && !S.tem.panela) { Object.assign(S, { virose: 0, viroses: 0, enjoo: 0, moita: 0 }); if (S.alvo && S.alvo.k === 'soro') S.alvo = null; }
+  if (!S.tem.panela) S.incuba = 0;
   const vira = { fornalha: 'fornoMetal', machadoF: 'machadoB', picaretaF: 'picaretaB' };
   for (const l of [S.tem, S.sabe, S.uso]) for (const [a, b] of Object.entries(vira)) if (a in l) { l[b] = l[a]; delete l[a]; }
   if (S.tem.fornoMetal) for (const k of ['fole', 'fornoBarro']) S.tem[k] = S.sabe[k] = true;
