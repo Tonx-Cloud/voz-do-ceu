@@ -197,7 +197,7 @@ const AULAS = {
   tear: 'Como a aranha: estica os fios na moldura e trança por dentro, senão não vira tecido firme.',
   pano: 'Torce o algodão pra virar fio firme, igual à fibra. Sem torcer, ele desfia no tear.',
   panelaB: 'Bronze amassa, mas não se espatifa. Bate até ficar fininho.',
-  facaB: 'Agora você tem uma faca de verdade. Anda com a ponta pra baixo.',
+  facaB: 'Afia um lado só e prende bem o cabo. Depois, anda com a ponta pra baixo.',
   lancaB: 'Faz a ponta oca atrás, como um dedal, e enfia a vara dentro dela.',
   pilao: 'Soca a raiz no fundo de um tronco cavado. Esmagada, ela vira a massa do beiju.',
   pao: 'Mandioca-brava crua é veneno. Soca, espreme, joga o caldo fora e assa a massa.',

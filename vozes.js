@@ -95,7 +95,7 @@ const VOZES = {
  "Como a aranha: estica os fios na moldura e trança por dentro, senão não vira tecido firme.": "9937c4a5cc.mp3",
  "Torce o algodão pra virar fio firme, igual à fibra. Sem torcer, ele desfia no tear.": "3018a00720.mp3",
  "Bronze amassa, mas não se espatifa. Bate até ficar fininho.": "35d567c929.mp3",
- "Agora você tem uma faca de verdade. Anda com a ponta pra baixo.": "85173ad2c1.mp3",
+ "Afia um lado só e prende bem o cabo. Depois, anda com a ponta pra baixo.": "0a2fc5b0f0.mp3",
  "Faz a ponta oca atrás, como um dedal, e enfia a vara dentro dela.": "1aa9db6c2a.mp3",
  "Soca a raiz no fundo de um tronco cavado. Esmagada, ela vira a massa do beiju.": "b312616536.mp3",
  "Mandioca-brava crua é veneno. Soca, espreme, joga o caldo fora e assa a massa.": "d94354bb44.mp3",
