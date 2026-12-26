@@ -204,6 +204,8 @@ const VOZES = {
  "Então olha pra frente. O tempero está todo aí.": "ec540c4b3e.mp3",
  "Porque você bebeu. Agora você vai ferver, até a água ir embora toda.": "6cefb12926.mp3",
  "É muita água pra pouco sal mesmo. Guarda bem. Ele tempera, e carne com sal demora a estragar.": "43223ce773.mp3",
+ "E por que ela está tão emburrada?": "c2d4db8c6f.mp3",
+ "Está tudo aí dentro. E eu estou enxergando mais longe. Tem uma gruta atrás do morro.": "ecda68711d.mp3",
  "Fala pra ele que eu não tinha pensado nessa.": "c96c99deed.mp3",
  "Pensa no peso dela. Onde é que um bicho pesado perde a força?": "8d95f8e21c.mp3",
  "Um chama e o outro espera. Eu olho de cima.": "c5d6f10c18.mp3",

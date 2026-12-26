@@ -42,6 +42,19 @@ OBJ.defumador = [0, 1, 2].map(n => desenho(48, 62, ({ r, linha }) => {
 }));
 // Quadrado, pra não achatar no cartão e no "aprendeu".
 ICONES.defumador = (() => { const c = document.createElement('canvas'); c.width = c.height = 62; c.getContext('2d').drawImage(OBJ.defumador[0], 7, 0); return c; })();
+// Oito buracos em roda numa pedra chata. Cada cabeça tem o seu.
+const BURACOS = Array.from({ length: 8 }, (_, i) => { const a = i / 8 * Math.PI * 2 - Math.PI / 2; return [Math.round(36 + Math.cos(a) * 25), Math.round(18 + Math.sin(a) * 11)]; });
+OBJ.laje = desenho(74, 40, ({ r, bola }) => {
+  bola(36, 20, 35, 18, ['#9aa3a0', '#828b8b', '#626b70']); bola(36, 17, 33, 16, ['#b9c0b8', '#a4aca8', '#8d9695']);
+  for (let i = 0; i < 22; i++) r(8 + i * 17 % 56, 6 + i * 7 % 22, 3 + i % 3, 1, i % 3 ? '#949d9b' : '#cdd3ca'); r(46, 24, 9, 1, '#747d80'); r(20, 9, 1, 6, '#747d80'); r(5, 23, 6, 2, '#6f9a55'); r(60, 11, 5, 2, '#6f9a55');
+  BURACOS.forEach(([x, y]) => { bola(x, y, 5, 3, ['#4a5056', '#3d434a', '#30353c']); r(x - 3, y + 2, 7, 1, '#cdd3ca'); });
+});
+OBJ.emburrado = desenho(20, 24, ({ r, bola }) => {
+  bola(9, 11, 8, 11, ['#b4b7ab', '#959a92', '#6f756f']); r(3, 13, 12, 8, '#959a92'); r(3, 20, 12, 2, '#6f756f'); r(1, 9, 2, 6, '#858b84'); r(16, 9, 2, 6, '#6f756f');
+  r(3, 8, 5, 2, '#565c58'); r(11, 8, 5, 2, '#565c58'); r(7, 9, 2, 1, '#565c58'); r(10, 9, 2, 1, '#565c58'); r(4, 10, 3, 2, '#2f3436'); r(12, 10, 3, 2, '#2f3436');
+  r(8, 10, 3, 5, '#b4b7ab'); r(8, 15, 3, 1, '#6f756f'); r(6, 17, 7, 1, '#3d4344'); r(5, 18, 1, 2, '#3d4344'); r(13, 18, 1, 2, '#3d4344'); r(4, 3, 4, 1, '#d2d4c8'); r(12, 5, 3, 1, '#6f9a55');
+});
+ICONES.emburrado = OBJ.emburrado;
 OBJ.garra = desenho(12, 12, ({ r }) => { [1, 4, 7].forEach(x => { r(x, 1, 2, 6, '#fdf6e0'); r(x + 1, 6, 1, 3, '#d8ccb0'); }); r(0, 0, 10, 2, '#8a5a33'); });
 Object.assign(ICONES, {
   pele: desenho(24, 24, ({ r, bola }) => { bola(11, 11, 8, 9, PELO); r(2, 3, 5, 5, '#85633f'); r(17, 3, 5, 5, '#85633f'); r(3, 17, 5, 4, '#634728'); r(16, 17, 5, 4, '#634728'); for (let i = 0; i < 12; i++) r(5 + i * 5 % 13, 4 + i * 7 % 14, 1, 3, i % 2 ? '#c9a27a' : '#634728'); }),
@@ -112,7 +125,7 @@ function mexeAmigo(dt) {
   if (andaAmigo(l.x + (S.tanque ? -28 : 36), l.y + 8, dt)) { amigo.pose = S.tanque && h > 7 && h < 9 ? 'mexer' : amigo.t % 14 < 4 ? 'pensar' : 'parado'; amigo.dir = S.tanque ? 'dir' : 'baixo'; }
   // No automático, quem divide o trabalho é o próprio jogo: pede o que está mais em falta.
   if (auto && S.viu.amigo_trato && h > 6 && h < 17 && livreProPapo() && relogio - (amigo.parou || 0) > 9) {
-    const r = Object.keys(TAREFAS_AMIGO).filter(r => r !== 'peixe' || S.tem.fogueira).sort((a, b) => S.inv[a] / TAREFAS_AMIGO[a][1] - S.inv[b] / TAREFAS_AMIGO[b][1])[0];
+    const r = Object.keys(TAREFAS_AMIGO).filter(r => r !== 'peixe' || S.tem.fogueira && precisaPeixe()).sort((a, b) => S.inv[a] / TAREFAS_AMIGO[a][1] - S.inv[b] / TAREFAS_AMIGO[b][1])[0];
     if (S.inv[r] < TAREFAS_AMIGO[r][1] * 3) dividir(r);
   } else if (livreProPapo() && relogio - ultimoPapo > 150 && S.viu.amigo_trato && Math.hypot(S.x - amigo.x, S.y - amigo.y) < 90) { ultimoPapo = relogio; conversa(() => cenaGente(fila.length ? 'junto_trabalho' : 'junto_mania')); }
 }
@@ -155,11 +168,18 @@ const diz = (id, de, ate, aoFalar) => ({ diz: [id, de, ate, aoFalar] }), faz = f
 const naFogueira = () => [LUGAR.fogueira.x - 28, LUGAR.fogueira.y + 10], naCabana = () => [LUGAR.cabana.x + 16, LUGAR.cabana.y + 36], arvorePerto = () => { const n = perto(nos.filter(n => n.q && n.tipo === 'arvore')) || S; return [n.x + 18, n.y + 2]; };
 const arruma = l => { for (let i = nos.length; i--;) if (Math.abs(nos[i].x - l.x) < 36 && nos[i].y > l.y - 36 && nos[i].y < l.y + 24) nos.splice(i, 1); };
 const ganhaCoisa = (r, n) => { S.inv[r] += n; if (S.tem.bau) S.bau[r] = (S.bau[r] || 0) + n; solta(`+${n}`, r); };
+// A clareira fica fora do mapa, no fundo da mata: só se chega lá viajando.
+const SAIDA_MATA = [214, 118];
 const HISTORIA = [
   { id: 'lerdeza_arbusto', ok: () => S.nivel >= 3 && S.viuPreguica && claro() && !viu('lerdeza_horta') },
   { id: 'lerdeza_noite', ok: () => S.nivel >= 5 && conheceu() && S.tem.cabana && S.tem.fogueira && hora() >= 19.3 && hora() < 21 && !viu('lerdeza_golpe') },
   { id: 'lerdeza_horta', ok: () => S.nivel >= 7 && conheceu() && S.tem.horta && S.horta.t > 5 && claro(), passos: () => [vai(() => [LUGAR.horta.x + 40, LUGAR.horta.y + 8]), faz(() => { S.horta = { t: -1, regada: false }; }), diz('lerdeza_horta')] },
   { id: 'lerdeza_espanta', ok: () => S.nivel >= 9 && outroDia('lerdeza_horta') && S.tem.panela && S.tem.tocha && claro() && !viu('lerdeza_golpe') },
+  { id: 'reliquia_1_acha', ok: () => S.nivel >= 8 && hora() > 5.8 && hora() < 13 && S.sede > 50 && S.fome > 40 && !(S.enjoo > 0), passos: () => { const sabia = S.viagens.gruta; return [
+    vai(() => SAIDA_MATA, 0, 60, 6), faz(tf => { amigo.ir = null; Object.assign(tf, { k: 'altar', anda: 0 }); }), { palco: 'altar' }, { anda: .5 },
+    faz(tf => { tf.chao = true; SOM.bate(); lascas(S.x + 14, S.y - 4, ['#c3cbc9', '#8cc152'], 10); }), diz('reliquia_1_acha'), faz(tf => { tf.chao = false; tf.leva = 'emburrado'; }), { anda: 1 },
+    diz('reliquia_1_praia', 0, 1), { trab: [1.4, 'pegar', null, 'dir'] }, faz(tf => { tf.leva = null; S.reliquias[1] = 1; S.viu.reliquia_1_praia = S.tempo; SOM.bate(); lascas(S.x + 46, S.y + 14, ['#dfe5e3', '#ffe58a'], 14); }), diz('reliquia_1_praia', 1, sabia ? 2 : 99),
+    { cartao: () => ({ selo: 'Achado!', ic: 'emburrado', nome: 'O Emburrado', txt: 'Uma cabeça de pedra que acordou com o pé esquerdo.', efeitos: ['A mochila aguenta 90 kg em vez de 60', 'Lugar novo: a Clareira das Pedras'] }) }, { anda: 0 }, { palco: null }]; } },
   // Ele chega.
   { id: 'amigo_grito', ok: () => S.nivel >= 10 && S.sonhos >= 6 && S.nome && S.tem.cabana && S.tem.fogueira && hora() > 5.6 && hora() < 14, passos: () => [
     faz(() => { S.gente.felicio = false; Object.assign(amigo, LUGAR_AMIGO, { ir: null }); }), diz('amigo_grito', 0, 3, i => i === 2 && focaEm(() => ({ x: amigo.x, y: amigo.y - 10 }), 6)), vai(LUGAR_AMIGO.x - 28, LUGAR_AMIGO.y, 28, 0), diz('amigo_grito', 3), diz('amigo_nome'), faz(() => { S.gente.felicio = true; S.viu.amigo_nome = S.tempo; }),
@@ -220,7 +240,8 @@ function encena(tf, dt) {
     if ((!cheguei || !ele) && tf.anda < 14) return false;
     if (!ele) Object.assign(amigo, amigo.ir); if (amigo.ir || tf.id === 'amigo_grito') heroi.dir = amigo.x > S.x ? 'dir' : 'esq'; tf.onde = null; tf.anda = 0;
   } else if (p.diz) { conversa(() => cenaGente(...p.diz)); }
-  else if (p.faz) p.faz();
+  else if (p.faz) p.faz(tf);
+  else if ('anda' in p) { const d = p.anda * IDA - tf.anda, k = dt * (d < 0 ? 1.3 : 1); if (Math.abs(d) > k) { heroi.pose = 'andar'; heroi.dir = d > 0 ? 'dir' : 'esq'; tf.anda += Math.sign(d) * k; return false; } tf.anda = p.anda * IDA; }
   else if (p.cartao) { SOM.novo(); conversa(() => mostraCartao(p.cartao(), '', 'feliz')); }
   else if (p.trab) { const [dura, pose, ferr, lado] = p.trab; heroi.dir = lado; if (!trabalha(tf, dt, dura, pose, ferr)) return false; }
   else if (p.espera) { if ((tf.esp = (tf.esp || 0) + dt) < p.espera) return false; tf.esp = 0; }
