@@ -19,7 +19,7 @@ const Oficina = (() => {
   const BRUTO = { madeira: [138, 90, 54], pedra: [142, 150, 156], fibra: [150, 176, 80], barra: [96, 140, 172], minerio: [150, 96, 78], fruta: [206, 70, 70], peixe: [127, 169, 189], carne: [207, 74, 85], argila: [170, 100, 70] };
   const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', soro: 'mexe', elixir: 'mexe', barra: 'mexe' }, CHAO = new Set(['cabana', 'fogueira', 'horta', 'bau', 'fornalha', 'bancada', 'armadilha', 'filtro']);
   const modo = k => ['fogueira', 'fornalha'].includes(RECEITAS[k].onde) && !MODO[k] ? 'fogo' : MODO[k] || 'martelo', quente = m => m === 'fogo' || m === 'mexe';
-  const golpes = k => RECEITAS[k].repete ? 5 : 9;
+  const golpes = k => OBRAS[k] ? 30 : RECEITAS[k].repete ? 5 : 9;
   const ruido = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 
   // Peça em cada fase: f vai de 0 (material bruto) a 1 (pronta).
@@ -50,7 +50,7 @@ const Oficina = (() => {
 
   const giro = t => calmo.matches ? 0 : Math.sin(t * 2.4) * 3;
   const maos = criaTela(1, 1), sombra = criaTela(1, 1);
-  let farpas = [], tremor = 0, ultimo = -1, clarao = 0;
+  let alvoObra = null, olho = { x: 90, y: 180 }, farpas = [], tremor = 0, ultimo = -1, clarao = 0;
   function bate(m, cx, cy, k) {
     const cor = `rgb(${BRUTO[Object.keys(RECEITAS[k].c).find(r => BRUTO[r])] || BRUTO.madeira})`;
     if (m === 'martelo') { SOM.bate(); if (!calmo.matches) tremor = .12; }
@@ -124,9 +124,68 @@ const Oficina = (() => {
     ctx.drawImage(maos, 0, 0);
   }
 
+  /* Obra grande: base, vigas em pé, travessas, paredes tábua por tábua e o telhado de baixo pra cima.
+     Serve pra qualquer casa: lê o contorno da própria arte. telhado = quanto da altura é telhado. */
+  const OBRAS = { cabana: { img: () => OBJ.cabana, telhado: .56 } };
+  const obras = {};
+  function planta(k) {
+    if (obras[k]) return obras[k];
+    const O = OBRAS[k], g = grande(O.img(), 200), c = criaTela(g.w, g.h), x = c.getContext('2d'), d = x.createImageData(g.w, g.h);
+    new Uint32Array(d.data.buffer).set(g.p); x.putImageData(d, 0, 0);
+    const lin = []; for (let y = 0; y < g.h; y++) { let a = -1, b = -1; for (let i = 0; i < g.w; i++) if (g.p[y * g.w + i] >>> 24 > 100) { if (a < 0) a = i; b = i; } lin.push([a, b]); }
+    const topo = lin.findIndex(l => l[0] >= 0), pe = g.h - 1 - [...lin].reverse().findIndex(l => l[0] >= 0), beiral = Math.round(topo + (pe - topo) * O.telhado), m = lin[Math.min(pe, beiral + 6)];
+    return obras[k] = { c, w: g.w, h: g.h, lin, topo, pe, beiral, esq: m[0] + 4, dir: m[1] - 4 };
+  }
+  const entre = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a))), solta1 = v => calmo.matches ? 1 : 1 - (1 - v) ** 3;
+  function pintaObra(T, w, h, cx, cyLivre) {
+    const A = planta(T.k), p = Math.min(1, T.p / .93), chao = Math.round(Math.min(h - 34, cyLivre + 62)), x0 = Math.round(cx - A.w / 2), y0 = chao - A.pe, t = relogio;
+    const r = (x, y, a, b, cor) => { ctx.fillStyle = cor; ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(a), Math.ceil(b)); };
+    const viga = (x, y, x1, y1, e) => { const n = Math.max(Math.abs(x1 - x), Math.abs(y1 - y), 1); for (const [q, cor] of [[e + 2, CONTORNO_CSS], [e, '#8a5a33'], [Math.max(1, e - 3), '#b98350']]) for (let i = 0; i <= n; i++) r(x + (x1 - x) * i / n - q / 2, y + (y1 - y) * i / n - q / 2, q, q, cor); };
+    // Céu do dia passando rápido: obra grande leva tempo.
+    const ceu = noite() ? ['#16204a', '#24346a'] : ['#8fd0e6', '#bfe6ec'];
+    r(0, 0, w, h, ceu[0]); r(0, chao - 70, w, h, ceu[1]);
+    for (let i = 0; i < 4; i++) { const nx = (i * 71 + p * (190 + i * 40)) % (w + 60) - 50, ny = chao - 178 + i * 21; r(nx, ny, 42, 8, noite() ? '#35467c' : '#fff'); r(nx + 9, ny - 6, 22, 7, noite() ? '#35467c' : '#fff'); }
+    for (let i = 0; i < 9; i++) { const ax = i * 27 - 12, alt = 34 + ruido(i, 3) * 26; for (let j = 0; j < alt; j += 4) r(ax + 10 - j / alt * -8, chao - 14 - j, Math.max(4, 30 - j / alt * 22), 4, j & 4 ? '#4f8f45' : '#467f3f'); }
+    for (let y = chao - 12; y < h; y += 6) for (let x = 0; x < w; x += 6) { const n = ruido(x, y); r(x, y, 6, 6, Math.abs(x - cx) < A.w / 2 + 8 + n * 14 && y < chao + 14 ? (n > .5 ? '#a8794c' : '#9c6f45') : n > .6 ? '#7cb355' : '#72a94d'); }
+    // 1. Base de pedras.
+    const nb = 9, base = entre(p, 0, .1) * nb;
+    for (let i = 0; i < nb; i++) if (i < base) { const bx = x0 + A.esq - 6 + i * (A.dir - A.esq + 4) / (nb - 1) - 6, q = solta1(Math.min(1, base - i)); r(bx, chao - 5 - (1 - q) * 26, 14, 9, CONTORNO_CSS); r(bx + 1, chao - 4 - (1 - q) * 26, 12, 7, '#9aa6a8'); r(bx + 1, chao - 4 - (1 - q) * 26, 12, 2, '#c3cbc9'); }
+    // 2. Vigas: cada esteio sai do chão deitado e é erguido.
+    const px = [0, .33, .67, 1].map(q => x0 + A.esq + (A.dir - A.esq) * q), topoY = y0 + A.beiral, alto = chao - topoY, meio = x0 + (A.lin[A.topo][0] + A.lin[A.topo][1]) / 2, cume = y0 + A.topo + 5;
+    const parede = entre(p, .4, .68), telha = entre(p, .7, .95);
+    if (p > .1) px.forEach((x, i) => { const q = solta1(entre(p, .1 + i * .04, .16 + i * .04)); if (q) { const a = q * Math.PI / 2; viga(x, chao - 3, x + Math.cos(a) * alto, chao - 3 - Math.sin(a) * alto, 5); } });
+    const trav = solta1(entre(p, .27, .31)); if (trav) viga(px[0] - 4, topoY - (1 - trav) * 50, px[3] + 4, topoY - (1 - trav) * 50, 5);
+    // Tesouras do telhado.
+    const [ea, eb] = [x0 + A.lin[A.beiral - 3][0] + 7, x0 + A.lin[A.beiral - 3][1] - 7], cai = [solta1(entre(p, .31, .34)), solta1(entre(p, .34, .37))];
+    if (cai[0]) viga(ea, topoY - 2, ea + (meio - ea) * cai[0], topoY - 2 + (cume - topoY) * cai[0], 4); if (cai[1]) viga(eb, topoY - 2, eb + (meio - eb) * cai[1], topoY - 2 + (cume - topoY) * cai[1], 4);
+    const pend = solta1(entre(p, .37, .4)); if (pend) viga(meio, topoY - 2, meio, topoY - 2 + (cume - topoY) * pend, 4);
+    // 3 e 4. A arte pronta entra em faixas: a da vez chega de lado (parede) ou de cima (telhado).
+    const faixas = (de, ate, passo, f, lado) => {
+      const n = Math.ceil((ate - de) / passo), q = f * n;
+      for (let i = 0; i < n && i < q; i++) { const y = Math.max(de, ate - (i + 1) * passo), alt = ate - i * passo - y, v = 1 - solta1(Math.min(1, (q - i) * 1.4)); ctx.drawImage(A.c, 0, y, A.w, alt, x0 + Math.round(lado ? v * (i % 2 ? 1 : -1) * 70 : 0), y0 + y - Math.round(lado ? 0 : v * 44), A.w, alt); }
+      return q;
+    };
+    const passo = 10, linhaP = faixas(A.beiral, A.pe + 1, passo, parede, true); faixas(A.topo, A.beiral, 8, telha, false);
+    if (p >= .95) ctx.drawImage(A.c, x0, y0);
+    // Onde ele está trabalhando agora.
+    let tx, ty, escada = false, vira = 'dir';
+    if (p < .1) tx = x0 + A.esq - 14 + base / nb * (A.dir - A.esq), ty = chao + 6;
+    else if (p < .27) tx = px[Math.min(3, Math.floor((p - .1) / .0425))] - 20, ty = chao + 6;
+    else if (p < .4 || p >= .7 && p < .95) { escada = true; tx = eb + 6; ty = p < .4 ? topoY + 26 : topoY + 26 - telha * (topoY - cume) * .7; vira = 'esq'; }
+    else if (p < .95) { const v = Math.floor(linhaP) % 2; tx = v ? px[3] + 16 : px[0] - 16; ty = chao + 6; vira = v ? 'esq' : 'dir'; }
+    else tx = x0 + A.esq - 26, ty = chao + 10;
+    tx = Math.max(16, Math.min(w - 16, tx));
+    if (escada) { for (const b of [-7, 6]) { r(tx + b - 1, topoY - 34, 4, chao + 6 - topoY + 34, CONTORNO_CSS); r(tx + b, topoY - 33, 2, chao + 5 - topoY + 33, '#c08c58'); } for (let y = chao; y > topoY - 32; y -= 9) r(tx - 6, y, 13, 2, '#a06f45'); }
+    const feliz = p >= .95, pose = feliz ? 'feliz' : 'martelar', P = POSES[pose], q = quadroHeroi(pose, Math.floor(t * P.v) % P.q, feliz ? 'baixo' : vira, !!S.tem.roupa, feliz ? null : 'martelo');
+    ctx.drawImage(q, Math.round(tx - q.width / 2), Math.round(ty - q.height + 2));
+    if (feliz) { ctx.fillStyle = '#ffe58a'; for (let i = 0; i < 16; i++) { const g = i * Math.PI / 8 + (calmo.matches ? 0 : t * .6); for (let d = 88; d < 104; d += 5) ctx.fillRect(Math.round(cx + Math.cos(g) * d), Math.round(chao - A.pe / 2 + Math.sin(g) * d * .8), 2, 2); } }
+    return { x: tx + (vira === 'dir' ? 14 : -14), y: ty - 22, chao, alto: A.pe };
+  }
+
   let mostra = 0, atual = null;
   return {
-    dura: (k, repetida) => RECEITAS[k].repete ? (repetida ? 2 : 3.4) : 6, modo,
+    OBRAS,
+    dura: (k, repetida) => OBRAS[k] ? 17 : RECEITAS[k].repete ? (repetida ? 2 : 3.4) : 6, modo,
     get aberto() { return mostra; },
     // tf = tarefa em andamento (ou nada, e a câmera volta). Devolve quanto da tela o close ocupa.
     pinta(dt, trabalho, w, h, hx, hy, cyLivre) {
@@ -139,8 +198,20 @@ const Oficina = (() => {
       if (z > 1) { const lw = w / z, lh = h / z, sx = Math.max(0, Math.min(w - lw, hx - lw * hx / w)), sy = Math.max(0, Math.min(h - lh, hy - 10 - lh * hy / h)); const c = sombra; c.width = w; c.height = h; c.getContext('2d').drawImage(ctx.canvas, 0, 0); ctx.drawImage(c, sx, sy, lw, lh, 0, 0, w, h); }
       const a = Math.max(0, mostra * 2 - 1); if (!a) return mostra;
       const cx = Math.round(w / 2 + (hx - w / 2) * .6), cy = Math.round(cyLivre), n = Math.min(1, atual.p / .84) * G, feitos = Math.floor(n + 1e-6), t = relogio;
-      if (feitos !== ultimo) { if (ultimo >= 0 && feitos > ultimo) bate(m, cx, cy, atual.k); ultimo = feitos; }
+      if (feitos !== ultimo) { if (ultimo >= 0 && feitos > ultimo) bate(m, alvoObra && OBRAS[atual.k] ? alvoObra.x : cx, alvoObra && OBRAS[atual.k] ? alvoObra.y : cy, atual.k); ultimo = feitos; }
       tremor = Math.max(0, tremor - dt);
+      if (OBRAS[atual.k]) {
+        ctx.save(); ctx.globalAlpha = a;
+        alvoObra = pintaObra(atual, w, h, Math.round(hx), cy);
+        for (const f of farpas = farpas.filter(f => (f.v -= dt) > 0)) { f.vy += 260 * dt; f.x += f.vx * dt; f.y += f.vy * dt; ctx.fillStyle = f.cor; ctx.fillRect(Math.round(f.x), Math.round(f.y), 2, 2); }
+        // A câmera trabalha junto: fica perto de onde ele está e abre no fim pra mostrar a casa inteira.
+        const q = calmo.matches ? 0 : Math.min(1, atual.p / .05) * (1 - entre(atual.p, .84, .93)), z2 = 1 + q * .55;
+        olho.x += (alvoObra.x - olho.x) * .06; olho.y += (alvoObra.y - 6 - olho.y) * .06;
+        if (z2 > 1.01) aproxima(z2, Math.max(0, Math.min(w, olho.x)), Math.max(0, Math.min(h, olho.y)));
+        ctx.fillStyle = CONTORNO_CSS; ctx.fillRect(Math.round(hx) - 31, alvoObra.chao + 20, 62, 7); ctx.fillStyle = '#ffd45c'; ctx.fillRect(Math.round(hx) - 30, alvoObra.chao + 21, Math.round(60 * Math.min(1, atual.p / .93)), 5);
+        ctx.restore();
+        return mostra;
+      }
       ctx.save(); ctx.globalAlpha = a; if (tremor) ctx.translate(Math.round((Math.random() - .5) * 3), Math.round(tremor * 16));
       fundo(m, atual.k, w, h, cy, t);
       // O material que ainda falta usar vai sumindo do lado.

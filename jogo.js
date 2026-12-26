@@ -82,7 +82,7 @@ const LUGAR = {
 const novoEstado = () => ({
   nome: 'Tico', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, barra: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, elixir: 0, soro: 0, moeda: 0 }, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
   tem: {}, sabe: { bancada: true, machado: true, lanca: true }, nivel: 1, xp: 0, pontos: 0, carteira: 100,
-  fome: 60, sede: 62, achouRio: false, cru: 0, incuba: 0, virose: 0, viroses: 0, enjoo: 0, moita: 0, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, aulas: {}, pediu: '',
+  fome: 60, sede: 62, achouRio: false, cru: 0, incuba: 0, virose: 0, viroses: 0, enjoo: 0, moita: 0, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, estacaoVista: 0, aulas: {}, pediu: '',
 });
 let S = novoEstado();
 const sabe = k => !!S.sabe[RECEITAS[k].vem || k];
@@ -99,26 +99,33 @@ const melhorPrato = () => Object.keys(PRATOS).find(r => naMochila(r)) || Object.
 const ritmo = () => S.feliz > 75 ? 1.25 : S.feliz < 25 ? .7 : 1;
 
 /* ================= CALENDÁRIO ================= */
-// Um dia dura 4 minutos de jogo e cada estação, 7 dias. O tempo só anda com o jogo aberto.
-const DIA = 240, DIAS_ESTACAO = 7;
+// Um dia dura 4 minutos de jogo e cada estação, 3 meses, como na vida real. O tempo só anda com o jogo aberto.
+const DIA = 240, DIAS_ESTACAO = 90;
 const ESTACOES = [
-  { n: 'Primavera', cor: null, cai: ['#f9b8d4', '#fff'], q: 12, diz: 'Olha quantas flores! Chegou a primavera.' },
-  { n: 'Verão', cor: 'rgba(255,214,90,.10)', cai: [], q: 0, diz: 'Que calorão! Chegou o verão.' },
-  { n: 'Outono', cor: 'rgba(226,120,34,.24)', cai: ['#d9772b', '#b9503a', '#e0a83a'], q: 20, diz: 'As folhas estão caindo. Chegou o outono.' },
-  { n: 'Inverno', cor: 'rgba(226,240,252,.38)', cai: ['#fff'], q: 60, diz: 'Brrr! Está nevando. Chegou o inverno.' },
+  { n: 'Primavera', cor: null, cai: ['#f9b8d4', '#fff'], q: 12, vem: 'O frio tá indo embora, e tem broto em todo galho. Acho que a primavera tá chegando.', diz: 'Nossa, olha quantas flores! Deve ser a primavera.' },
+  { n: 'Verão', cor: 'rgba(255,214,90,.10)', cai: [], q: 0, vem: 'Tá esquentando cada dia mais. Será que o verão tá chegando?', diz: 'Que calorão! Tô suando parado. Isso aqui é verão, com certeza.' },
+  { n: 'Outono', cor: 'rgba(226,120,34,.24)', cai: ['#d9772b', '#b9503a', '#e0a83a'], q: 20, vem: 'Caiu uma folha seca na minha cabeça. Parece que o outono vem aí.', diz: 'As folhas estão todas caindo. Então já é outono.' },
+  { n: 'Inverno', cor: 'rgba(226,240,252,.38)', cai: ['#fff'], q: 60, vem: 'Nossa, tá ficando muito frio. Acho que o inverno tá chegando.', diz: 'Brrr! Até meu pensamento congelou. É o inverno, não tem outra explicação.' },
 ];
 const dia = () => Math.floor(S.tempo / DIA) + 1, hora = () => S.tempo % DIA / DIA * 24;
 const estacao = () => ESTACOES[Math.floor((dia() - 1) / DIAS_ESTACAO) % 4];
 const noite = () => hora() >= 20 || hora() < 5;
 // 0 é dia claro, 1 é noite fechada.
 const escuro = () => { const h = hora(); return h < 5 ? 1 : h < 7 ? (7 - h) / 2 : h < 17.5 ? 0 : h < 20 ? (h - 17.5) / 2.5 : 1; };
-const tempoAqui = () => dia() === 1 ? 'Cheguei hoje. Ainda nem dormi aqui.' : `Já faz ${dia() - 1} ${dia() === 2 ? 'dia' : 'dias'} que eu estou aqui. Agora é ${estacao().n.toLowerCase()}.`;
+const tempoAqui = () => dia() === 1 ? 'Cheguei hoje. Ainda nem dormi aqui.' : varia('dias', [`Hoje é o dia ${dia()}.`, `A gente já está no dia ${dia()}.`, `Dia ${dia()} neste lugar.`]);
+// A estação só aparece quando ele repara nela: um palpite uns dias antes e a certeza uns dias depois da virada.
+function reparaEstacao() {
+  const d = (dia() - 1) % DIAS_ESTACAO, i = Math.floor((dia() - 1) / DIAS_ESTACAO), certo = d >= 2;
+  if (d >= DIAS_ESTACAO - 6 && S.estacaoVista < i * 2 + 2) { S.estacaoVista = i * 2 + 2; return ESTACOES[(i + 1) % 4].vem; }
+  if (certo && S.estacaoVista < i * 2 + 1) { S.estacaoVista = i * 2 + 1; return ESTACOES[i % 4].diz; }
+  return '';
+}
 function passaTempo(dt) {
-  const d = dia(), e = estacao(), h = hora();
+  const h = hora();
   S.tempo += dt * (heroi.pose === 'dormir' ? 8 : 1);
   const diz = x => conversa(async () => { fala('heroi', x); });
-  if (estacao() !== e) diz(estacao().diz);
-  else if (h < 6 && hora() >= 6) diz(sorteia(['Bom dia, voz!', 'Amanheceu e eu tô vivo. Já é lucro!', 'Mais um dia nesse mundo maluco.']) + ' ' + tempoAqui());
+  if (h < 6 && hora() >= 6) diz(sorteia(['Bom dia, voz!', 'Amanheceu e eu tô vivo. Já é lucro!', 'Mais um dia nesse mundo maluco.']) + ' ' + tempoAqui());
+  else if (h < 11 && hora() >= 11 && heroi.pose !== 'dormir') { const x = reparaEstacao(); if (x) diz(x); }
   else if (h < 18 && hora() >= 18 && heroi.pose !== 'dormir') diz(S.tem.fogueira ? 'Tá escurecendo. Hoje eu fico perto do fogo.' : 'Tá escurecendo, e eu não tenho nem uma luzinha. Isso não me cheira bem.');
 }
 
@@ -396,6 +403,29 @@ function robo(texto) {
 }
 if (window.speechSynthesis) { achaVoz(); speechSynthesis.onvoiceschanged = achaVoz; }
 
+// Quando ele fala de um bicho ou de uma coisa que está por perto, a câmera vai até lá.
+let foco = null, focoLivre = 0;
+const focaEm = (onde, dura) => { foco = { onde, ate: relogio + dura }; };
+const perto = l => l.reduce((m, p) => !m || Math.hypot(p.x - S.x, p.y - S.y) < Math.hypot(m.x - S.x, m.y - S.y) ? p : m, null);
+const bicho = k => () => perto(bichos.filter(b => b.k === k && !(b.volta > 0))), feito = k => () => S.tem[k] && LUGAR[k], no = (...l) => () => perto(nos.filter(n => n.q && l.includes(n.tipo)));
+const ASSUNTOS = [
+  [/pregui[çc]a/i, bicho('preguica'), 4.5], [/onça/i, () => onca, 1.6], [/capivara/i, bicho('capivara'), 3], [/cutia/i, bicho('cutia'), 3],
+  [/neblina/i, () => ({ x: S.x, y: NEBLINA + 16 }), 3], [/riozinho|\brio\b/i, () => ({ x: rioX(S.y), y: S.y }), 2.6], [/\bbaú\b/i, feito('bau'), 2.6], [/filtr/i, feito('filtro'), 2.6], [/fornalha/i, feito('fornalha'), 2.6],
+  [/fogueira|\bfogo\b/i, feito('fogueira'), 2.6], [/horta/i, feito('horta'), 2.6], [/armadilha/i, feito('armadilha'), 2.6], [/cabana|\bcasa\b|\bteto\b/i, feito('cabana'), 2.6], [/estação|bancada/i, feito('bancada'), 2.6],
+  [/árvore/i, no('arvore', 'palmeira'), 2.4], [/arbusto|frutinha/i, no('arbusto'), 2.4], [/minério/i, no('ferro'), 2.4], [/\bpedras?\b/i, no('pedra'), 2.4],
+];
+function procuraAssunto(texto) {
+  if (emIntro || calmo.matches || closeDe || Oficina.aberto || fila[0] && (fila[0].dentro || fila[0].t === 'moita')) return;
+  for (const [i, [re, onde, dura]] of ASSUNTOS.entries()) {
+    if (!re.test(texto)) continue;
+    const p = onde(); if (!p) continue;
+    const d = Math.hypot(p.x - S.x, p.y - S.y);
+    // Bicho é sempre novidade; coisa parada, só de vez em quando, senão a câmera cansa.
+    if (d > 260 || d < 26 && i > 3 || i > 3 && relogio < focoLivre) continue;
+    focoLivre = relogio + 25; return focaEm(onde, dura);
+  }
+}
+
 let quemFala = null, poseConversa = null, conversando = false, pulaFala = null, ultimaFala = null;
 
 // Guarda o arquivo como veio: aberto na memória cada um ocupa muito mais, e o celular engasga.
@@ -426,6 +456,7 @@ function fala(quem, texto, pose) {
   const caixa = $(quem === 'heroi' ? 'balao' : 'vozceu');
   caixa.querySelector('p').textContent = texto;
   caixa.hidden = false;
+  procuraAssunto(texto);
   // O texto fica o tempo de ler com calma, mesmo se a voz falhar ou terminar antes.
   return ultimaFala = new Promise(ok => {
     let fim = false, calaRobo = () => {}, leu = false, falou = true;
@@ -838,7 +869,7 @@ function salva() { S.mapa = nos.map(n => [n.tipo, n.x, n.y, n.q, Math.round(n.vo
 /* ================= TAREFAS ================= */
 const heroi = { dir: 'baixo', pose: 'parado', t: 0, ferramenta: null };
 const particulas = [], letreiros = [];
-let progresso = null, closeDe = null, antesClose = 0;
+let progresso = null, closeDe = null, antesClose = 0, aperto = 1;
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 const solta = (txt, ic) => { letreiros.push({ txt, ic, x: S.x, y: S.y - 42, v: 1.3 }); if (NOMES[ic]) voa(ic); };
 // O item sai da mão dele e voa até a mochila lá em cima.
@@ -984,7 +1015,8 @@ const FAZ = {
     tf.alvo = alvo;
     if (!andaAte(tf, l.x - (alvo === 'cabana' || alvo === 'horta' ? 40 : 30), l.y + 2, dt)) return false;
     heroi.dir = 'dir';
-    if (!trabalha(tf, dt, Oficina.dura(tf.k, tf.resta < tf.n), 'martelar', 'martelo')) { closeDe = { k: tf.k, p: progresso }; return false; }
+    if (!trabalha(tf, dt, Oficina.dura(tf.k, tf.resta < tf.n), 'martelar', 'martelo')) { closeDe = { k: tf.k, p: progresso, x: l.x, y: l.y }; return false; }
+    if (LUGAR[tf.k] && !calmo.matches) focaEm(() => l, 2.2);
     // Só gasta o material quando termina: se mandar parar no meio, não perde nada.
     if (Object.entries(R.c).some(([r, c]) => S.inv[r] < c)) return impede(tf.k, 1);
     for (const [r, c] of Object.entries(R.c)) S.inv[r] -= c;
@@ -1024,7 +1056,8 @@ const FAZ = {
     const p = pontosExplorar[tf.i];
     if (!andaAte(tf, p.x - 18, p.y + 1, dt)) return false;
     heroi.dir = 'dir';
-    if (!trabalha(tf, dt, 1.4, 'pegar')) return false;
+    if (!tf.viu) { tf.viu = true; focaEm(() => p, 2.4); }
+    if (!trabalha(tf, dt, 2.2, 'pegar')) return false;
     S.achados.push(tf.i);
     const a = ACHADOS[tf.i];
     for (const [r, n] of Object.entries(a.da)) { S.inv[r] += n; solta(`+${n}`, r); }
@@ -1181,6 +1214,7 @@ const FAZ = {
     }
     if (Math.hypot(b.x - S.x, (b.y - S.y) * 1.5) > longe + 6) { if (!tf.lado) tf.lado = S.x < b.x ? -1 : 1; tf.andando = 0; andaAte(tf, b.x + tf.lado * longe, b.y, dt); return false; }
     vira(b.x - S.x, 0);
+    if (!tf.viu && !calmo.matches) { tf.viu = true; focaEm(() => tf.bicho, 1.6); }
     if (!trabalha(tf, dt, .6, 'cortar', arma)) return false;
     const acerta = Math.random() < (arma === 'arco' ? .85 : .6); gasta(arma); S.energia = Math.max(0, S.energia - 1); SOM.bate();
     tiro = { x: S.x, y: S.y - 20, tx: b.x + (acerta ? 0 : 14), ty: b.y - 6, t: 0, fim: () => {
@@ -1351,12 +1385,20 @@ function poeBalao(el, x, cabeca) {
   el.style.setProperty('--ponta', `${x - bx}px`);
 }
 
+const lente = criaTela(1, 1);
+// Amplia o que já foi pintado em volta de um ponto da tela.
+function aproxima(z, x, y) {
+  if (lente.width !== vw || lente.height !== vh) { lente.width = vw; lente.height = vh; }
+  lente.getContext('2d').drawImage(tela, 0, 0); ctx.drawImage(lente, x - x / z, y - y / z, vw / z, vh / z, 0, 0, vw, vh);
+}
 function pinta() {
   if (!$('hud').hidden) $('painel').style.setProperty('--topo', Math.round($('estado').getBoundingClientRect().bottom + 10) + 'px');
   $('painel').style.setProperty('--pe', Math.round(10 + $('rodape').offsetHeight) + 'px');
   $('calendario').style.top = Math.round((innerWidth <= 640 || innerHeight <= 520 ? $('hud') : $('blocoMissao')).getBoundingClientRect().bottom + 8) + 'px';
   medeArea(); marcaRolagem();
-  const alvoY = S.y - 18 - (centroLivre() / esc - vh / 2), alvoX = S.x + (innerWidth / 2 - area.meio) / esc;
+  const F = foco && relogio < foco.ate && !closeDe && foco.onde(); if (!F) foco = null;
+  const alvoY = (F ? F.y - 6 : S.y - 18) - (centroLivre() / esc - vh / 2), alvoX = (F ? F.x : S.x) + (innerWidth / 2 - area.meio) / esc;
+  aperto += ((F ? 1.9 : 1) - aperto) * .09; if (!F && aperto < 1.02) aperto = 1;
   cam.x += (alvoX - cam.x) * .12; cam.y += (alvoY - cam.y) * .12;
   const ox = Math.round(vw / 2 - cam.x), oy = Math.round(vh / 2 - cam.y);
   ctx.fillStyle = '#1b7f90'; ctx.fillRect(0, 0, vw, vh);
@@ -1440,13 +1482,18 @@ function pinta() {
   if (pose === 'pensar') for (let i = 0; i < 3; i++) { ctx.fillStyle = CONTORNO_CSS; ctx.fillRect(hx - 9 + i * 7, hy - 53 - (Math.floor(relogio * 5) % 3 === i ? 3 : 0), 5, 5); ctx.fillStyle = '#fff'; ctx.fillRect(hx - 8 + i * 7, hy - 52 - (Math.floor(relogio * 5) % 3 === i ? 3 : 0), 3, 3); }
   if (progresso !== null && !conversando) { ctx.fillStyle = CONTORNO_CSS; ctx.fillRect(hx - 13, hy - 48, 26, 5); ctx.fillStyle = '#ffd45c'; ctx.fillRect(hx - 12, hy - 47, Math.round(24 * Math.min(1, progresso)), 3); }
 
-  heroi.sx = hx * esc; heroi.sy = hy * esc;
   if (trofeu) pintaTrofeu(hx, hy);
   if ((S.virose || S.enjoo > 0) && !(fila[0] && fila[0].dentro)) for (let i = 0; i < 3; i++) { const g = relogio * 3 + i * 2.1; ctx.fillStyle = i % 2 ? '#8cc152' : '#c3cf5d'; ctx.fillRect(Math.round(hx + Math.cos(g) * 11), Math.round(hy - 34 + Math.sin(g) * 3), 3, 3); }
-  const cy = (area.alto + (innerHeight - area.alto - $('rodape').offsetHeight) * .5) / esc, perto = Oficina.pinta(Math.min(.05, relogio - antesClose), closeDe, vw, vh, hx, hy, cy); antesClose = relogio;
-  const cabeca = perto > .5 ? cy - 62 : hy - 36;
-  poeBalao($('balao'), hx * esc, (cabeca - (trofeu ? 36 : 0)) * esc);
-  poeBalao($('vozceu'), hx * esc, cabeca * esc);
+  const cy = (area.alto + (innerHeight - area.alto - $('rodape').offsetHeight) * .5) / esc, mx = area.meio / esc, my = centroLivre() / esc;
+  let bx = hx, by = hy - 36;
+  if (aperto > 1) { aproxima(aperto, mx, my); bx = mx + (hx - mx) * aperto; by = my + (hy - 36 - my) * aperto; }
+  const fechado = Oficina.pinta(Math.min(.05, relogio - antesClose), closeDe, vw, vh, hx, hy, cy); antesClose = relogio;
+  if (fechado > .5) { bx = hx; by = cy - 62; }
+  heroi.sx = hx * esc; heroi.sy = hy * esc;
+  // Olhando pra outra coisa, o balão fica embaixo da cena e sem a pontinha, que é de quem fala.
+  const longe = !!F && aperto > 1.25; $('balao').classList.toggle('longe', longe); if (longe) { const b = $('balao').offsetHeight + 10; bx = mx; by = Math.min(innerHeight - $('rodape').offsetHeight - 14, (my + 56) * esc + b) / esc; }
+  poeBalao($('balao'), bx * esc, (by - (trofeu && !longe ? 36 : 0)) * esc);
+  poeBalao($('vozceu'), bx * esc, by * esc);
   ctx.font = 'bold 9px Verdana, sans-serif';
   for (const l of letreiros) {
     const x = Math.round(l.x) + ox, y = Math.round(l.y) + oy;
@@ -1555,7 +1602,7 @@ function pintaPainel() {
   const m = OBJETIVOS.find(o => !S.feitas[o.id] && o.passo()) || objetivoAtual(), p = m && m.prog && m.prog();
   $('missao').textContent = m ? m.txt + (p ? ` (${Math.min(p[0], p[1])}/${p[1]})` : '') : 'Tudo cumprido!';
   $('nivel').textContent = S.nivel;
-  $('calTxt').textContent = `Dia ${dia()}, ${Math.floor(hora())}h`; $('calEstacao').textContent = estacao().n;
+  $('calTxt').textContent = `Dia ${dia()}, ${Math.floor(hora())}h`; $('calEstacao').textContent = S.estacaoVista > Math.floor((dia() - 1) / DIAS_ESTACAO) * 2 ? estacao().n : '';
   const astro = noite() ? 'lua' : 'sol';
   if ($('calIcone').dataset.k !== astro) { $('calIcone').dataset.k = astro; $('calIcone').replaceChildren(icone(astro)); }
   $('bXp').style.width = S.xp / xpDoNivel(S.nivel) * 100 + '%'; $('bFome').style.width = S.fome + '%'; $('bSede').style.width = S.sede + '%'; $('bSede').parentNode.classList.toggle('baixa', S.sede < 25); $('bEnergia').style.width = S.energia + '%'; $('bFeliz').style.width = S.feliz + '%'; $('bFeliz').parentNode.classList.toggle('baixa', S.feliz < 25);

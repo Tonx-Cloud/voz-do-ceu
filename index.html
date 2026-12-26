@@ -103,7 +103,7 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
   #vozceu, #balao { font-size:16px; padding:7px 12px; } #balao { max-width:88vw; line-height:1.25; }
 }
 @media (orientation:landscape) and (max-height:520px) { #rodape { width:min(360px, 46vw); } #opcoes.grade { grid-template-columns:repeat(6, 56px); } #inicio { padding-bottom:12px; gap:6px; } #inicio h1 { font-size:40px; } #inicio p { font-size:15px; max-width:640px; } #balao, #vozceu { max-width:42vw; } }
-#balao, #vozceu { z-index:3; }
+#balao, #vozceu { z-index:3; } #balao.longe::after, #balao.longe::before { display:none; }
 #calendario { position:fixed; left:max(10px, env(safe-area-inset-left)); display:flex; align-items:center; gap:8px; background:rgba(20,51,61,.92); border:3px solid var(--borda); padding:4px 12px 4px 6px; border-radius:24px; font-size:14px; line-height:1.2; pointer-events:none; } #calendario strong, #calendario div span { display:block; } #calendario div span { color:#cfe3e2; }
 #autoAviso { display:flex; align-items:center; gap:12px; padding-left:16px; background:var(--sol); color:var(--borda); border:3px solid var(--borda); border-radius:28px; font-weight:bold; font-size:14px; } #autoPara { min-height:44px; padding:0 16px; border-radius:22px; background:var(--papel); font-weight:bold; }
 #inventario h3 { color:var(--sol); font-size:17px; margin:12px 0 6px; } #inventario ul { list-style:none; padding:0; } .colunas { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:0 24px; margin-bottom:16px; }
