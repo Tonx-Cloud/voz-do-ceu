@@ -25,15 +25,15 @@ const VONTADES = [
 const DESEJOS = {
   talha: ['Com dois bebendo, eu moro mais no rio do que em casa.'],
   camaA: ['O Felício acorda todo dia com a cara amassada pela esteira. Isso tem que acabar.'],
-  machadoA: ['O Felício tá arrancando galho com a mão. Dá até dó.'],
+  machadoA: ['O Felício só cata o que a árvore deixa cair. Ele merece um machado!'],
   picaretaA: ['O Felício tá catando pedrinha no chão. Assim a gente termina no ano que vem.'],
   lancaA: ['O Felício tenta pegar peixe com a mão. O peixe tá achando graça.'],
   junta: ['Tá, tô pelado, sozinho e de mãos vazias. Por onde começa esse jogo?'],
   agua: ['Isso aqui tudo em volta é água salgada. Eu vou morrer de sede olhando pro mar?'],
   bancada: ['Não dá pra montar nada direito agachado no chão, na areia.'],
-  machado: ['Arrancar galho na unha não é vida. Olha o estado da minha mão!'],
+  machado: ['Catar galho no chão tá acabando comigo. Eu preciso de um machado!'],
   lanca: ['Só com frutinha eu não me sustento. Eu preciso de comida de verdade!'],
-  abrigo: ['Vai escurecer, e eu não tenho nem uma folha em cima da cabeça!'],
+  abrigo: ['Quando escurecer, eu não vou ter nem uma folha em cima da cabeça!'],
   fogueira: ['Peixe cru eu não como, já vou avisando. E de noite aqui é um breu.'],
   refeicao: ['Fogo eu já tenho. Agora só falta o jantar aparecer.'],
   filtro: ['Da água do rio direto eu não bebo nunca mais. E agora, eu fico com sede?'],
@@ -320,6 +320,7 @@ function vozDiz(o) {
   const k = primeira ? 'junta' : d.t === 'pegar' ? null : d.t === 'fazer' || d.t === 'aprender' && S.aulas.aprender ? (d.k === 'horta' ? 'horta_f' : d.k) : d.t;
   if (k && AULAS[k] && !S.aulas[k]) { S.aulas[k] = true; return [k === 'fogueira' && S.inv.peixe + S.inv.carne ? VOZ_FOGUEIRA[S.inv.peixe ? 'peixe' : 'carne'] : AULAS[k], true]; }
   const q = /^Buscar tudo/.test(o.txt) || l.length > 1 && d.t === 'pegar' ? 'busca' : d.t === 'pegar' ? d.r : d.t;
+  if (naUnha(q)) return [varia('vsolto' + q, VOZ_SOLTO[q]), false];
   return [varia('v' + q, VOZ[q] || VOZ.fazer), false];
 }
 
@@ -371,6 +372,7 @@ function reage(ordens, jaTinha) {
   }
   const itens = ordens.filter(o => o.t === 'pegar');
   if (itens.length > 1 && ordens.length === itens.length) return varia('compras', ['Isso é uma missão ou uma lista de compras?', 'Tudo isso? Tá bom, chefe da lista.', 'Já entendi: sou o entregador oficial.']);
+  if (d.t === 'pegar' && naUnha(d.r)) return varia('rsolto' + d.r, REACAO_SOLTO[d.r]);
   return varia('r' + (d.t === 'pegar' ? d.r : d.t), REACAO[d.t === 'pegar' ? d.r : d.t] || ['Tá bom, vamos ver no que dá.']);
 }
 const NIVEIS = ['Senti um arrepio bom. Tô mais forte!', 'Olha o braço, voz. Olha o braço!', 'Isso! Tô ficando perigoso.', 'Subi de novo! Quem é a tanguinha agora?'];
@@ -398,3 +400,17 @@ function vontadePropria(dt) {
 const POUCA_AGUA = ['O filtro está quase vazio. Busquem água antes da sede chegar.', 'Olha o risco do filtro. Está secando.', 'Encham o filtro enquanto ainda tem água nele.'];
 const ENCHEU = ['Filtro cheio! Hoje ninguém passa sede.', 'Cheinho até a boca! O filtro, não eu.', 'Pronto, água pra nós dois!'];
 const SATISFEITO = { agua: ['Água boa. Nem parece que fui eu que busquei.', 'Matou a sede. Uma preocupação a menos.'], comida: ['Tá quente. Tô esperando a parte ruim.', 'Comi tudo. Não sobrou nem pro azar.'] };
+// Antes do machado e da picareta: só vale o que já está no chão.
+const VOZ_SOLTO = {
+  madeira: ['Procura galho caído embaixo das árvores. O que já secou queima melhor.', 'Junta os galhos do chão. Sem machado, árvore em pé não dá nada.'],
+  pedra: ['Tem pedra solta perto das grandes. Pega as que cabem na mão.', 'Junta as pedras soltas. As grandes são duras demais pra mão.'],
+};
+const REACAO_SOLTO = {
+  madeira: ['Galho no chão é brinde da floresta. Aceito!', 'Esse aqui a árvore já largou. Nem vai sentir falta.', 'Abaixa, pega, levanta. Isso é academia, né?'],
+  pedra: ['Pedrinha solta, vem comigo!', 'Essa cabe na mão. Aquela grandona ali me dá medo.', 'Pedra pequena também é pedra. Eu acho.'],
+};
+const COMENTA_SOLTO = { madeira: ['Um bom feixe de galho!', 'Tudo sequinho. Vai pegar fogo fácil!', 'Tem farpa no meu dedo. Deixa, já somos amigos.'], pedra: ['Essa aqui tem cara de sapo.', 'Escolhi as mais simpáticas.', 'Eu guardava no bolso. Se eu tivesse bolso.'] };
+const SEM_SOLTO = { madeira: 'Já catei todo galho do chão. Pra cortar árvore, só com um machado!', pedra: 'Acabou a pedra solta! Na grandona eu não vou na unha nem morto.' };
+// O amanhecer de quem estava acordado: no primeiro dia ele acabou de chegar.
+const PRIMEIRO_SOL = ['Olha, o sol nascendo! Pelo menos isso aqui funciona igual.'];
+const VIROU_A_NOITE = ['Clareou, e eu ainda tô em pé! Bom dia, voz. Eu acho.', 'O sol chegou antes do meu sono. Bom dia, voz!', 'Virei a noite! Até a minha sombra tá com olheira.'];

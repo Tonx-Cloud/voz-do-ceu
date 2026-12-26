@@ -155,7 +155,9 @@ function dividir(r, sozinho) {
 }
 // Anda até o recurso e trabalha. Devolve quanto saiu neste instante, quase sempre 0.
 function colheAmigo(r, dt) {
-  const tipo = TAREFAS_AMIGO[r][2], [ferr, pose] = FERR_AMIGO[r] || [], tem = ferr && S.tem[ferr];
+  const [ferr, pose] = FERR_AMIGO[r] || [], tem = ferr && S.tem[ferr], unha = SOLTO[r] && !tem, tipo = unha ? SOLTO[r][0] : TAREFAS_AMIGO[r][2];
+  // Sem ferramenta ele também só cata do chão: acha uma peça caída perto da árvore ou da pedra grande.
+  if (unha && !soltos(r).some(n => !(fila[0] && fila[0].no === n))) { const g = nos.filter(n => n.q && SOLTO[r][3].includes(n.tipo)).sort((a, b) => Math.hypot(a.x - amigo.x, a.y - amigo.y) - Math.hypot(b.x - amigo.x, b.y - amigo.y)); for (const p of g.slice(0, 4)) if (soltaPerto(r, p)) break; }
   if (!tipo) { if (!andaAmigo(rioX(276) - 16, 276, dt)) return 0; amigo.dir = 'dir'; }
   else {
     if (!amigo.no || !amigo.no.q || amigo.no.tipo !== tipo && !(tipo === 'arvore' && amigo.no.tipo === 'palmeira')) amigo.no = nos.filter(k => k.q && (k.tipo === tipo || tipo === 'arvore' && k.tipo === 'palmeira') && !(fila[0] && fila[0].no === k)).map(k => [k, Math.hypot(k.x - amigo.x, k.y - amigo.y) + (Math.hypot(k.x - S.x, k.y - S.y) < 52 ? 90 : 0)]).sort((a, b) => a[1] - b[1]).map(k => k[0])[0];
@@ -163,11 +165,12 @@ function colheAmigo(r, dt) {
     const raio = NOS[amigo.no.tipo].raio + 7; if (!andaAmigo(amigo.no.x + (amigo.no.x > L / 2 ? -raio : raio), amigo.no.y + 1, dt, 74)) return 0;
     amigo.dir = amigo.x < amigo.no.x ? 'dir' : 'esq';
   }
-  const dura = tipo ? (r === 'fibra' || r === 'fruta' ? 1 : 1.3) : tem ? 5 : 9; amigo.trab = (amigo.trab || 0) + dt * (S.tem.camaA ? 1.25 : 1);
+  const dura = tipo ? (r === 'fibra' || r === 'fruta' || unha ? 1 : 1.3) : tem ? 5 : 9; amigo.trab = (amigo.trab || 0) + dt * (S.tem.camaA ? 1.25 : 1);
   amigo.pose = tem ? !tipo && amigo.trab > dura - .7 ? 'fincar' : pose : 'pegar'; amigo.ferr = tem ? ferr : null;
   if (amigo.trab < dura) return 0;
   amigo.trab = 0;
-  if (tipo) { amigo.no.treme = .2; amigo.no.q--; if (!amigo.no.q) amigo.no.volta = NOS[amigo.no.tipo].volta; }
+  if (unha) { nos.splice(nos.indexOf(amigo.no), 1); amigo.no.q = 0; }
+  else if (tipo) { amigo.no.treme = .2; amigo.no.q--; if (!amigo.no.q) amigo.no.volta = NOS[amigo.no.tipo].volta; }
   return tem && tipo ? 2 : 1;
 }
 const guardaDele = (r, n) => { S.inv[r] += n; if (S.tem.bau) S.bau[r] = (S.bau[r] || 0) + n; letreiros.push({ txt: `+${n}`, ic: r, x: amigo.x, y: amigo.y - 44, v: 1.6 }); };
@@ -344,11 +347,24 @@ const arruma = l => { for (let i = nos.length; i--;) if (Math.abs(nos[i].x - l.x
 const ganhaCoisa = (r, n) => { S.inv[r] += n; if (S.tem.bau) S.bau[r] = (S.bau[r] || 0) + n; solta(`+${n}`, r); };
 // A clareira fica fora do mapa, no fundo da mata: só se chega lá viajando.
 const SAIDA_MATA = [214, 118];
+// Quem fala dela tem que estar vendo ela: antes da conversa, ela entra no quadro e vai saindo no passo dela.
+const arbustoDela = () => perto(nos.filter(n => n.tipo === 'arbusto' && n.q && Math.hypot(n.x - S.x, n.y - S.y) < 170 && altura(n.x - 24, n.y + 5) > .1 && lugarDaDona(n.x - 24, n.y + 5)));
+function lugarDaDona(x, y) {
+  for (const dy of [-34, -26, -44, 24, 34, -10, 8]) for (const l of [1, -1]) for (const d of [50, 58, 42]) {
+    const a = x + l * d, b = y + dy;
+    if (altura(a, b) < .1 || noRio(a, b, 30) || a < 40 || a > L - 40 || b < 130 || nos.some(n => existe(n) && !NOS[n.tipo].solto && n.y > b && n.y - b < 40 && Math.abs(n.x - a) < 26) || Object.keys(LUGAR).some(k => S.tem[k] && Math.abs(LUGAR[k].x - a) < 44 && LUGAR[k].y > b - 12 && LUGAR[k].y - b < 60)) continue;
+    return { x: a, y: b, lado: l };
+  }
+  return null;
+}
+const donaPerto = () => faz(() => { const o = lugarDaDona(S.x, S.y), p = aPreguica(); if (o) { Object.assign(p, o, { x0: o.x, y0: o.y, some: false, anda: true, t: 60 }); S.viuPreguica = true; ronda = 45; fogeDela = relogio + 60; } });
+const olhaDona = () => { const p = aPreguica(); heroi.dir = p.x > S.x ? 'dir' : 'esq'; };
 const HISTORIA = [
-  { id: 'lerdeza_arbusto', ok: () => S.nivel >= 3 && S.viuPreguica && claro() && !viu('lerdeza_horta') },
-  { id: 'lerdeza_noite', ok: () => S.nivel >= 5 && conheceu() && S.tem.cabana && S.tem.fogueira && hora() >= 19.3 && hora() < 21 && !viu('lerdeza_golpe') },
-  { id: 'lerdeza_horta', ok: () => S.nivel >= 7 && conheceu() && S.tem.horta && S.horta.t > 5 && claro(), passos: () => [vai(() => [LUGAR.horta.x + 40, LUGAR.horta.y + 8]), faz(() => { S.horta = { t: -1, regada: false }; }), diz('lerdeza_horta')] },
-  { id: 'lerdeza_espanta', ok: () => S.nivel >= 9 && outroDia('lerdeza_horta') && S.tem.panela && S.tem.tocha && claro() && !viu('lerdeza_golpe') },
+  { id: 'lerdeza_arbusto', ok: () => S.nivel >= 3 && dia() > 1 && claro() && !viu('lerdeza_horta') && !!arbustoDela(), passos: () => { const n = arbustoDela(), nova = !S.viuPreguica; return [
+    faz(() => { n.q = 0; n.volta = 60; n.chato = true; }), vai(() => [n.x - 24, n.y + 5], 0, 30, 10), donaPerto(), faz(() => { heroi.dir = 'dir'; }), diz('lerdeza_arbusto', 0, 2), faz(() => { olhaDona(); if (nova) conversa(() => fala('heroi', VIU_ELA, 'susto')); }), diz('lerdeza_arbusto', 2)]; } },
+  { id: 'lerdeza_noite', ok: () => S.nivel >= 5 && conheceu() && S.tem.cabana && S.tem.fogueira && hora() >= 19.3 && hora() < 21 && !viu('lerdeza_golpe'), passos: () => [vai(naCabana), donaPerto(), faz(olhaDona), diz('lerdeza_noite')] },
+  { id: 'lerdeza_horta', ok: () => S.nivel >= 7 && conheceu() && S.tem.horta && S.horta.t > 5 && claro(), passos: () => [vai(() => [LUGAR.horta.x + 40, LUGAR.horta.y + 8]), faz(() => { S.horta = { t: -1, regada: false }; }), donaPerto(), faz(olhaDona), diz('lerdeza_horta')] },
+  { id: 'lerdeza_espanta', ok: () => S.nivel >= 9 && outroDia('lerdeza_horta') && S.tem.panela && S.tem.tocha && claro() && !viu('lerdeza_golpe'), passos: () => [vai(naFogueira, 0, 64, -4), donaPerto(), faz(olhaDona), diz('lerdeza_espanta')] },
   { id: 'reliquia_1_acha', ok: () => S.nivel >= 8 && hora() > 5.8 && hora() < 13 && S.sede > 50 && S.fome > 40 && !(S.enjoo > 0), passos: () => { const sabia = S.viagens.gruta; return [
     vai(() => SAIDA_MATA, 0, 60, 6), faz(tf => { amigo.ir = null; Object.assign(tf, { k: 'altar', anda: 0 }); }), { palco: 'altar' }, { anda: .5 },
     faz(tf => { tf.chao = true; SOM.bate(); lascas(S.x + 14, S.y - 4, ['#c3cbc9', '#8cc152'], 10); }), diz('reliquia_1_acha'), faz(tf => { tf.chao = false; tf.leva = 'emburrado'; }), { anda: 1 },

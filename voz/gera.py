@@ -4,7 +4,7 @@ import asyncio, glob, hashlib, json, os, subprocess, sys
 import edge_tts
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-JS = "const fs=require('fs');new Function(fs.readFileSync('falas.js','utf8')+fs.readFileSync('conversas.js','utf8')+';const l=[...VOZ_INTRO,...VOZ_NOME,VOZ_NIVEL,...VOZ_CENAS,...Object.values(VOZ_FOGUEIRA),...Object.values(AULAS),...Object.values(VOZ).flat(),...Object.values(CENAS_GENTE).flat(2).filter(f=>f[0]===`voce`).map(f=>f[1])];console.log(JSON.stringify([...new Set(l)]))')()"
+JS = "const fs=require('fs');new Function(fs.readFileSync('falas.js','utf8')+fs.readFileSync('conversas.js','utf8')+';const l=[...VOZ_INTRO,...Object.values(VOZ_SOLTO).flat(),...VOZ_NOME,VOZ_NIVEL,...VOZ_CENAS,...Object.values(VOZ_FOGUEIRA),...Object.values(AULAS),...Object.values(VOZ).flat(),...Object.values(CENAS_GENTE).flat(2).filter(f=>f[0]===`voce`).map(f=>f[1])];console.log(JSON.stringify([...new Set(l)]))')()"
 FALAS = json.loads(subprocess.run(['node', '-e', JS], capture_output=True, check=True).stdout.decode('utf8'))
 FF = sorted(glob.glob(os.path.expandvars(r'%LOCALAPPDATA%\Microsoft\WinGet\Packages\Gyan.FFmpeg*\ffmpeg-*\bin\ffmpeg.exe')))[-1]
 # Sereno, não sinistro: engrossar a garganta ou somar uma oitava abaixo vira voz de monstro.

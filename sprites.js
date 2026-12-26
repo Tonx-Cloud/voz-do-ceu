@@ -393,6 +393,8 @@ const OBJ = {
     [[7, 12], [15, 6], [20, 11], [13, 16], [22, 16]].forEach(([x, y]) => { bola(x, y, 2, 2, FERRO); r(x - 1, y - 1, 1, 1, '#ffd0b0'); });
   }),
   pedrinha: desenho(30, 24, ({ bola }) => { bola(10, 19, 4, 3, PEDRA); bola(19, 20, 3, 2, PEDRA); }),
+  galho: desenho(20, 12, ({ r, linha }) => { linha(2, 9, 17, 4, 2, '#7b4f30'); linha(2, 8, 16, 3, 1, '#b98350'); linha(9, 6, 7, 2, 1, '#8a5a33'); linha(13, 5, 16, 8, 1, '#6d4229'); r(1, 8, 2, 3, '#dba869'); r(6, 1, 3, 2, '#8cc152'); r(16, 8, 2, 2, '#6fa83f'); }),
+  seixo: desenho(13, 11, ({ r, bola }) => { bola(6, 6, 4, 3, PEDRA); r(4, 4, 2, 1, '#e9eeee'); r(2, 9, 2, 1, '#6c9c48'); }),
   capim: desenho(18, 18, ({ linha }) => {
     [[9, 2, 1], [5, 5, 0], [13, 4, 0], [2, 9, 1], [15, 9, 1]].forEach(([x, y, t]) => linha(9 + (x - 9) * .3, 16, x, y, 2, ['#c3cf5d', '#8faf45'][t]));
   }),
@@ -448,6 +450,7 @@ OBJ.arbusto = [0, 1, 2, 3].map(q => desenho(34, 28, ({ r, bola }) => {
   bola(10, 17, 8, 8, FOLHA); bola(24, 17, 8, 8, FOLHA); bola(17, 13, 10, 10, FOLHA); bola(17, 19, 11, 6, FOLHA);
   [[10, 14], [22, 12], [16, 20], [26, 19], [15, 8], [7, 20]].slice(0, q * 2).forEach(([x, y]) => { r(x, y, 3, 3, FRUTA[1]); r(x, y, 1, 1, '#ffb0b8'); r(x + 2, y + 2, 1, 1, FRUTA[2]); });
 }));
+OBJ.arbustoChato = desenho(40, 14, ({ r, bola }) => { bola(9, 9, 8, 3, FOLHA); bola(30, 9, 8, 3, FOLHA); bola(19, 8, 11, 4, FOLHA); r(10, 6, 18, 1, '#33582f'); r(14, 9, 2, 1, FRUTA[2]); r(25, 10, 3, 1, FRUTA[2]); r(5, 11, 2, 1, FRUTA[1]); });
 OBJ.fogueira = [0, 1, 2].map(f => desenho(30, 34, ({ r, linha, bola }) => {
   linha(7, 29, 22, 25, 3, '#6d4229'); linha(7, 25, 22, 29, 3, '#8a5a33');
   const o = [0, 1, -1][f];
