@@ -236,6 +236,8 @@ const FERRO = ['#d99a78', '#a8654a', '#6f4238'];
 const FRUTA = ['#ff7d8a', '#d8344a', '#9b1f38'];
 
 const OBJ = {
+  // Tripé de varas com o cone de fibra pingando numa cuia.
+  filtro: desenho(30, 40, ({ r, linha, bola }) => { linha(3, 36, 14, 2, 2, '#8a5a33'); linha(25, 36, 14, 2, 2, '#a06f45'); for (let i = 0; i < 17; i++) { const l = Math.max(3, 17 - i); r(14 - l / 2, 8 + i, l, 1, i < 5 ? '#9fe0f0' : i < 9 ? '#e8cf94' : i < 13 ? '#3a3036' : '#9aa5a8'); } r(5, 7, 19, 2, '#c3cf5d'); r(14, 26, 1, 3, '#4aa8d8'); bola(14, 33, 6, 4, ['#c98a4a', '#a06f45', '#6d4229']); r(9, 30, 11, 2, '#4aa8d8'); }),
   armadilha: desenho(32, 22, ({ r, linha }) => { r(4, 6, 22, 12, '#a06f45'); for (let x = 4; x < 26; x += 4) r(x, 5, 1, 14, '#dba869'); for (let y = 6; y < 18; y += 4) r(4, y, 22, 1, '#7b4f30'); r(24, 9, 4, 6, '#3b2430'); linha(4, 5, 1, 1, 1, '#c3cf5d'); }),
   arvore: desenho(48, 60, ({ r, bola }) => {
     r(21, 36, 7, 21, '#7b4f30'); r(21, 36, 2, 21, '#a06f45'); r(26, 36, 2, 21, '#553421');
@@ -371,6 +373,7 @@ const ICONES = {
   cabaca: desenho(14, 14, ({ r, bola }) => { bola(6, 9, 4, 3, ['#f0c070', '#c98a3a', '#8a5a24']); bola(6, 4, 2, 2, ['#f0c070', '#c98a3a', '#8a5a24']); r(6, 1, 1, 2, '#6d4229'); }),
   elixir: desenho(14, 14, ({ r, bola }) => { bola(6, 8, 4, 4, ['#ff9ab0', '#e0456a', '#a0264a']); r(5, 2, 3, 3, '#cfe8ee'); r(5, 1, 3, 1, '#8a5a33'); r(4, 7, 1, 2, '#fff'); }),
   mochila: desenho(14, 14, ({ r }) => { r(3, 4, 8, 9, '#a06f45'); r(3, 4, 8, 4, '#c98a4a'); r(5, 1, 4, 2, '#6d4229'); r(5, 8, 4, 3, '#7b4f30'); r(6, 7, 2, 2, '#ffd45c'); }),
+  soro: desenho(14, 14, ({ r, bola }) => { bola(6, 8, 5, 4, ['#c98a4a', '#a06f45', '#6d4229']); r(2, 5, 9, 2, '#dff3f5'); r(3, 5, 4, 1, '#fff'); r(8, 1, 2, 4, '#e0453c'); r(9, 1, 1, 1, '#8cc152'); }),
   // Bolinhas do menu
   livro: desenho(14, 14, ({ r }) => { r(2, 2, 10, 10, '#a8442f'); r(4, 3, 7, 7, '#fdf6e0'); r(5, 5, 5, 1, '#8c8468'); r(5, 7, 4, 1, '#8c8468'); r(2, 2, 2, 10, '#7c2830'); }),
   lupa: desenho(14, 14, ({ r, bola, linha }) => { linha(8, 8, 12, 12, 2, '#8a5a33'); bola(5, 5, 4, 4, ['#cfd8dc', '#8e9aa3', '#647178']); bola(5, 5, 2, 2, ['#e8fbf4', '#9fe0f0', '#6fb3e0']); }),
