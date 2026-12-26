@@ -1,5 +1,13 @@
 const $ = id => document.getElementById(id);
-const espera = ms => new Promise(ok => setTimeout(ok, ms));
+// Relógio que obedece à pausa: tudo que o jogador lê ou ouve conta o tempo por aqui.
+let pausado = false;
+const contagens = new Set();
+function depois(fn, ms) {
+  const c = { fn, resta: ms, liga() { c.desde = performance.now(); c.id = setTimeout(() => { contagens.delete(c); fn(); }, c.resta); } };
+  contagens.add(c); if (!pausado) c.liga(); return c;
+}
+function cancela(c) { if (c) { clearTimeout(c.id); contagens.delete(c); } }
+const espera = ms => new Promise(ok => depois(ok, ms));
 const sorteia = l => l[Math.floor(Math.random() * l.length)];
 
 /* ================= REGRAS (mexer aqui muda o equilíbrio do jogo) ================= */
@@ -474,7 +482,7 @@ function procuraAssunto(texto) {
   }
 }
 
-let quemFala = null, poseConversa = null, conversando = false, pulaFala = null, ultimaFala = null;
+let repeteFala = null, vozVez = 0, quemFala = null, poseConversa = null, conversando = false, pulaFala = null, ultimaFala = null;
 
 // Guarda o arquivo como veio: aberto na memória cada um ocupa muito mais, e o celular engasga.
 const somVoz = {};
@@ -483,7 +491,7 @@ const gravada = async texto => audio.decodeAudioData((await baixaVoz(texto)).sli
 const prazo = (p, ms) => Promise.race([p, new Promise((_, nao) => setTimeout(nao, ms, Error('demorou')))]);
 // Bloquear o celular ou abrir outro app faz o navegador adormecer o som. Aqui ele acorda, ou é criado de novo.
 async function acordaSom() {
-  if (!audio || audio.state === 'running') return;
+  if (!audio || pausado || audio.state === 'running') return;
   try { await prazo(audio.resume(), 700); } catch { /* preso: cria outro logo abaixo */ }
   if (audio.state === 'running') return;
   const velho = audio; audio = new (window.AudioContext || window.webkitAudioContext)(); velho.close().catch(() => {});
@@ -510,21 +518,24 @@ function fala(quem, texto, pose) {
     let fim = false, calaRobo = () => {}, leu = false, falou = true;
     const acaba = () => {
       if (fim) return;
-      fim = true; clearTimeout(leitura); clearTimeout(limite); pulaFala = null; quemFala = null; caixa.hidden = true; calaRobo();
+      fim = true; cancela(leitura); cancela(limite); pulaFala = repeteFala = null; quemFala = null; caixa.hidden = true; calaRobo();
       ok();
     };
     const tenta = () => { if (leu && falou) acaba(); };
-    const leitura = setTimeout(() => { leu = true; tenta(); }, 2000 + texto.length * 75), estica = ms => { clearTimeout(limite); limite = setTimeout(acaba, ms); };
-    let limite = setTimeout(acaba, 6000 + texto.length * 190);
+    const leitura = depois(() => { leu = true; tenta(); }, 2000 + texto.length * 75), estica = ms => { cancela(limite); limite = depois(acaba, ms); };
+    let limite = depois(acaba, 6000 + texto.length * 190);
     pulaFala = () => { if (window.speechSynthesis) speechSynthesis.cancel(); acaba(); };
     if (!narra) return;
     const doAparelho = () => {
-      if (!window.speechSynthesis || semPt) return calaRobo = robo(texto);
+      // Pausou: a voz do aparelho cala, e na volta diz a frase de novo. Pausar no meio trava em vários celulares.
+      repeteFala = () => { if (!falou) { estica(6000 + texto.length * 190); doAparelho(); } };
+      if (pausado) { falou = false; return; }
+      if (!window.speechSynthesis || semPt) { falou = true; calaRobo = robo(texto); return; }
       const u = new SpeechSynthesisUtterance(texto);
       if (vozPt) u.voice = vozPt;
       // Tom grave e reto deixa a voz do aparelho com jeito de robô; a da voz do céu vai mais lenta e mais funda.
       u.lang = 'pt-BR'; u.rate = quem === 'heroi' ? 1 : quem === 'outro' ? .92 : .8; u.pitch = quem === 'heroi' ? .3 : quem === 'outro' ? .85 : .1;
-      falou = false; u.onend = u.onerror = () => { falou = true; tenta(); };
+      falou = false; const minha = vozVez; u.onend = u.onerror = () => { if (minha !== vozVez) return; falou = true; tenta(); };
       if (quem === 'heroi') bip([880, 0, .05, 'square', .02], [1320, .06, .05, 'square', .02]);
       speechSynthesis.speak(u);
     };
@@ -777,6 +788,7 @@ function escolhe(o) {
   if (fechaCartao) fechaCartao();
   if (emIntro || o.feito || pendente) return;
   if (o.menu) { SOM.pega(); return abreMenu(o.menu); }
+  if (pausado) trocaPausa(); // deu uma ordem: o jogo volta a andar
   if (o.acao) return o.acao();
   if (!o.direto && o.ordem && o.ordem.t === 'fazer') return abreFicha(o.ordem.k, o.ordem.n || 1);
   if (pulaFala) pulaFala();
@@ -790,6 +802,7 @@ function escolhe(o) {
   });
 }
 function mandaParar() {
+  if (pausado) trocaPausa();
   if (fechaCartao) fechaCartao();
   if (pulaFala) pulaFala();
   conversa(async () => { fila.length = 0; salva(); abreMenu('raiz'); await fala('heroi', varia('parei', ['Parei, parei! Decide aí.', 'Ué, mudou de ideia?', 'Agora que eu tava pegando o ritmo?'])); });
@@ -897,7 +910,7 @@ let licao = null;
 function aprendeu(k) {
   const xp = 5; S.sabe[k] = true; licao = { k, t: relogio, fim: false }; SOM.novo(); ganhaXp(xp); alegra(3);
   const a = $('aprendeu'); $('aprendeuIcone').replaceChildren(icone(k)); $('aprendeuNome').textContent = RECEITAS[k].n[0].toUpperCase() + RECEITAS[k].n.slice(1); $('aprendeuXp').textContent = `+${xp} de experiência`;
-  a.hidden = false; a.style.animation = 'none'; a.offsetWidth; a.style.animation = ''; clearTimeout(aprendeu.some); aprendeu.some = setTimeout(() => { a.hidden = true; }, 3600);
+  a.hidden = false; a.style.animation = 'none'; a.offsetWidth; a.style.animation = ''; cancela(aprendeu.some); aprendeu.some = depois(() => { a.hidden = true; }, 3600);
 }
 function pintaLicao(hx, hy) {
   const t = relogio - licao.t; if (t > 2.6) return void (licao = null);
@@ -996,8 +1009,8 @@ function mostraCartao(c, diz, pose) {
   $('cartaoEfeitos').replaceChildren(...c.efeitos.map(x => { const e = document.createElement('li'); e.textContent = x; return e; }));
   document.body.classList.add('comCartao'); $('cartao').hidden = false;
   return new Promise(ok => {
-    const some = setTimeout(() => fechaCartao && fechaCartao(), 12000);
-    fechaCartao = () => { clearTimeout(some); fechaCartao = null; $('cartao').hidden = true; document.body.classList.remove('comCartao'); if (pulaFala) pulaFala(); ok(); };
+    const some = depois(() => fechaCartao && fechaCartao(), 12000);
+    fechaCartao = () => { cancela(some); if (pausado) trocaPausa(); fechaCartao = null; $('cartao').hidden = true; document.body.classList.remove('comCartao'); if (pulaFala) pulaFala(); ok(); };
     fala('heroi', diz, pose).then(() => { poseConversa = 'feliz'; });
   });
 }
@@ -1524,10 +1537,11 @@ function medeArea() {
   area.alto = $('hud').hidden ? 0 : $('estado').getBoundingClientRect().bottom;
   // Celular deitado: a ficha fica à esquerda e ele vai pro espaço ao lado dela.
   area.esq = H <= 520 && !$('ficha').hidden ? $('ficha').getBoundingClientRect().right : 0;
-  const largo = tem && p.left > 420;
-  area.livre = largo ? p.left : innerWidth;
+  const lista = $('opcoes').getBoundingClientRect(), beira = Math.min(lista.width ? lista.left : p.right - 52, $('quanto').hidden ? Infinity : $('quanto').getBoundingClientRect().left);
+  const largo = tem && beira > 420;
+  area.livre = largo ? beira : innerWidth;
   // Tela estreita: ele fica no meio, embaixo das bolinhas; se a lista descer até ele, vai pro lado.
-  area.meio = area.esq ? (area.esq + area.livre) / 2 : largo ? p.left / 2 : tem && aberto && p.bottom > centroLivre() - 30 * esc ? Math.max(70, p.left / 2) : innerWidth / 2;
+  area.meio = area.esq ? (area.esq + area.livre) / 2 : largo ? beira / 2 : tem && aberto && p.bottom > centroLivre() - 30 * esc ? Math.max(70, beira / 2) : innerWidth / 2;
 }
 function centroLivre() {
   // Deitado, as barras ficam no canto esquerdo e não tapam ele; em pé, contam como espaço ocupado.
@@ -1973,8 +1987,28 @@ let auto = localStorage.getItem('ilhaAuto') === 'sim', esperaAuto = 0;
 function trocaAuto() {
   auto = !auto; aberto = !auto; localStorage.setItem('ilhaAuto', auto ? 'sim' : 'nao'); esperaAuto = 0;
   if (auto) abreMenu('raiz'); else pintaMenu();
+  pintaControles();
 }
-$('autoPara').onclick = trocaAuto;
+$('autoPara').onclick = $('botaoAuto').onclick = trocaAuto;
+function trocaPausa() {
+  pausado = !pausado; document.body.classList.toggle('pausado', pausado); $('pausado').hidden = !pausado; pintaControles();
+  if (pausado) {
+    for (const c of contagens) { clearTimeout(c.id); c.resta = Math.max(0, c.resta - (performance.now() - c.desde)); }
+    vozVez++; if (window.speechSynthesis) speechSynthesis.cancel();
+    if (audio) audio.suspend().catch(() => {});
+    if (!emIntro) salva();
+  } else {
+    acordaSom().catch(() => {});
+    for (const c of contagens) c.liga();
+    if (repeteFala) repeteFala();
+  }
+}
+function pintaControles() {
+  $('botaoPausa').replaceChildren(icone(pausado ? 'toca' : 'pausa')); $('botaoPausa').setAttribute('aria-label', pausado ? 'Continuar o jogo' : 'Pausar o jogo'); $('botaoPausa').title = pausado ? 'Continuar (P)' : 'Pausar (P)'; $('botaoPausa').setAttribute('aria-pressed', pausado);
+  $('botaoAuto').replaceChildren(icone('sozinho')); $('botaoAuto').setAttribute('aria-label', 'Jogar automático'); $('botaoAuto').title = auto ? 'Automático ligado' : 'Automático desligado'; $('botaoAuto').setAttribute('aria-pressed', auto);
+}
+$('botaoPausa').onclick = $('pausado').onclick = trocaPausa;
+pintaControles();
 // Faz o que um jogador faria: resolve a ficha aberta ou toca na primeira sugestão, com pausa pra dar tempo de ver.
 function jogaSozinho(dt) {
   if (!auto || $('inventario').open || $('diario').open || $('galeria').open) return;
@@ -1997,9 +2031,10 @@ $('verSprites2').onclick = abreGaleria;
 $('comRoupa').onchange = abreGaleria;
 $('fechaGaleria').onclick = () => $('galeria').close();
 $('galeria').onclose = () => cancelAnimationFrame(galeria);
-tela.onclick = () => { if (pulaFala) pulaFala(); };
+tela.onclick = () => { if (pausado) trocaPausa(); else if (pulaFala) pulaFala(); };
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]') || $('painel').hidden || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.key.toLowerCase() === 'p') return trocaPausa();
   const o = e.key === '0' ? opcoes.find(x => x.volta) : /^[1-9]$/.test(e.key) && opcoes.filter(x => !x.semNumero)[e.key - 1];
   if (o) escolhe(o);
 });
@@ -2017,7 +2052,9 @@ document.addEventListener('pointerdown', () => { acordaSom().catch(() => {}); })
 let antes = performance.now(), contaPainel = 0, contaSalva = 0;
 requestAnimationFrame(function quadro(agora) {
   const dt = Math.min(.05, (agora - antes) / 1000); antes = agora;
-  atualiza(dt); pinta();
+  if (!pausado) atualiza(dt);
+  pinta();
+  if (pausado) return void requestAnimationFrame(quadro);
   if (!emIntro) jogaSozinho(dt);
   if ((contaSalva += dt) > 3 && !emIntro) { contaSalva = 0; salva(); }
   if ((contaPainel += dt) > .25 && !emIntro) { contaPainel = 0; pintaPainel(); }

@@ -496,5 +496,9 @@ const ICONES = {
   voltar: desenho(14, 14, ({ r }) => { r(3, 6, 9, 2, '#fff'); r(2, 6, 2, 2, '#fff'); r(4, 4, 2, 2, '#fff'); r(6, 2, 2, 2, '#fff'); r(4, 8, 2, 2, '#fff'); r(6, 10, 2, 2, '#fff'); }),
   fechar: desenho(14, 14, ({ linha }) => { linha(4, 4, 10, 10, 2, '#fff'); linha(10, 4, 4, 10, 2, '#fff'); }),
   sol: desenho(14, 14, ({ r, bola }) => { bola(7, 7, 3, 3, ['#ffe58a', '#ffcf4d', '#f5a83a']); [[6, 1], [6, 11], [1, 6], [11, 6]].forEach(([a, b]) => r(a, b, 2, 2, '#ffcf4d')); [[3, 3], [10, 3], [3, 10], [10, 10]].forEach(([a, b]) => r(a, b, 1, 1, '#ffcf4d')); }),
+  pausa: desenho(14, 14, ({ r }) => { r(3, 2, 3, 10, '#fff'); r(8, 2, 3, 10, '#fff'); }),
+  toca: desenho(14, 14, ({ r }) => { for (let i = 0; i < 5; i++) r(4 + i * 2, 2 + i, 2, 10 - i * 2, '#fff'); }),
+  // Robozinho: quem joga é o próprio jogo.
+  sozinho: desenho(14, 14, ({ r }) => { r(6, 0, 2, 3, '#ffcf4d'); r(2, 3, 10, 8, '#cfd8dc'); r(2, 9, 10, 2, '#9db0b6'); r(0, 5, 2, 3, '#9db0b6'); r(12, 5, 2, 3, '#9db0b6'); r(4, 5, 2, 2, '#23161c'); r(8, 5, 2, 2, '#23161c'); r(5, 8, 4, 1, '#23161c'); r(4, 12, 6, 2, '#9db0b6'); }),
   menu: desenho(14, 14, ({ r }) => { r(2, 3, 10, 2, '#fff'); r(2, 6, 10, 2, '#fff'); r(2, 9, 10, 2, '#fff'); }),
 };

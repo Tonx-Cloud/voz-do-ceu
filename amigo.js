@@ -124,7 +124,7 @@ async function cenaGente(id, de = 0, ate = 99, aoFalar) {
     for (const [i, [q, t, pose]] of v.slice(de, ate).entries()) {
       if (aoFalar) aoFalar(de + i);
       poseAmigo = q === 'outro' ? pose || 'falar' : 'parado';
-      if (t === '...') { poseConversa = pose || 'olhar'; await new Promise(ok => setTimeout(ok, 1600)); continue; }
+      if (t === '...') { poseConversa = pose || 'olhar'; await espera(1600); continue; }
       await fala(q, comNome(t), q === 'outro' ? 'parado' : pose);
     }
   } finally { cenaAtiva = false; poseAmigo = null; }
