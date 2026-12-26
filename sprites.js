@@ -121,7 +121,7 @@ function tinge(c, mapa) {
 }
 function quadroHeroi(pose, f, dir, vestido, ferramenta) {
   if ((GOLPES.has(pose) || DE_LADO.has(pose)) && dir !== 'esq') dir = 'dir';
-  if (pose === 'cavar') ferramenta = 'enxada';
+  if (pose === 'cavar') ferramenta = 'vara';
   const danca = DANCAS[pose];
   if (SO_FRENTE.has(pose) || danca) dir = pose === 'giro' ? ['baixo', 'dir', 'cima', 'esq'][f] : 'baixo';
   const chave = [pose, f, dir, vestido, ferramenta].join();
@@ -207,11 +207,12 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (golpe && ferramenta) {
       const [hx, hy] = m[1], [px, py] = [[-7, -8], [6, -10], [8, 3]][f];
       const x = hx + px, y = hy + py, metal = { B: ['#d9a227', '#fff0a0', '#e6b52e'], P: ['#a9b7ad', '#f1f6f0', '#c6d2c8'] }[ferramenta.slice(-1)];
-      linha(hx, hy, x, y, 2, '#8a5a33');
+      // Pra montar, ele bate com pedra na mão: martelo de cabo ele nunca fez.
+      if (ferramenta !== 'martelo') linha(hx, hy, x, y, 2, '#8a5a33');
       if (ferramenta === 'lanca') { linha(hx - px, hy - py, hx + px * 1.3, hy + py * 1.3, 2, '#a06f45'); linha(hx + px * 1.1, hy + py * 1.1, hx + px * 1.5, hy + py * 1.5, 3, '#c3cbc9'); }
       else if (ferramenta === 'arco') { linha(hx + 3, hy - 8, hx + 7, hy, 2, '#a06f45'); linha(hx + 7, hy, hx + 3, hy + 8, 2, '#a06f45'); linha(hx + 3, hy - 8, hx + 3, hy + 8, 1, '#fdf6e0'); }
-      else if (ferramenta === 'enxada') { linha(x, y, x + (f === 2 ? -2 : 5), y + (f === 2 ? 6 : 3), 4, '#8e9aa3'); }
-      else if (ferramenta === 'martelo') { r(x - 5, y - 3, 10, 6, '#6d4229'); r(x - 5, y - 3, 10, 2, '#b0804c'); r(x - 5, y - 3, 2, 6, '#dba869'); }
+      else if (ferramenta === 'vara') { linha(hx - px * .8, hy - py * .8, x, y, 2, '#a06f45'); linha(x, y, x + px * .45, y + py * .45, 3, '#c3cbc9'); }
+      else if (ferramenta === 'martelo') { const a = hx + px * .35, b = hy + py * .35; r(a - 3, b - 4, 8, 7, '#8f9c9f'); r(a - 3, b - 4, 8, 2, '#c3cbc9'); r(a + 3, b - 2, 2, 5, '#647178'); }
       else if (ferramenta.startsWith('picareta')) {
         const n = Math.hypot(px, py), ox = -py / n, oy = px / n;
         linha(x - ox * 6, y - oy * 6, x + ox * 6, y + oy * 6, 2, metal ? metal[2] : '#aab6bd');
@@ -247,7 +248,7 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
       else { r(34, 30 - sobe, 8, 5, cor); r(34, 30 - sobe, 8, 1, luz); r(31, 29 - sobe, 3, 7, cor); r(40, 31 - sobe, 1, 1, PRETO); }
     }
     const cuia = (x, y, caldo) => { r(x - 7, y, 15, 2, caldo); r(x - 7, y + 2, 15, 3, '#8a5a33'); r(x - 7, y + 2, 15, 1, '#c98a4a'); r(x - 5, y + 5, 11, 2, '#6d4229'); };
-    if (pose === 'mexer') { const a = [0, 2, 3, 1][f]; cuia(36, 39, '#e0705c'); linha(28 + a, 28, 37 - a, 39, 2, '#a06f45'); r(33 + f, 33 - f * 2, 2, 2, '#fff'); }
+    if (pose === 'mexer') { const a = [0, 2, 3, 1][f]; r(29, 36, 15, 2, ferramenta === 'agua' ? '#9fe0f0' : '#e0705c'); r(28, 38, 17, 2, '#e0976a'); r(29, 40, 15, 5, '#b8683f'); r(29, 40, 3, 5, '#d08355'); r(31, 45, 11, 2, '#86452a');  linha(28 + a, 28, 37 - a, 39, 2, '#a06f45'); r(33 + f, 33 - f * 2, 2, 2, '#fff'); }
     // Pinça de galho soltando a pedra em brasa dentro da cuia.
     if (pose === 'ferver') { const y = [27, 32, 38, 38][f]; cuia(36, 39, '#9fe0f0'); linha(27, m[0][1], 34, y, 1, '#a06f45'); linha(27, m[0][1] + 3, 34, y + 3, 1, '#a06f45'); if (f < 2) { r(34, y, 5, 5, '#e8622a'); r(35, y, 3, 2, '#ffd45c'); } else { r(32, 36, 3, 3, '#fff'); r(38, 34 - f, 3, 3, '#fff'); r(35, 30 - f, 2, 2, '#dff3f5'); } }
     if (pose === 'pegar' && ferramenta === 'cuia') cuia(lado ? 31 : 20, 38, '#9fe0f0');

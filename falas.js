@@ -1,10 +1,13 @@
 /* Tudo que ele reclama, responde e tudo que a voz ensina. Ele tem opinião; a voz é a guia do jogo. */
 
 // Passa por todas as frases antes de repetir alguma.
-const jaDisse = {};
+// O que já saiu fica salvo com o jogo, senão fechar e abrir zerava a conta e ele repetia tudo.
 function varia(chave, l) {
-  if (!jaDisse[chave] || !jaDisse[chave].length) jaDisse[chave] = l.map((_, i) => i).sort(() => Math.random() - .5);
-  return l[jaDisse[chave].pop() % l.length];
+  const V = S.disse || (S.disse = {}); let d = (V[chave] || []).filter(i => i < l.length);
+  if (d.length >= l.length) d = l.length > 1 ? d.slice(-(l.length >> 1)) : []; // recomeça sem trazer de volta as mais recentes
+  const livres = l.map((_, i) => i).filter(i => !d.includes(i)), i = livres[Math.floor(Math.random() * livres.length)];
+  V[chave] = [...d, i];
+  return l[i];
 }
 const maiuscula = t => t[0].toUpperCase() + t.slice(1);
 
@@ -163,9 +166,9 @@ const VOZ = {
   beber: ['Então bebe água!', 'Vai beber água, antes que você seque.', 'Hidratação, meu herói!'],
   dormir: ['Vai dormir. Eu fico de olho.', 'Cama! Amanhã tem mais.', 'Descansa, que o jogo não foge.'],
   madeira: ['A gente precisa de madeira. As árvores estão te esperando.', 'Traga madeira. Sem ela, nada fica de pé.', 'Mais madeira! E escolhe uma árvore grande.', 'A madeira está acabando. Vai atrás de mais.', 'Corta mais um pouco. Vai fazer falta.', 'Hoje o serviço é com as árvores.'],
-  pedra: ['Agora, pedra. É ela que dá firmeza a tudo.', 'Traga pedra. Dobra o joelho, não a coluna!', 'Preciso que você junte pedra.'],
-  fibra: ['Está vendo aquele capim alto? Colhe umas fibras pra mim.', 'Fibra vira corda, e corda segura o mundo. Vai buscar!', 'Colha umas fibras pra mim.'],
-  fruta: ['Os arbustos estão carregados. Vai colher.', 'Junte umas frutinhas. Vão ser úteis.', 'Colha frutas, e tente chegar com alguma na mão.'],
+  pedra: ['Agora, pedra. É ela que dá firmeza a tudo.', 'Traga pedra. Dobra o joelho, não a coluna!', 'Preciso que você junte pedra.', 'Falta pedra. Procure as que estão soltas no chão.', 'O trabalho vai exigir firmeza. Busque pedras lisas e pesadas.', 'Mais pedra. O que é firme dura mais.'],
+  fibra: ['Está vendo aquele capim alto? Colhe umas fibras pra mim.', 'Fibra vira corda, e corda segura o mundo. Vai buscar!', 'Colha umas fibras pra mim.', 'Precisamos de fibra. O capim mais alto é o melhor.', 'Traga fibra. Quase tudo aqui se amarra com ela.', 'Corte o capim rente à base. Assim você aproveita a fibra toda.'],
+  fruta: ['Os arbustos estão carregados. Vai colher.', 'Junte umas frutinhas. Vão ser úteis.', 'Colha frutas, e tente chegar com alguma na mão.', 'Busque frutas maduras, de cor forte e ainda firmes.', 'Um punhado de frutas dá energia. Colha com calma.', 'Colha umas frutas e deixe algumas pros bichos.'],
   expedicao: ['Prepara as pernas. É hora de viajar.', 'Vai cedo e volta antes do escuro.'],
   pescar: ['O rio está cheio. Vai pescar.', 'Tenha calma e mire bem. Hoje eu quero ver peixe.', 'Hoje o jantar está nadando.'],
   cacar: ['Vai caçar. Silêncio nos pés e firmeza na mão.', 'Tem caça por perto. Olhos abertos!'],
@@ -203,8 +206,8 @@ const CENAS = {
   ],
   recaida: [['heroi', 'Ah, não. De novo não... Minha barriga!', 'susto'], ['voce', 'Água do rio outra vez, não é? Toma o soro, e desta vez monta o filtro.']],
   curou: [
-    ['voce', 'Que isso te sirva de lição: água de rio, só filtrada e fervida.'], ['heroi', 'Ferver onde? Eu nem tenho panela!', 'falar'],
-    ['voce', 'Esquenta pedras na fogueira e joga dentro da cabaça com água. Gente muito antiga já fazia assim.'], ['heroi', 'Sopa de pedra... Tá, essa eu quero ver!', 'feliz'],
+    ['voce', 'Que isso te sirva de lição: água de rio, só filtrada e fervida.'], ['heroi', 'Eu tinha a panela o tempo todo e tava bebendo água crua feito bicho!', 'vergonha'],
+    ['voce', 'Primeiro um filtro pra sujeira. Depois, ferve na panela de barro.'], ['heroi', 'Filtra, ferve, espera. Beber água virou receita!', 'feliz'],
   ],
   // Doente ou zangado demais, ele cobra a voz. Ela não discute: acolhe e aponta o próximo passo.
   doente1: [['heroi', 'Voz, dá um jeito nisso! Eu não pedi pra estar aqui!', 'susto'], ['voce', 'Eu sei que não pediu. Mas eu não vou te deixar assim. Vamos fazer o soro.']],
@@ -231,10 +234,10 @@ function vozDiz(o) {
 
 // Como ele reage quando recebe a tarefa.
 const REACAO = {
-  madeira: ['Lá vou eu brigar com árvore.', 'Madeira. Claro. Sempre madeira.', 'Desculpa aí, árvore. Nada pessoal.', 'Árvore, a gente precisa conversar.', 'Se eu ganhasse um biscoito por tora...', 'Hoje eu durmo com cheiro de serragem.'],
-  pedra: ['Pedra de novo? Minhas costas mandam lembranças.', 'Já sei: a mais pesada é a que presta, né?', 'Vou procurar uma com cara de poucos amigos.'],
-  fibra: ['Vou arrancar mato. Que carreira gloriosa.', 'Capim eu pego. Só não me pede pra comer.', 'Isso coça, viu? Fica registrado.'],
-  fruta: ['Frutinha outra vez... tá, eu vou.', 'Vou colher. Mas uma eu como no caminho.', 'Fruta! Essa missão eu gosto.'],
+  madeira: ['Lá vou eu brigar com árvore.', 'Madeira. Claro. Sempre madeira.', 'Desculpa aí, árvore. Nada pessoal.', 'Árvore, a gente precisa conversar.', 'Se eu ganhasse um biscoito por tora...', 'Hoje eu durmo com cheiro de serragem.', 'Vou lá. Mas a bolha da minha mão vai junto.', 'Meu ombro ainda lembra da última árvore.', 'Madeira! Hoje eu escolho uma mais fininha.', 'Se a árvore cair pro meu lado, foi um prazer te conhecer.'],
+  pedra: ['Pedra de novo? Minhas costas mandam lembranças.', 'Já sei: a mais pesada é a que presta, né?', 'Vou procurar uma com cara de poucos amigos.', 'Pedra. A única coisa aqui mais teimosa que eu.', 'Lá vou eu fazer carinho em pedra.', 'Se cair no meu pé, você vai ouvir daí de cima.', 'Meus joelhos já estão pedindo férias.', 'Vou buscar. Alguém aí tem um carrinho de mão?', 'Quem diria que eu ia ficar exigente com pedra?'],
+  fibra: ['Vou arrancar mato. Que carreira gloriosa.', 'Capim eu pego. Só não me pede pra comer.', 'Esse capim corta o dedo da gente. Vou com jeitinho.', 'Mais capim? Vou acabar virando vaca.', 'Eu já tô ficando verde de tanto mato.', 'Lá vou eu pentear o matagal.', 'Agachar, puxar, levantar. Quem precisa de academia?', 'Se sair um sapo daí, eu volto correndo.', 'Vou lá. Já ouço o mato rindo de mim.'],
+  fruta: ['Frutinha outra vez... tá, eu vou.', 'Vou colher. Mas uma eu como no caminho.', 'Fruta! Essa missão eu gosto.', 'Vou lá ver se os passarinhos deixaram alguma.', 'Colher fruta é o meu tipo de serviço pesado.', 'Uma pra você, duas pra mim.', 'Fruta de sobremesa. E de entrada. E de almoço.'],
   expedicao: ['Uma VIAGEM? Tchau, casa! Não chora.', 'Lá vou eu. Se eu demorar, guarda meu jantar.'],
   pescar: ['Deixa comigo e com meu olhar de águia.', 'Peixinho, peixinho... vem com o papai.', 'Se eu cair na água, a culpa é sua.'],
   cacar: ['Vou no modo silencioso. Shhh!', 'Desculpa, bichinho. É você ou minha barriga.', 'Hoje o jantar corre. Vamos ver quem corre mais.'],
