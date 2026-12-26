@@ -32,6 +32,8 @@ const Ambiente = (() => {
     M.rio = ganho(0, cama); { const g = ganho(.5, M.rio); fonte(passa('bandpass', 620, .6, g), .8); onda(g.gain, .37, .06); const h = ganho(.22, M.rio); fonte(passa('bandpass', 2100, .8, h), 1.1); onda(h.gain, .83, .06); }
     // Mar: a onda chega, quebra e volta.
     M.mar = ganho(0, cama); { const g = ganho(.5, M.mar); fonte(passa('lowpass', 520, .3, g), .6); onda(g.gain, .11, .34); const h = ganho(.1, M.mar); fonte(passa('highpass', 1500, .3, h), .8); onda(h.gain, .11, .09); }
+    // Chuva: chiado cheio e o estalo das gotas por cima.
+    M.chuva = ganho(0, cama); { const g = ganho(1.1, M.chuva); fonte(passa('highpass', 900, .3, g), 1); const h = ganho(.7, M.chuva); fonte(passa('lowpass', 420, .4, h), .8); }
     return M;
   }
   /* ---- Um som que canta: passa pelas alturas de f, cada uma no seu tempo ---- */
@@ -56,6 +58,11 @@ const Ambiente = (() => {
   function estalo(M, t, v) {
     const c = M.c, s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), d = sorte(.012, .05); s.buffer = M.ruido; f.type = 'bandpass'; f.frequency.value = sorte(900, 3400); f.Q.value = 1.4;
     g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(f).connect(g).connect(M.cama); s.start(t, sorte(0, 6), d + .02);
+  }
+  function trovao(M, t, v) {
+    const c = M.c, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), d = sorte(2.2, 3.6); s.buffer = M.ruido; s.playbackRate.value = .5; f.type = 'lowpass'; f.frequency.setValueAtTime(sorte(380, 700), t); f.frequency.exponentialRampToValueAtTime(70, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .05); g.gain.exponentialRampToValueAtTime(v * .35, t + d * .3); g.gain.exponentialRampToValueAtTime(v * .5, t + d * .45); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    s.connect(f).connect(g).connect(M.cama); s.start(t, sorte(0, 3), d);
   }
   /* ---- Flauta e assovio: melodia inventada na hora, numa escala que nunca desafina ---- */
   const ESCALA = [0, 2, 4, 7, 9, 12, 14, 16];
@@ -103,20 +110,22 @@ const Ambiente = (() => {
     const h = hora(), dentro = !!(fila[0] && fila[0].dentro), f = LUGAR.fogueira;
     return { noite: h >= 19 || h < 4.8, manha: h >= 4.8 && h < 9, tarde: h >= 17.2 && h < 18.8, dentro, fala: !!quemFala, quieto: dentro,
       roda: S.roda ? limita(1 - Math.hypot(S.x - LUGAR.rodaE.x, S.y - LUGAR.rodaE.y) / 150) : 0,
-      rio: limita(1 - Math.abs(S.x - rioX(S.y)) / 190, .06), mar: limita(1 - altura(S.x, S.y) / .5, .08), fogo: S.tem.fogueira ? limita(1 - Math.hypot(S.x - f.x, S.y - f.y) / 130) : 0 };
+      rio: limita(1 - Math.abs(S.x - rioX(S.y)) / 190, .06), mar: limita(1 - altura(S.x, S.y) / .5, .08), fogo: S.tem.fogueira && !quebrou('fogueira') ? limita(1 - Math.hypot(S.x - f.x, S.y - f.y) / 130) : 0 };
   }
   function passo() {
     if (!audio || audio.state !== 'running') return;
     if (!M || M.c !== audio) { M = monta(audio); A = novaAgenda(); for (const k of ['bicho', 'gota', 'fogo', 'musica']) A[k] += audio.currentTime; }
     const t = audio.currentTime, vai = (g, v, s = 1.2) => g.gain.setTargetAtTime(v, t, s), calado = document.hidden || !vozLigada || emIntro && !$('inicio').hidden, L = onde();
     vai(M.saida, calado ? 0 : VOLUME[nivel] * (L.dentro ? .4 : 1) * (L.fala ? .5 : 1), calado ? .1 : .35);
-    vai(M.rio, L.rio * .5); vai(M.mar, L.mar * .42); vai(M.vento, flores ? 1 : L.noite ? .3 : .42);
+    vai(M.rio, L.rio * .5); vai(M.mar, L.mar * .42); vai(M.vento, flores ? 1 : Math.max(temporal.forca * 1.5, L.noite ? .3 : .42)); vai(M.chuva, temporal.forca * .5, .5);
     if (calado || nivel === 'desligado') { for (const k of ['bicho', 'gota', 'fogo']) A[k] = t + .5; return; }
     for (const k of ['bicho', 'gota', 'fogo', 'musica']) A[k] = Math.max(A[k], t);
+    if (temporal.forca > .1) A.bicho = A.musica = t + 4; // na chuva os bichos se calam
     agenda(M, A, t + .6, L);
   }
   setInterval(passo, 250);
   return {
+    trovao() { if (M && nivel !== 'desligado') trovao(M, audio.currentTime + sorte(.1, .5), 1.6); },
     nivel: () => nivel, muda() { nivel = { normal: 'baixo', baixo: 'desligado', desligado: 'normal' }[nivel]; localStorage.setItem('ilhaNatureza', nivel); passo(); },
     // Pro teste: monta a mesma mistura fora do jogo.
     ensaio(c, s, L) { const m = monta(c); m.saida.gain.value = VOLUME.normal; m.rio.gain.value = L.rio * .5; m.mar.gain.value = L.mar * .42; m.vento.gain.value = L.noite ? .3 : .42; const a = novaAgenda(); a.musica = L.musica ?? 999; for (let t = .5; t < s; t += .5) agenda(m, a, t, L); return m; },
