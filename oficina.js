@@ -246,7 +246,7 @@ const Oficina = (() => {
       ctx.save(); ctx.globalAlpha = a; if (tremor) ctx.translate(Math.round((Math.random() - .5) * 3), Math.round(tremor * 16));
       fundo(m, atual.k, w, h, cy, t);
       // O material que ainda falta usar vai sumindo do lado.
-      const mats = Object.keys(RECEITAS[atual.k].c).filter(r => ICONES[r] && r !== 'moeda');
+      const mats = Object.keys(RECEITAS[atual.k].c).filter(r => ICONES[r]);
       mats.forEach((r, i) => { for (let j = 0; j < Math.min(3, RECEITAS[atual.k].c[r]); j++) if (feitos / G < (3 - j) / 3) ctx.drawImage(ICONES[r], Math.round(cx - 66 + i * 34 + (j % 2) * 9), Math.round(cy - 56 + (j >> 1) * -7 + (j % 2) * 4)); });
       const q = peca(atual.k, atual.conserto ? .6 + .4 * feitos / G : feitos / G), pronto = feitos >= G, pula = pronto && !calmo.matches ? Math.round(Math.abs(Math.sin((atual.p - .84) / .16 * Math.PI)) * 7) : 0;
       if (!quente(m)) { ctx.fillStyle = 'rgba(40,20,20,.28)'; ctx.beginPath(); ctx.ellipse(cx, cy + q.height / 2 - 5, q.width * .46, 7, 0, 0, 7); ctx.fill(); }

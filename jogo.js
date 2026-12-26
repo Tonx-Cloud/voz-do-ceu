@@ -7,7 +7,7 @@ const NOMES = {
   fruta: ['frutinha', 'frutinhas'], madeira: ['madeira', 'madeiras'], pedra: ['pedra', 'pedras'], fibra: ['fibra', 'fibras'],
   minerio: ['minério', 'minérios'], argila: ['barro', 'barros'], cobre: ['pedra de cobre', 'pedras de cobre'], estanho: ['pedra de estanho', 'pedras de estanho'], couro: ['couro', 'couros'],
   lasca: ['lasca', 'lascas'], corda: ['corda', 'cordas'], carvao: ['carvão', 'carvões'], cobreB: ['cobre', 'cobres'], bronze: ['bronze', 'bronzes'], caldo: ['caldo de peixe', 'caldos de peixe'], assado: ['espetinho de fruta', 'espetinhos de fruta'], agua: ['gole de água', 'goles de água'],
-  peixe: ['peixe cru', 'peixes crus'], carne: ['carne crua', 'carnes cruas'], peixeA: ['peixe assado', 'peixes assados'], carneA: ['carne assada', 'carnes assadas'], elixir: ['elixir', 'elixires'], soro: ['soro', 'soros'], moeda: ['moeda', 'moedas'],
+  peixe: ['peixe cru', 'peixes crus'], carne: ['carne crua', 'carnes cruas'], peixeA: ['peixe assado', 'peixes assados'], carneA: ['carne assada', 'carnes assadas'], elixir: ['elixir', 'elixires'], soro: ['soro', 'soros'],
 };
 const qtd = (r, n) => `${n} ${NOMES[r][n === 1 ? 0 : 1]}`;
 const lista = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1];
@@ -59,7 +59,7 @@ const VEM_DE = Object.fromEntries(Object.entries(EXPED).map(([k, E]) => [E.r, k]
 const xpDoNivel = n => 18 * n;
 // Quanto cada comida enche. Só de frutinha ele não passa de 60.
 // Quilos de cada item. Só informa, não limita.
-const PESO = { fruta: .1, madeira: 2, pedra: 3, fibra: .2, minerio: 4, argila: 1.5, cobre: 3, estanho: 3, couro: .5, lasca: .1, corda: .2, carvao: .5, cobreB: 2, bronze: 2, caldo: .5, assado: .2, agua: .5, peixe: 1, carne: 1, peixeA: 1, carneA: 1, elixir: .3, soro: .5, moeda: 0 };
+const PESO = { fruta: .1, madeira: 2, pedra: 3, fibra: .2, minerio: 4, argila: 1.5, cobre: 3, estanho: 3, couro: .5, lasca: .1, corda: .2, carvao: .5, cobreB: 2, bronze: 2, caldo: .5, assado: .2, agua: .5, peixe: 1, carne: 1, peixeA: 1, carneA: 1, elixir: .3, soro: .5 };
 const PRATOS = { carneA: 60, caldo: 50, peixeA: 45, assado: 22, fruta: 10 };
 const NOS = {
   arbusto: { r: 'fruta', max: 3, volta: 35, raio: 10 }, arvore: { r: 'madeira', max: 3, volta: 45, raio: 9 },
@@ -70,7 +70,7 @@ const NOS = {
 const ACHADOS = [
   { n: 'O barco sem nome', img: 'barco', txt: 'Destroços de um barco! Não tem nome nenhum pintado. De quem será que era?', da: { madeira: 6 } },
   { n: 'A neblina do norte', img: 'placa', txt: 'A terra continua pra dentro da neblina! Então isso aqui pode nem ser uma ilha.', da: { fibra: 4 } },
-  { n: 'A pulseira 17', img: 'bau', txt: 'Um baú com moedas e uma pulseira. Nela só tem um número: 17.', da: { moeda: 20 } },
+  { n: 'A pulseira 17', img: 'bau', txt: 'Um baú com corda velha e uma pulseira. Nela só tem um número: 17.', da: { corda: 6 } },
   { n: 'As pegadas', img: 'pegadas', txt: 'Pegadas descalças, do tamanho exato do meu pé. Mas eu nunca passei por aqui!', da: { fibra: 6 } },
   { n: 'O acampamento morno', img: 'acampamento', txt: 'Um acampamento abandonado... e a cinza da fogueira ainda está morna.', da: { pedra: 6, fibra: 6 } },
 ];
@@ -103,8 +103,8 @@ const LUGAR = {
   bancada: { x: 440, y: 316 }, fornoMetal: { x: 524, y: 332 }, fornoBarro: { x: 504, y: 280 }, fogueira: { x: 398, y: 366 }, horta: { x: 322, y: 342 }, armadilha: { x: 608, y: 268 }, bau: { x: 464, y: 368 }, filtro: { x: 372, y: 336 }, cabana: { x: 374, y: 290 },
 };
 const novoEstado = () => ({
-  nome: '', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, argila: 0, cobre: 0, estanho: 0, couro: 0, lasca: 0, corda: 0, carvao: 0, cobreB: 0, bronze: 0, caldo: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, elixir: 0, soro: 0, moeda: 0 }, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
-  tem: {}, fez: {}, viagens: {}, sabe: { bancada: true, machado: true, lanca: true, lasca: true, corda: true }, nivel: 1, xp: 0, pontos: 6, carteira: 100,
+  nome: '', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, argila: 0, cobre: 0, estanho: 0, couro: 0, lasca: 0, corda: 0, carvao: 0, cobreB: 0, bronze: 0, caldo: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, elixir: 0, soro: 0 }, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
+  tem: {}, fez: {}, viagens: {}, sabe: { bancada: true, machado: true, lanca: true, lasca: true, corda: true }, nivel: 1, xp: 0, pontos: 6,
   fome: 60, sede: 62, achouRio: false, cru: 0, incuba: 0, virose: 0, viroses: 0, enjoo: 0, moita: 0, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, estacaoVista: 0, aulas: {}, pediu: '', durDia: DIA,
 });
 let S = novoEstado();
@@ -215,7 +215,6 @@ function rumoA(k, meta, n = 1) {
   for (const [r, c] of Object.entries(R.c)) {
     const f = c * n - S.inv[r];
     if (f <= 0) continue;
-    if (r === 'moeda') return { txt: `Te dar ${qtd('moeda', f)}`, ordem: { t: 'dinheiro', n: f }, porque: pra, fala: `você me dar ${qtd('moeda', f)}` };
     if (RECEITAS[r]) return rumoA(r, meta, f);
     if (VEM_DE[r]) return irViajar(VEM_DE[r], meta);
     if (r === 'agua') return { txt: 'Buscar água', ordem: { t: 'beber' }, porque: pra };
@@ -418,7 +417,7 @@ const SOM = {
   pega: r => bip(...({ madeira: [[180, 0, .07, 'triangle', .12], [360, .06]], pedra: [[240, 0, .05, 'triangle', .1], [480, .05, .06]], minerio: [[300, 0, .05, 'triangle', .1], [900, .05, .14, 'sine', .06]], fibra: [[600, 0, .05, 'sine', .06], [760, .05, .06, 'sine', .06]], fruta: [[700, 0, .06, 'sine', .08], [1050, .06, .09, 'sine', .08]] }[r] || [[520], [780, .05]])),
   gole: () => bip([420, 0, .06, 'sine', .08], [300, .07, .07, 'sine', .08]), rosna: () => bip([90, 0, .3, 'sawtooth', .09], [70, .25, .4, 'sawtooth', .08]),
   morde: () => bip([210, 0, .05, 'sawtooth', .06], [150, .06, .05, 'sawtooth', .06]), cheia: () => bip([120, 0, .16, 'sawtooth', .07], [90, .14, .22, 'sawtooth', .06], [660, .5, .1, 'sine', .07], [990, .6, .2, 'sine', .07]),
-  viva: () => bip([659, 0, .09], [784, .09, .09], [988, .18, .16]), novo: () => bip([523], [659, .1], [784, .2], [1047, .3, .16], [784, .46], [1047, .56, .4]), bate: () => bip([130, 0, .07, 'triangle', .12]), moeda: () => bip([990], [1320, .08, .18]),
+  viva: () => bip([659, 0, .09], [784, .09, .09], [988, .18, .16]), novo: () => bip([523], [659, .1], [784, .2], [1047, .3, .16], [784, .46], [1047, .56, .4]), bate: () => bip([130, 0, .07, 'triangle', .12]), achou: () => bip([990], [1320, .08, .18]),
   pronto: () => bip([523], [659, .09], [784, .18, .2]), nivel: () => bip([523], [659, .08], [784, .16], [1047, .24, .35]), ouve: () => bip([660, 0, .12, 'sine', .06]),
 };
 function achaVoz() {
@@ -586,7 +585,6 @@ const MENUS = {
     { txt: 'Beber água', ordem: { t: 'beber' }, sub: `água ${Math.round(S.sede)}%` },
     { txt: 'Dormir', ordem: { t: 'dormir' }, sub: `energia ${Math.round(S.energia)}%` },
     { txt: 'Tomar banho de mar', ordem: { t: 'banho' }, sub: 'dá um gás' }, { ...abrir('dancar', 'Dançar', 'nota', `alegria ${Math.round(S.feliz)}%`), categoria: false },
-    { txt: 'Te dar 10 moedas', icone: 'moeda', ordem: { t: 'dinheiro', n: 10 }, sub: `sua carteira: ${S.carteira}`, trancado: !S.carteira },
     { ...abrir('conversar', 'Conversar', 'balao'), categoria: false }, { txt: 'Trocar meu nome', icone: 'rosto', acao: trocaNome },
   ] },
   dancar: { pai: 'cuidar', pergunta: 'Qual dancinha eu faço?', itens: () => Object.entries(DANCAS).map(([d, x]) => ({ txt: x.nome, ordem: { t: 'dancar', d }, sub: S.ultimaDanca === d ? 'acabou de dançar essa' : 'anima bastante' })) },
@@ -606,7 +604,7 @@ function abreMenu(m, pergunta) {
   $('opcoes').scrollTop = 0;
   pintaMenu();
 }
-const ICONE_DA_ORDEM = { aprender: 'livro', dinheiro: 'moeda', horta: 'broto', explorar: 'lupa', passear: 'pe', dormir: 'lua', banho: 'onda', dancar: 'nota', pescar: 'peixe', cacar: 'carne', beber: 'agua', covo: 'armadilha', limpar: 'machado', guardar: 'bau', mover: 'bau', preparar: 'mochila', curar: 'elixir', soro: 'soro' };
+const ICONE_DA_ORDEM = { aprender: 'livro', horta: 'broto', explorar: 'lupa', passear: 'pe', dormir: 'lua', banho: 'onda', dancar: 'nota', pescar: 'peixe', cacar: 'carne', beber: 'agua', covo: 'armadilha', limpar: 'machado', guardar: 'bau', mover: 'bau', preparar: 'mochila', curar: 'elixir', soro: 'soro' };
 const iconeDe = o => {
   if (o.icone) return o.icone;
   const d = o.ordem || o.ordens[o.ordens.length - 1];
@@ -679,8 +677,7 @@ function requisitos(k, n) {
   if (R.onde) l.push({ ic: R.onde, nome: RECEITAS[R.onde].n, ok: !!S.tem[R.onde], nota: S.tem[R.onde] ? 'pronta' : 'ainda não tem', botao: { txt: 'Fazer antes', ficha: { k: R.onde, n: 1 } } });
   for (const [r, c] of Object.entries(R.c)) {
     const precisa = c * n, falta = precisa - S.inv[r], x = { ic: r, nome: NOMES[r][1], nota: `${Math.min(S.inv[r], precisa)} de ${precisa}`, ok: falta <= 0 };
-    if (r === 'moeda') x.botao = S.carteira ? { txt: `Dar ${Math.min(falta, S.carteira)}`, ordens: [{ t: 'dinheiro', n: falta }] } : { txt: 'Procurar', ordens: [{ t: 'passear' }] };
-    else if (RECEITAS[r]) x.botao = { txt: `Fazer ${falta}`, ficha: { k: r, n: falta } };
+    if (RECEITAS[r]) x.botao = { txt: `Fazer ${falta}`, ficha: { k: r, n: falta } };
     else if (VEM_DE[r]) {
       const E = EXPED[VEM_DE[r]], indo = fila.some(f => f.t === 'expedicao' && f.k === VEM_DE[r]), sem = E.com && !melhor(E.com) ? E.com : E.pede && !S.tem[E.pede] ? E.pede : null;
       x.botao = indo ? { txt: 'Buscando', indo } : !sem ? { txt: 'Viajar e buscar', ordens: [{ t: 'expedicao', k: VEM_DE[r] }], busca: true } : S.tem[sem] ? { txt: 'Consertar', ordens: [{ t: 'reparar', k: sem }] } : { txt: `Fazer ${RECEITAS[sem].n}`, ficha: { k: sem, n: 1 } };
@@ -736,7 +733,7 @@ function pintaFicha() {
     if (x.ok) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${x.nome}: ok`); }
     else {
       c.disabled = !!x.botao.indo; c.title = x.nome; c.setAttribute('aria-label', `${x.botao.txt}: ${x.nome}, ${x.nota}`);
-      c.onclick = () => x.botao.ficha ? abreFicha(x.botao.ficha.k, x.botao.ficha.n, S.alvo) : escolhe({ txt: `${x.botao.txt}${x.botao.busca ? ' ' + x.nome : x.ic === 'moeda' ? ' moedas' : ''}`, ordens: x.botao.ordens, direto: true });
+      c.onclick = () => x.botao.ficha ? abreFicha(x.botao.ficha.k, x.botao.ficha.n, S.alvo) : escolhe({ txt: `${x.botao.txt}${x.botao.busca ? ' ' + x.nome : ''}`, ordens: x.botao.ordens, direto: true });
     }
     e.append(c, m);
     return e;
@@ -812,13 +809,6 @@ function responde(o, temFila) {
       return { diz: t.length ? `Meu tesouro: ${lista(t)}.` : 'Nada! Eu só tenho esta tanguinha, e ela tá por um fio.', pose: t.length ? null : 'vergonha' };
     }
     case 'estado': return { diz: S.sede < 30 ? 'Seco! Dá pra fazer fogo com a minha língua.' : S.fome < 30 ? 'Com uma fome de comer casca de árvore!' : S.energia < 30 ? 'Um caco. Tô dormindo em pé.' : S.feliz < 30 ? 'Pra baixo. Isso aqui cansa, sabia?' : S.feliz > 75 ? 'Ótimo! Tô quase gostando desse lugar. Quase!' : 'Vivo. Perdido, mas vivo. E você, como tá aí em cima?' };
-    case 'dinheiro': {
-      const n = Math.min(o.n || 50, S.carteira);
-      if (!n) return { diz: 'Sua carteira tá vazia, voz! Que guia mais quebrada. Deixa que eu acho umas moedas passeando.' };
-      S.carteira -= n; S.inv.moeda += n; SOM.moeda(); solta(`+${n}`, 'moeda');
-      confereMissao();
-      return { diz: `Chuva de moeda! Você devia fazer isso mais vezes. Agora tenho ${qtd('moeda', S.inv.moeda)}.${S.alvo ? ' ' + pergunta(S.alvo.k, S.alvo.n) : ''}`, menu: 'raiz' };
-    }
     case 'aprender': {
       const alvo = RECEITAS[o.k].vem || o.k, R = RECEITAS[alvo];
       if (sabe(alvo)) return { diz: `Essa eu já sei, voz. Tá me estranhando?` };
@@ -1132,7 +1122,7 @@ const FAZ = {
     S.achados.push(tf.i);
     const a = ACHADOS[tf.i];
     for (const [r, n] of Object.entries(a.da)) { S.inv[r] += n; solta(`+${n}`, r); }
-    SOM.moeda(); ganhaXp(8); alegra(4); lascas(p.x, p.y - 10, ['#ffd45c', '#fff'], 12);
+    SOM.achou(); ganhaXp(8); alegra(4); lascas(p.x, p.y - 10, ['#ffd45c', '#fff'], 12);
     return { diz: a.txt, pose: 'susto', festa: 'lupa', cartao: { selo: `Pista ${S.achados.length} de ${ACHADOS.length}`, ic: a.img, nome: a.n, txt: a.txt, efeitos: [`Achou também ${lista(Object.entries(a.da).map(([r, n]) => qtd(r, n)))}`] } };
   },
   comer(tf, dt) {
@@ -1350,8 +1340,8 @@ const FAZ = {
     if (!trabalha(tf, dt, 1.2, 'pegar')) return false;
     ganhaXp(2);
     if (Math.random() < .3) return { diz: 'Não achei nada, mas a vista é bonita.' };
-    const r = sorteia(['fruta', 'madeira', 'pedra', 'fibra', 'moeda']), n = 2 + Math.floor(Math.random() * 3);
-    S.inv[r] += n; solta(`+${n}`, r); SOM.moeda();
+    const r = sorteia(['fruta', 'madeira', 'pedra', 'fibra']), n = 2 + Math.floor(Math.random() * 3);
+    S.inv[r] += n; solta(`+${n}`, r); SOM.achou();
     return { diz: `Olha! Achei ${qtd(r, n)} pelo caminho.`, pose: 'feliz', festa: r };
   },
   ir(tf, dt) {
@@ -1859,6 +1849,7 @@ function atualizaSalvo() {
   for (const l of [S.tem, S.sabe, S.uso]) for (const [a, b] of Object.entries(vira)) if (a in l) { l[b] = l[a]; delete l[a]; }
   if (S.tem.fornoMetal) for (const k of ['fole', 'fornoBarro']) S.tem[k] = S.sabe[k] = true;
   for (const l of [S.inv, S.bau]) if ('barra' in l) { l.bronze = (l.bronze || 0) + l.barra; delete l.barra; }
+  delete S.inv.moeda; delete S.bau.moeda; delete S.carteira;
   if (S.alvo && !RECEITAS[S.alvo.k]) S.alvo = null;
   const l = LUGAR.fornoBarro; for (let i = nos.length; i--;) if (Math.abs(nos[i].x - l.x) < 34 && nos[i].y > l.y - 40 && nos[i].y < l.y + 24) nos.splice(i, 1);
 }

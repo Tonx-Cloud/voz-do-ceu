@@ -104,7 +104,7 @@ const AULAS = {
   reparar: 'Tudo que se usa, gasta. Leva pra estação com um pouco de material que fica novo.',
   curar: 'Isso é um elixir de cura. O gosto é horrível, mas funciona.',
   banho: 'Um banho de mar devolve o ânimo. E você está precisando...',
-  passear: 'Dá uma volta. Quem anda acha moeda e material pelo caminho.',
+  passear: 'Dá uma volta. Quem anda sempre acha material pelo caminho.',
   aprender: 'Você ganha pontos quando sobe de nível. Com eles eu libero receitas na sua cabeça.',
   bancada: 'Vou te ensinar a montar uma estação de trabalho. É nela que nascem as ferramentas.',
   machado: 'Vou te ensinar a fazer um machado: pedra lascada, cabo de madeira e força no braço.',
@@ -167,7 +167,6 @@ const VOZ = {
   banho: ['Vai pro mar. Um banho resolve muita coisa.'], passear: ['Vai dar uma volta. Areja essa cabeça.', 'Anda um pouco. O mundo tem surpresas.'],
   aprender: ['Presta atenção. Eu vou te ensinar uma coisa nova.', 'Abre a mente. Lá vem conhecimento!', 'Isso você ainda não sabe. Mas vai saber agora.'],
   fazer: ['Você já tem tudo. Mãos à obra!', 'Agora faz. Do jeito que eu te ensinei.', 'Capricha!', 'Chegou a hora de construir.'],
-  dinheiro: ['Toma umas moedas. Não gasta tudo de uma vez!'],
   estado: ['Como você está?'], inventario: ['O que você tem aí?'], tempo: ['Há quanto tempo você está aqui?'], lembra: ['Do que você se lembra?'], lugar: ['O que você acha deste lugar?'], missao: ['Qual é o plano?'],
   batizar: ['A partir de hoje, você vai ter um nome novo.'], ir: ['Vai até lá. Quero te mostrar uma coisa.', 'Caminha. Eu te guio.'], mover: ['Arruma essa mochila.'],
 };

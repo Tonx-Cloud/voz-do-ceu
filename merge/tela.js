@@ -41,7 +41,7 @@ const abreMerge = (() => {
   const urls = {};
   const foto = (c, chave) => { const i = new Image(); i.src = urls[chave] || (urls[chave] = c.toDataURL()); i.alt = ''; i.draggable = false; i.dataset.w = c.width; return i; };
   const fotoItem = k => foto(ARTES[k], 'a-' + k), icone = k => foto(ICONES[k], 'i-' + k);
-  const PREMIO = { material: 'madeira', animo: 'coracao', desconto: 'moeda', dura: 'machado', ficha: 'livro' };
+  const PREMIO = { material: 'madeira', animo: 'coracao', desconto: 'madeira', dura: 'machado', ficha: 'livro' };
   const DIZ_PREMIO = { material: 'um punhado de material', animo: 'ânimo', desconto: 'desconto na próxima receita', dura: 'ferramenta que dura mais', ficha: 'ficha nova' };
   const maiusc = x => x[0].toUpperCase() + x.slice(1);
 
@@ -241,7 +241,7 @@ const abreMerge = (() => {
       for (const x of r) {
         if (x.t === 'material') for (const k in x.itens) lista.append(li([icone(k)], `+${x.itens[k]} de ${M.nome(k)}`));
         if (x.t === 'animo') lista.append(li([icone('coracao')], 'Mais ânimo'));
-        if (x.t === 'desconto') lista.append(li([icone('moeda')], 'Próxima receita mais barata'));
+        if (x.t === 'desconto') lista.append(li([icone('madeira')], 'Próxima receita mais barata'));
         if (x.t === 'dura') lista.append(li([icone('machado')], 'Próxima ferramenta dura mais'));
         if (x.t === 'enfeite') lista.append(li([fotoItem(x.k)], `Enfeite: ${M.nome(x.k)}`));
       }
