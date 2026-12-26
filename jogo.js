@@ -673,7 +673,7 @@ const MENUS = {
   } },
   raiz: { pergunta: 'O que você quer que eu faça?', itens: () => [
     ...sugestoes().map((s, i) => ({ ...s, sub: s.porque, sugerida: true, principal: !i })),
-    ...(S.viu.amigo_trato !== undefined ? [abrir('amigo', 'Falar com o Felício', 'rosto', S.am ? `ele foi buscar ${NOMES[S.am.r][1]}` : ajuda() && missaoDele() ? 'está te ajudando' : amigo.lida ? 'está cuidando da base' : 'ele está à toa')] : []),
+    ...(S.viu.amigo_trato !== undefined ? [abrir('amigo', 'Falar com o Felício', 'rosto', longe() && (fila[0].par || fila[0].dois) ? 'está na estrada com você' : S.am ? `ele foi buscar ${NOMES[S.am.r][1]}` : ajuda() && missaoDele() ? 'está te ajudando' : amigo.lida ? 'está cuidando da base' : 'ele está à toa')] : []),
     { txt: mais ? 'Mostrar menos' : 'Mostrar mais', icone: mais ? 'menos' : 'mais', semNumero: true, acao: () => { mais = !mais; pintaMenu(); } },
     ...(mais ? [abrir('coletar', 'Coletar e plantar', 'madeira'), abrir('construir', 'Construir', 'cabana'), abrir('craftar', 'Craftar', 'machado'),
     abrir('aprender', 'Aprender', 'livro', S.pontos ? (S.pontos === 1 ? '1 ponto' : `${S.pontos} pontos`) : ''), abrir('explorar', 'Explorar', 'lupa', `${S.achados.length} de ${ACHADOS.length} pistas`), abrir('cuidar', 'Cuidar e conversar', 'coracao'), { txt: 'Mochila e baú', icone: 'bau', acao: abreInventario, sub: `carregando ${carga()} kg` },
@@ -1063,7 +1063,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 36;
+const VERSAO = 37;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -1683,7 +1683,8 @@ function desmaia() {
 const IDA = 9, VOLTA = 7, naAgua = tf => tf.dois && tf.anda * 64 < 344, longe = () => !!(fila[0] && fila[0].longe);
 FAZ.expedicao = (tf, dt) => {
   const E = EXPED[tf.k], nova = !S.viagens[tf.k], quanto = rendeViagem(E), conta = (qual, fn) => conversa(fn || (() => cena(CENAS[`${tf.k}_${qual}`])));
-  if (tf.k === 'margem') tf.dois = true;
+  if (tf.k === 'margem') tf.dois = true; else if (tf.par === undefined) tf.par = ajuda();
+  const junto = tf.dois || tf.par;
   if (!tf.longe) {
     if (S.virose) return { diz: 'Viajar assim? Eu não passo nem da primeira moita!', pose: 'vergonha' };
     if (S.enjoo > 0) { // ninguém sai de casa com a barriga roncando
@@ -1694,16 +1695,17 @@ FAZ.expedicao = (tf, dt) => {
     if (hora() >= 17 || hora() < 5) { fila.unshift({ t: 'dormir', auto: true }); return false; }
     if (S.sede < 55) { fila.unshift({ t: 'beber', auto: true }); return false; }
     if (S.fome < 45 && comida()) { fila.unshift({ t: 'comer', auto: true }); return false; }
-    if (tf.dois && !tf.falou) { // espera o amigo chegar perto antes de combinar
+    if (junto && !tf.falou) { // espera o amigo chegar perto antes de combinar
       amigo.ir = { x: S.x + 28, y: S.y + 2 }; heroi.pose = 'parado'; heroi.dir = amigo.x > S.x ? 'dir' : 'esq';
       if (Math.hypot(amigo.x - amigo.ir.x, amigo.y - amigo.ir.y) > 5 && (tf.chama = (tf.chama || 0) + dt) < 9) return false;
     }
     if (nova && !tf.falou) { tf.falou = true; conta('vai', tf.dois ? () => cenaGente('exped_margem_prepara') : null); return false; }
-    tf.falou = true; if (tf.dois) amigo.ir = { x: S.x - 24, y: S.y + 3 };
+    tf.falou = true; if (junto) amigo.ir = { x: S.x - 24, y: S.y + 3 };
     if (!andaAte(tf, E.x, E.y, dt)) return false;
-    tf.longe = true; tf.anda = 0; tf.volta = 0; if (tf.dois) amigo.ir = null;
+    tf.longe = true; tf.anda = 0; tf.volta = 0; perigo = null; if (junto) amigo.ir = null;
   }
   if (!tf.chegou) {
+    if (fazPerigo(tf, dt)) return false;
     heroi.pose = 'andar'; heroi.dir = 'dir'; tf.anda += dt * (naAgua(tf) ? 1 : passo()); progresso = tf.anda / IDA;
     // Na água, cada parte da conversa tem a sua hora.
     if (tf.dois) for (const [m, quando, fala] of [[.7, nova, () => cenaGente('area_margem', 0, 2)], [2.6, nova, async () => { tf.enche = true; await cenaGente('exped_margem_aperto'); tf.enche = false; }], [2, S.viagens.margem === 1 && !viu('corpo_mar'), () => { S.viu.corpo_mar = S.tempo; return cenaGente('corpo_mar'); }]]) if (quando && tf.anda >= m && !(tf.parte || (tf.parte = {}))[m]) { tf.parte[m] = 1; conversa(fala); return false; }
@@ -1716,14 +1718,14 @@ FAZ.expedicao = (tf, dt) => {
     const f = E.com === 'picareta' ? melhor('picareta') : null, corta = tf.dois ? melhor('machado') : null, leva = quanto / E.q * 2;
     heroi.dir = 'dir'; tf.bate = (tf.bate || 0) + dt;
     if (tf.bate > .42) { tf.bate = 0; if (E.com || tf.dois) { SOM.bate(); lascas(S.x + 20, S.y - 14, tf.dois ? ['#d4e88a', '#9cbf4a'] : tf.k === 'gruta' ? ['#5fbf8a', '#aab6bd'] : ['#a9a39b', '#b8683f'], 4); } else { SOM.gole(); lascas(S.x + 8, S.y - 4, ['#9fe0f0', '#fff'], 4); } }
-    if (!trabalha(tf, dt, 1.5, f ? 'minerar' : corta ? 'cortar' : E.com ? 'cavar' : 'pegar', f || corta)) return false;
+    if (!trabalha(tf, dt, tf.par ? 1.1 : 1.5, f ? 'minerar' : corta ? 'cortar' : E.com ? 'cavar' : 'pegar', f || corta)) return false;
     if (f || corta) gasta(f || corta);
     tf.feito += leva; S.inv[E.r] += leva; solta(`+${leva}`, E.r); SOM.pega('pedra'); ganhaXp(3);
     return false;
   }
   heroi.pose = 'andar'; heroi.dir = 'esq'; tf.volta += dt * (tf.dois ? 1 : passo()); tf.anda = Math.max(0, IDA * (1 - tf.volta / VOLTA)); progresso = null;
   if (tf.volta < VOLTA) return false;
-  if (tf.dois) Object.assign(amigo, { x: S.x - 24, y: S.y + 3 });
+  if (junto) Object.assign(amigo, { x: S.x - 34, y: S.y + 3 });
   tf.longe = false; S.viagens[tf.k] = (S.viagens[tf.k] || 0) + 1; alegra(8); ganhaXp(nova ? 12 : 4);
   return { diz: nova ? 'Casa! Nunca fiquei tão feliz de ver essa areia.' : varia('voltei', [`Cheguei! Trouxe ${qtd(E.r, quanto)}.`, `Voltei inteiro e com ${qtd(E.r, quanto)}. Pode contar.`, 'Voltei! A base ficou me esperando quietinha.', 'Cheguei com as pernas moles e as mãos cheias.', 'Já conheço cada pedra desse caminho. Umas duas até me cumprimentam.', 'Missão cumprida! Agora me deixa sentar um minutinho.']), pose: 'feliz', festa: E.r, cena: nova ? tf.dois ? CENAS_GENTE.exped_margem_volta[0] : CENAS[`${tf.k}_volta`] : null, cartao: nova && { selo: 'Lugar novo!', ic: E.r, nome: E.n, txt: E.txt, efeitos: [`Trouxe ${qtd(E.r, quanto)}`] } };
 };
@@ -2080,7 +2082,7 @@ function pintaViagem(hx, hy, tf) {
   for (let i = 0; i <= vw / 5 + 1; i++) { const m = i * 5 + d * .4, t = 34 + Math.sin(m / 31) * 9 + Math.sin(m / 7) * 4; r(i * 5, y - t, 5, t, '#4f8f5a'); }
   r(0, y - 9, vw, vh, '#78ad4e'); r(0, y - 4, vw, 10, '#a97c4f'); r(0, y + 5, vw, 1, '#7d5836');
   const objeto = (o, x, b) => ctx.drawImage(o, Math.round(x - o.width / 2), Math.round(b - o.height));
-  for (let i = 0; i < vw / 56 + 2; i++) { const x = volta(i, 56, .8); if (x < X - 80 && k !== 'margem') objeto(i % 3 ? OBJ.arvore : OBJ.palmeira, x, y - 7); }
+  for (let i = 0; i < vw / 56 + 2; i++) { const x = volta(i, 56, .8); if (x < X - 80 && k !== 'margem' && !noVao(x, hx, tf)) objeto(i % 3 ? OBJ.arvore : OBJ.palmeira, x, y - 7); }
   if (k === 'altar') {
     // Mata fechada o caminho todo; no fim, uma clareira com sol e a pedra dos oito buracos.
     r(0, y - 5, vw, 11, '#7f9a4a'); const luz = X - 50; r(luz, y - 40, 190, 31, 'rgba(255,244,190,.28)'); r(luz + 24, 0, 40, y - 9, 'rgba(255,248,205,.16)'); r(luz + 96, 0, 26, y - 9, 'rgba(255,248,205,.13)');
@@ -2105,10 +2107,13 @@ function pintaViagem(hx, hy, tf) {
     r(X - 74, y - 7, vw * 2, 30, '#4aa8d8'); for (let i = 0; i < 26; i++) r(X - 74 + ((hash(i, 2) * 240 - relogio * 14) % 240 + 240) % 240, y - 5 + hash(i, 3) * 24, 9, 1, '#9fe0f0');
     for (let i = 0; i < 8; i++) if (i >= tf.feito) { const x = X - 6 + hash(i, 4) * 70, z = y - 3 + hash(i, 7) * 16; r(x, z, 7, 4, '#4a4048'); r(x + 1, z, 3, 1, '#8f8478'); }
   }
-  for (let i = 0; i < vw / 34 + 2; i++) { const x = volta(i, 34, 1.15); if (k !== 'margem' && x < X - (k === 'barranco' ? 64 : 110)) objeto(OBJ.capim, x, y + 22); }
+  for (let i = 0; i < vw / 34 + 2; i++) { const x = volta(i, 34, 1.15); if (k !== 'margem' && x < X - (k === 'barranco' ? 64 : 110) && !noVao(x, hx, tf)) objeto(OBJ.capim, x, y + 22); }
   const pose = poseConversa || heroi.pose, P = POSES[pose], q = quadroHeroi(pose, pose === heroi.pose && heroi.quadro != null ? heroi.quadro : Math.floor(heroi.t * P.v) % P.q, heroi.dir, vesteDele(), heroi.ferramenta);
-  if (tf.dois) pintaDupla(hx, hy, tf, q, r);
-  else { if (S.tem.carroca && !tf.palco) { const b = heroi.pose === 'andar' ? Math.floor(relogio * 8) % 2 : 0; ctx.save(); ctx.translate(Math.round(hx + (heroi.dir === 'esq' ? 34 : -34)), hy + 3 - b); ctx.scale(heroi.dir === 'esq' ? -1 : 1, 1); ctx.drawImage(OBJ.carroca, -OBJ.carroca.width >> 1, -OBJ.carroca.height); ctx.restore(); } r(hx - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(q, Math.round(hx - q.width / 2), hy - 48); }
+  pintaVao(hx, hy, tf, r);
+  const carroca = x => { const b = heroi.pose === 'andar' ? Math.floor(relogio * 8) % 2 : 0; ctx.save(); ctx.translate(Math.round(x), hy + 3 - b); ctx.scale(heroi.dir === 'esq' ? -1 : 1, 1); ctx.drawImage(OBJ.carroca, -OBJ.carroca.width >> 1, -OBJ.carroca.height); ctx.restore(); };
+  if (perigo && perigo.tf === tf) pintaPerigo(hx, hy, tf, r);
+  else if (tf.dois || tf.par) { if (tf.par && S.tem.carroca) carroca(hx + (heroi.dir === 'esq' ? 66 : -66)); pintaDupla(hx, hy, tf, q, r); }
+  else { if (S.tem.carroca && !tf.palco) carroca(hx + (heroi.dir === 'esq' ? 34 : -34)); r(hx - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(q, Math.round(hx - q.width / 2), hy - 48); }
   if (tf.leva && OBJ[tf.leva] && tf.palco && !(tf.k === 'margem' && naAgua(tf))) ctx.drawImage(OBJ[tf.leva], Math.round(hx - 10), Math.round(hy - 70 + (heroi.pose === 'andar' ? Math.sin(relogio * 9) : 0)));
   // Dentro d'água, o pé some.
   if (k === 'rioAcima' && X < hx + 60) { r(hx - 13, hy - 6, 26, 5, 'rgba(74,168,216,.8)'); r(hx - 13, hy - 6, 26, 1, '#dff3f5'); }
