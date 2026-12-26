@@ -17,7 +17,7 @@ const Oficina = (() => {
   }
   const arte = k => ICONES[k] || [].concat(OBJ[k])[0];
   const BRUTO = { madeira: [138, 90, 54], pedra: [142, 150, 156], fibra: [150, 176, 80], corda: [211, 168, 69], lasca: [170, 185, 192], couro: [154, 96, 48], couroC: [154, 96, 48], sal: [220, 236, 244], cobre: [90, 160, 120], cobreB: [216, 116, 60], bronze: [230, 181, 46], minerio: [150, 96, 78], fruta: [206, 70, 70], peixe: [127, 169, 189], carne: [207, 74, 85], argila: [170, 100, 70] };
-  const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', lanca: 'tranca', fogueira: 'esfrega', horta: 'cava', fornoBarro: 'empilha', fornoMetal: 'empilha', soro: 'mexe', elixir: 'mexe', caldo: 'mexe', carvao: 'mexe', cobreB: 'mexe', bronze: 'mexe', corda: 'tranca', lancaG: 'tranca', roupaC: 'tranca', tocha: 'tranca', fole: 'tranca', panela: 'molda', sal: 'mexe', carneD: 'fogo', cavadeira: 'lixa', machadoP: 'lixa', picaretaP: 'lixa' }, NO_FORNO = new Set(['carvao', 'cobreB', 'bronze']), CHAO = new Set(['cabana', 'defumador', 'abrigo', 'fogueira', 'horta', 'bau', 'fornoBarro', 'fornoMetal', 'bancada', 'armadilha', 'filtro']);
+  const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', lanca: 'tranca', lancaA: 'tranca', camaA: 'tranca', fogueira: 'esfrega', horta: 'cava', fornoBarro: 'empilha', fornoMetal: 'empilha', soro: 'mexe', elixir: 'mexe', caldo: 'mexe', carvao: 'mexe', cobreB: 'mexe', bronze: 'mexe', corda: 'tranca', lancaG: 'tranca', roupaC: 'tranca', tocha: 'tranca', fole: 'tranca', panela: 'molda', sal: 'mexe', carneD: 'fogo', cavadeira: 'lixa', machadoP: 'lixa', picaretaP: 'lixa' }, NO_FORNO = new Set(['carvao', 'cobreB', 'bronze']), CHAO = new Set(['cabana', 'defumador', 'abrigo', 'fogueira', 'horta', 'bau', 'fornoBarro', 'fornoMetal', 'bancada', 'armadilha', 'filtro']);
   const modo = k => ['fogueira', 'fornoBarro', 'fornoMetal'].includes(RECEITAS[k].onde) && !MODO[k] ? 'fogo' : MODO[k] || 'martelo', quente = m => m === 'fogo' || m === 'mexe';
   // O gesto dele no mapa sai daqui também, pra nunca discordar do close.
   const GESTO = { martelo: 'martelar', tranca: 'tecer', mexe: 'mexer', fogo: 'assar', esfrega: 'esfregar', cava: 'cavar', empilha: 'empilhar', molda: 'tecer', lixa: 'tecer' };
@@ -32,7 +32,7 @@ const Oficina = (() => {
     if (guarda.k !== k) guarda = { k };
     const B = 5, { p, w, h } = grande(arte(k), 84), W = w + B * 2, H = h + B * 2, c = criaTela(W, H), g = c.getContext('2d'), d = g.createImageData(W, H), out = new Uint32Array(d.data.buffer);
     const cheio = (x, y) => x >= 0 && y >= 0 && x < w && y < h && p[y * w + x] >>> 24 > 100;
-    const mat = BRUTO[{ arco: 'madeira', cabaca: 'madeira', lanca: 'madeira', lancaG: 'madeira' }[k]] || BRUTO[Object.keys(RECEITAS[k].c).filter(r => BRUTO[r]).sort((a, b) => RECEITAS[k].c[b] - RECEITAS[k].c[a])[0]] || BRUTO.madeira, assa = quente(modo(k));
+    const mat = BRUTO[{ arco: 'madeira', cabaca: 'madeira', lanca: 'madeira', lancaG: 'madeira', camaA: 'madeira' }[k]] || BRUTO[Object.keys(RECEITAS[k].c).filter(r => BRUTO[r]).sort((a, b) => RECEITAS[k].c[b] - RECEITAS[k].c[a])[0]] || BRUTO.madeira, assa = quente(modo(k));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const px = x - B, py = y - B, dentro = cheio(px, py);
       // A forma aparece por pedaços, do cabo pra ponta, e não numa linha reta.

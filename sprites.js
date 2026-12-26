@@ -464,6 +464,7 @@ const ICONES = {
   fibra: desenho(14, 14, ({ linha, r }) => { linha(3, 2, 6, 12, 2, '#8faf45'); linha(11, 2, 8, 12, 2, '#c3cf5d'); linha(7, 2, 7, 12, 2, '#a5c464'); r(4, 7, 7, 2, '#94602a'); }),
   minerio: desenho(14, 14, ({ bola, r }) => { bola(6, 7, 5, 4, FERRO); r(4, 5, 2, 1, '#ffd0b0'); }),
   assado: desenho(14, 14, ({ linha, bola }) => { linha(2, 12, 12, 2, 1, '#8a5a33'); bola(5, 9, 2, 2, ['#f0a050', '#b8582c', '#7c3420']); bola(9, 5, 2, 2, ['#f0a050', '#b8582c', '#7c3420']); }),
+  camaA: desenho(18, 18, ({ r }) => { r(1, 4, 2, 11, '#6d4229'); r(15, 8, 2, 7, '#6d4229'); r(3, 11, 12, 2, '#7b4f30'); r(3, 8, 12, 3, '#5f8a3c'); r(3, 6, 5, 3, '#fdf6e0'); }),
   machado: iconeMachado('#8e9aa3', '#e4ebee'),
   picareta: iconePicareta('#aab6bd'),
   agua: desenho(14, 14, ({ r, bola }) => { bola(6, 8, 4, 4, ['#9fe0f0', '#4aa8d8', '#2b77ad']); r(5, 3, 3, 3, '#4aa8d8'); r(6, 1, 1, 2, '#4aa8d8'); r(4, 7, 1, 2, '#fff'); }),

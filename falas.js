@@ -23,6 +23,10 @@ const VONTADES = [
 ];
 // O que ele quer da vida em cada parte do jogo.
 const DESEJOS = {
+  camaA: ['O Felício acorda todo dia com a cara amassada pela esteira. Isso tem que acabar.'],
+  machadoA: ['O Felício tá arrancando galho com a mão. Dá até dó.'],
+  picaretaA: ['O Felício tá catando pedrinha no chão. Assim a gente termina no ano que vem.'],
+  lancaA: ['O Felício tenta pegar peixe com a mão. O peixe tá achando graça.'],
   junta: ['Tá, tô pelado, sozinho e de mãos vazias. Por onde começa esse jogo?'],
   agua: ['Isso aqui tudo em volta é água salgada. Eu vou morrer de sede olhando pro mar?'],
   bancada: ['Não dá pra montar nada direito agachado no chão, na areia.'],
@@ -66,6 +70,7 @@ Object.assign(DESEJOS, {
 });
 // O que ele diz na primeira vez que consegue.
 const FEITO = {
+  camaA: 'Cama de verdade! Fui só testar e quase não levantei mais!',
   defumador: 'Uma casa só pra fumaça! E ela nem paga aluguel!',
   sal: 'Um mar inteiro na panela, e deu um punhadinho. Mas é SAL!',
   carneD: 'Olha a cor disso! Dá pra comer amanhã, depois e depois!',
@@ -102,6 +107,10 @@ function desejo() {
 
 // Primeira vez: a voz ensina como se faz.
 const AULAS = {
+  camaA: 'Estica corda num quadro de madeira e forra com capim seco. Longe do chão, o corpo não perde calor.',
+  machadoA: 'Você já sabe o caminho: pedra, cabo e corda. Esse machado é pro seu amigo.',
+  picaretaA: 'Outra picareta, igual à sua. Dois quebrando, a pedra cede logo.',
+  lancaA: 'Outra lança, igual à sua. Dois pescando, o jantar chega antes.',
   junta: 'Primeira missão: junte fruta, madeira e pedra. Galho caído e pedra solta dá pra pegar com a mão.',
   beber: 'Água do mar dá mais sede ainda. Mas tem um riozinho de água doce descendo da neblina. Vai lá!',
   comer: 'Comida enche a barra verde. Fruta engana a fome; peixe e carne assados sustentam de verdade.',
