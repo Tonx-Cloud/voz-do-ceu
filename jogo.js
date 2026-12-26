@@ -937,6 +937,8 @@ function impede(k, n) {
 
 // Aprender é momento de festa: a luz desce, o desenho entra na cabeça dele e o nome aparece grande.
 let licao = null;
+// Estas não custam ponto, mas ele também não nasceu sabendo: a festa vem na primeira vez, quando a voz ensina.
+const NASCE = ['fogueira', 'abrigo', 'bancada', 'machado', 'lanca'];
 function aprendeu(k) {
   const xp = 5; S.sabe[k] = true; licao = { k, t: relogio, fim: false }; SOM.novo(); ganhaXp(xp); alegra(3);
   const a = $('aprendeu'); $('aprendeuIcone').replaceChildren(icone(k)); $('aprendeuNome').textContent = RECEITAS[k].n[0].toUpperCase() + RECEITAS[k].n.slice(1); $('aprendeuXp').textContent = `+${xp} de experiência`;
@@ -972,7 +974,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 31;
+const VERSAO = 32;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -1179,7 +1181,7 @@ const FAZ = {
   },
   fazer(tf, dt) {
     const R = RECEITAS[tf.k];
-    if (!tf.pago) { const p = impede(tf.k, tf.n); if (p) return p; tf.pago = true; tf.resta = tf.n; }
+    if (!tf.pago) { const p = impede(tf.k, tf.n); if (p) return p; tf.pago = true; tf.resta = tf.n; if (NASCE.includes(tf.k) && !S.fez[tf.k] && !S.tem[tf.k]) aprendeu(tf.k); }
     const alvo = R.onde || (LUGAR[tf.k] ? tf.k : null), l = LUGAR[alvo];
     tf.alvo = alvo;
     if (tf.k === 'sal' && !tf.mar) {
