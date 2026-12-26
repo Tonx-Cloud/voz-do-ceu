@@ -67,6 +67,9 @@ const RECEITAS = {
   sal: { n: 'sal', art: 'um', nv: 10, so: () => S.sabe.sal, c: { madeira: 1 }, onde: 'fogueira', pede: 'panela', repete: 1, rende: 3, dica: 'ferve a água do mar até secar' },
   defumador: { n: 'cabana de defumação', art: 'a', nv: 10, so: () => S.sabe.defumador, c: { madeira: 8, fibra: 6, argila: 3 }, dica: 'prende a fumaça e seca a carne' },
   carneD: { n: 'carne defumada', art: 'uma', vem: 'defumador', so: () => S.sabe.defumador, c: { carne: 1, sal: 1 }, onde: 'defumador', repete: 1, dica: 'leve, salgada e não estraga' },
+  galpaoChao: { n: 'chão do telheiro', art: 'o', nv: 10, so: () => S.sabe.galpaoChao, c: { pedra: 16, madeira: 4 }, pede: 'cavadeira', dica: 'alto e com valeta, a água não entra' },
+  galpaoEsteio: { n: 'armação do telheiro', art: 'a', nv: 10, so: () => S.sabe.galpaoEsteio, c: { madeira: 18, corda: 4, pedra: 6 }, dica: 'um lado mais alto, pra água descer' },
+  galpao: { n: 'telheiro', art: 'o', nv: 10, so: () => S.sabe.galpao, c: { fibra: 20, madeira: 8, corda: 2 }, dica: 'guarda o trabalho todo no seco' },
   roupaC: { n: 'roupa de couro', art: 'uma', nv: 10, so: () => S.sabe.roupaC, c: { couroC: 4 }, onde: 'bancada', dica: 'quente, uma pra cada um' },
   machadoB: { n: 'machado de bronze', art: 'um', nv: 11, c: { bronze: 2, madeira: 2 }, onde: 'bancada', dica: '4 madeiras por golpe' },
   picaretaB: { n: 'picareta de bronze', art: 'uma', nv: 12, c: { bronze: 2, madeira: 2 }, onde: 'bancada', dica: '4 pedras por golpe' },
@@ -145,10 +148,11 @@ const LUGAR = {
   abrigo: { x: 374, y: 292 },
   bancada: { x: 440, y: 316 }, fornoMetal: { x: 524, y: 332 }, fornoBarro: { x: 504, y: 280 }, fogueira: { x: 398, y: 366 }, horta: { x: 322, y: 342 }, armadilha: { x: 608, y: 268 }, tanque: { x: 548, y: 366 }, varal: { x: 420, y: 408 }, defumador: { x: 506, y: 414 }, bau: { x: 464, y: 368 }, filtro: { x: 372, y: 336 }, cabana: { x: 374, y: 290 },
   tear: { x: 318, y: 402 }, pilao: { x: 470, y: 418 }, canoa: { x: 612, y: 216 }, carroca: { x: 566, y: 418 },
+  galpaoChao: { x: 494, y: 352 }, galpaoEsteio: { x: 494, y: 352 }, galpao: { x: 494, y: 352 },
 };
 const novoEstado = () => ({
   nome: '', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, argila: 0, cobre: 0, estanho: 0, couro: 0, pele: 0, couroC: 0, lasca: 0, corda: 0, carvao: 0, cobreB: 0, bronze: 0, caldo: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, carneD: 0, sal: 0, elixir: 0, soro: 0, algodao: 0, pano: 0, mandioca: 0, pao: 0, bambu: 0, tabua: 0 }, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
-  tem: {}, gente: {}, viu: {}, vezCena: {}, pediu2: {}, am: null, fez: {}, viagens: {}, sabe: { bancada: true, machado: true, lanca: true, lasca: true, corda: true, fogueira: true, abrigo: true }, nivel: 1, xp: 0, pontos: 6,
+  tem: {}, gente: {}, viu: {}, estrago: {}, vezCena: {}, pediu2: {}, am: null, fez: {}, viagens: {}, sabe: { bancada: true, machado: true, lanca: true, lasca: true, corda: true, fogueira: true, abrigo: true }, nivel: 1, xp: 0, pontos: 6,
   fome: 60, sede: 62, dele: { fome: 70, sede: 70 }, agua: 0, avisouAgua: false, achouRio: false, cru: 0, diaCru: null, idasRio: 0, ditas: {}, visto: Array(20).fill(0), incuba: 0, virose: 0, viroses: 0, enjoo: 0, moita: 0, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], reliquias: {}, horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, estacaoVista: 0, aulas: {}, pediu: '', durDia: DIA,
 });
 let S = novoEstado();
@@ -218,6 +222,9 @@ const vale = o => !o.quando || o.quando(), podeVer = k => !RECEITAS[k].so || !!R
 const construir = (k, txt) => ({ id: k, txt, quando: () => podeVer(k), ok: () => !!S.tem[k], passo: () => rumoA(k, k) });
 const PRIMEIROS = [['fruta', 3], ['madeira', 8], ['pedra', 6]];
 const OBJETIVOS = [
+  { id: 'consertos', txt: 'Consertar o que a chuva quebrou', quando: () => viu('telheiro_ideia') && !viu('telheiro_pronto'), ok: () => !quebrados(false).length, passo: () => irArrumar(quebrados(false)[0]) },
+  construir('galpaoChao', 'Fazer o chão do telheiro'), construir('galpaoEsteio', 'Levantar os troncos do telheiro'), construir('galpao', 'Cobrir o telheiro de palha'),
+  { id: 'fornos', txt: 'Refazer o forno embaixo do telhado', quando: () => viu('telheiro_pronto'), ok: () => !quebrados(true).length, passo: () => irArrumar(quebrados(true)[0]) },
   construir('talha', 'Fazer um filtro grande'), construir('machadoA', 'Fazer um machado pro Felício'), construir('picaretaA', 'Fazer uma picareta pro Felício'), construir('lancaA', 'Fazer uma lança pro Felício'), construir('camaA', 'Fazer uma cama pro Felício'),
   construir('lancaG', 'Fazer a lança grande'), construir('defumador', 'Construir a cabana de defumação'), construir('roupaC', 'Costurar a roupa de couro'),
   { id: 'junta', txt: 'Juntar os primeiros recursos', ok: () => PRIMEIROS.every(([r, n]) => (S.colhido[r] || 0) >= n), prog: () => [PRIMEIROS.reduce((a, [r, n]) => a + Math.min(n, S.colhido[r] || 0), 0), 17],
@@ -297,6 +304,7 @@ function rumoA(k, meta, n = 1) {
     return { txt: `Aprender ${RECEITAS[alvo].n}`, ordem: { t: 'aprender', k: alvo }, porque: `gasta 1 dos ${S.pontos} pontos`.replace('1 dos 1 pontos', 'seu ponto') };
   }
   if (R.onde && !S.tem[R.onde]) return rumoA(R.onde, meta);
+  if (R.onde && quebrou(R.onde)) return irArrumar(R.onde);
   if (R.pede && !S.tem[R.pede]) return rumoA(R.pede, meta);
   const juntos = [], total = R.repete ? {} : Object.fromEntries(materiaisQueFaltam());
   for (const [r, c] of Object.entries(R.c)) {
@@ -362,7 +370,7 @@ function calculaSugestao() {
   if (horaDeDormir() && S.energia < 75) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'já é noite' };
   if (S.energia < 10) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'a energia está no fim' };
   if (S.vida < 35 && S.energia < 60) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'pra recuperar a vida' };
-  const gasto = S.tem.bancada && emUso().find(k => estadoUso(k) < 20);
+  const gasto = S.tem.bancada && !quebrou('bancada') && emUso().find(k => estadoUso(k) < 20);
   if (gasto) return irReparar(gasto);
   if (S.feliz < 25 && S.tem.flauta) return { txt: 'Tocar flauta', ordem: { t: 'tocar' }, porque: 'está triste e trabalha devagar' };
   if (S.feliz < 25) return { txt: 'Dançar um pouco', ordem: { t: 'dancar', d: outraDanca() }, porque: 'está triste e trabalha devagar' };
@@ -410,6 +418,7 @@ function sugestoes() {
     else if (f.t === 'covo') S.covo.n = 0;
     else if (f.t === 'encher') S.agua = TALHA_CHEIA;
     else if (f.t === 'reparar') S.uso[f.k] = 100;
+    else if (f.t === 'arrumar') delete S.estrago[f.k];
     else if (f.t === 'limpar') S.limpas.push([0, 0]);
     else if (f.t === 'guardar') S.bau = { ...S.inv };
     else if (f.t === 'soro') { S.virose = 0; S.inv.soro--; }
@@ -484,7 +493,7 @@ function renasce(n) {
   const [min, max, d] = TERRENO[n.tipo];
   for (let t = 0; t < 60; t++) {
     const x = Math.round(30 + Math.random() * (L - 60)), y = Math.round(NEBLINA + 26 + Math.random() * (A - NEBLINA - 46)), v = altura(x, y);
-    if (v < min || v > max || noRio(x, y) || S.limpas.slice(-6).some(([a, b]) => Math.abs(x - a) < 74 && Math.abs(y - b) < 66) || ((x - BASE.x - 14) / 215) ** 2 + ((y - BASE.y - 8) / 115) ** 2 < 1 || Math.hypot(x - S.x, y - S.y) < 110) continue;
+    if (v < min || v > max || noRio(x, y) || viu('telheiro_ideia') && zonaGalpao(x, y, n.tipo) || S.limpas.slice(-6).some(([a, b]) => Math.abs(x - a) < 74 && Math.abs(y - b) < 66) || ((x - BASE.x - 14) / 215) ** 2 + ((y - BASE.y - 8) / 115) ** 2 < 1 || Math.hypot(x - S.x, y - S.y) < 110) continue;
     if (nos.some(o => o !== n && existe(o) && Math.hypot(o.x - x, (o.y - y) * 1.3) < d) || pontosExplorar.some(p => Math.abs(x - p.x) < 40 && y - p.y > -16 && y - p.y < 58)) continue;
     n.x = x; n.y = y; n.q = NOS[n.tipo].max; return;
   }
@@ -493,7 +502,7 @@ function renasce(n) {
 (function plantaMapa() {
   const livre = (x, y, d) => {
     const nb = ((x - BASE.x - 14) / 145) ** 2 + ((y - BASE.y - 8) / 74) ** 2;
-    const obra = Object.entries(LUGAR).some(([k, l]) => { const im = [].concat(OBJ[k])[0]; return Math.abs(x - l.x) < im.width / 2 + 18 && y > l.y - im.height - 6 && y < l.y + 20; });
+    const obra = Object.entries(LUGAR).some(([k, l]) => { if (k.startsWith('galpao')) return false; const im = [].concat(OBJ[k])[0]; return Math.abs(x - l.x) < im.width / 2 + 18 && y > l.y - im.height - 6 && y < l.y + 20; });
     return nb > 1 && !obra && Math.hypot(x - 384, y - 404) > 24 && nos.every(n => Math.hypot(n.x - x, (n.y - y) * 1.3) > d);
   };
   const poe = (tipo, total, min, max, d) => {
@@ -559,7 +568,7 @@ const bicho = k => () => perto(bichos.filter(b => b.k === k && !(b.volta > 0) &&
 const ASSUNTOS = [
   [/pregui[çc]a/i, bicho('preguica'), 4.5], [/onça/i, () => onca, 1.6], [/capivara/i, bicho('capivara'), 3], [/cutia/i, bicho('cutia'), 3],
   [/defuma|casinha/i, feito('defumador'), 2.6], [/neblina/i, () => ({ x: S.x, y: NEBLINA + 16 }), 3], [/riozinho|\brio\b/i, () => ({ x: rioX(S.y), y: S.y }), 2.6], [/\bbaú\b/i, feito('bau'), 2.6], [/filtr/i, feito('filtro'), 2.6], [/forno/i, () => S.tem.fornoMetal ? LUGAR.fornoMetal : S.tem.fornoBarro && LUGAR.fornoBarro, 2.6],
-  [/fogueira|\bfogo\b/i, feito('fogueira'), 2.6], [/horta/i, feito('horta'), 2.6], [/armadilha/i, feito('armadilha'), 2.6], [/caban(a|inha)|\bcasa\b|\bteto\b/i, () => S.tem.cabana ? LUGAR.cabana : S.tem.abrigo && LUGAR.abrigo, 2.6], [/estação|bancada/i, feito('bancada'), 2.6],
+  [/fogueira|\bfogo\b/i, feito('fogueira'), 2.6], [/telheiro/i, feito('galpao'), 2.6], [/horta/i, feito('horta'), 2.6], [/armadilha/i, feito('armadilha'), 2.6], [/caban(a|inha)|\bcasa\b|\bteto\b/i, () => S.tem.cabana ? LUGAR.cabana : S.tem.abrigo && LUGAR.abrigo, 2.6], [/estação|bancada/i, feito('bancada'), 2.6],
   [/árvore/i, no('arvore', 'palmeira'), 2.4], [/arbusto|frutinha/i, no('arbusto'), 2.4], [/\bpedras?\b/i, no('pedra'), 2.4],
 ];
 function procuraAssunto(texto) {
@@ -732,7 +741,7 @@ const ICONE_DA_ORDEM = { aprender: 'livro', horta: 'broto', explorar: 'lupa', pa
 const iconeDe = o => {
   if (o.icone) return o.icone;
   const d = o.ordem || o.ordens[o.ordens.length - 1];
-  return d.t === 'pegar' ? d.r : d.t === 'fazer' || d.t === 'reparar' ? d.k : d.t === 'comer' ? d.r || 'fruta' : d.t === 'expedicao' ? EXPED[d.k].r : d.t === 'ir' ? { neblina: 'nuvem', praia: 'palmeira', base: 'cabana' }[d.lugar] : ICONE_DA_ORDEM[d.t] || 'balao';
+  return d.t === 'pegar' ? d.r : ['fazer', 'reparar', 'arrumar'].includes(d.t) ? d.k : d.t === 'comer' ? d.r || 'fruta' : d.t === 'expedicao' ? EXPED[d.k].r : d.t === 'ir' ? { neblina: 'nuvem', praia: 'palmeira', base: 'cabana' }[d.lugar] : ICONE_DA_ORDEM[d.t] || 'balao';
 };
 // Dentro das categorias a ordem não muda; o que está entre as sugestões só ganha destaque.
 function marcaSugeridas(l) {
@@ -780,7 +789,7 @@ function pintaMenu() {
 // Degradê embaixo avisa que ainda tem opção pra rolar.
 function marcaRolagem() { const o = $('opcoes'); o.classList.toggle('mais', o.scrollHeight - o.scrollTop - o.clientHeight > 12); }
 $('opcoes').onscroll = marcaRolagem;
-const FAZENDO = { encher: () => `enchendo o filtro: ${Math.floor(S.agua)} de ${TALHA_CHEIA}`, encena: () => S.gente.felicio ? 'com o Felício' : 'vendo o que aconteceu', expedicao: f => !f.longe ? 'saindo pra viagem' : !f.chegou ? `indo ${EXPED[f.k].pra} ${EXPED[f.k].n}` : f.feito < rendeViagem(EXPED[f.k]) ? `${EXPED[f.k].n}: ${f.feito} de ${rendeViagem(EXPED[f.k])}` : 'voltando pra casa', soro: () => 'tomando soro', tocar: () => 'tocando flauta', moita: () => 'correndo pra moita', reparar: f => `consertando ${RECEITAS[f.k].n}`, limpar: f => `limpando a área: ${f.feitos || 0} de ${f.total || '...'}`, guardar: () => 'guardando no baú', mover: () => 'mexendo no baú', preparar: () => 'se preparando pra expedição', curar: () => 'tomando elixir', pescar: f => `pescando: ${f.feito || 0} de ${f.n}`, cacar: () => 'caçando', beber: f => f.ferveu ? 'bebendo água' : f.coou ? 'fervendo a água' : f.busca ? 'filtrando a água' : S.achouRio ? 'indo beber água' : 'procurando água doce', covo: () => 'recolhendo a armadilha', fugir: () => 'fugindo da onça', fazer: f => `fazendo ${RECEITAS[f.k].n}`, horta: () => 'cuidando da horta', explorar: () => 'procurando pista', passear: () => 'passeando', ir: () => 'andando', comer: () => 'comendo', dormir: () => 'dormindo', banho: () => 'tomando banho de mar', dancar: f => `dançando ${DANCAS[f.d].nome.toLowerCase()}` };
+const FAZENDO = { arrumar: f => `consertando ${RECEITAS[f.k].n}`, encher: () => `enchendo o filtro: ${Math.floor(S.agua)} de ${TALHA_CHEIA}`, encena: () => S.gente.felicio ? 'com o Felício' : 'vendo o que aconteceu', expedicao: f => !f.longe ? 'saindo pra viagem' : !f.chegou ? `indo ${EXPED[f.k].pra} ${EXPED[f.k].n}` : f.feito < rendeViagem(EXPED[f.k]) ? `${EXPED[f.k].n}: ${f.feito} de ${rendeViagem(EXPED[f.k])}` : 'voltando pra casa', soro: () => 'tomando soro', tocar: () => 'tocando flauta', moita: () => 'correndo pra moita', reparar: f => `consertando ${RECEITAS[f.k].n}`, limpar: f => `limpando a área: ${f.feitos || 0} de ${f.total || '...'}`, guardar: () => 'guardando no baú', mover: () => 'mexendo no baú', preparar: () => 'se preparando pra expedição', curar: () => 'tomando elixir', pescar: f => `pescando: ${f.feito || 0} de ${f.n}`, cacar: () => 'caçando', beber: f => f.ferveu ? 'bebendo água' : f.coou ? 'fervendo a água' : f.busca ? 'filtrando a água' : S.achouRio ? 'indo beber água' : 'procurando água doce', covo: () => 'recolhendo a armadilha', fugir: () => 'fugindo da onça', fazer: f => `fazendo ${RECEITAS[f.k].n}`, horta: () => 'cuidando da horta', explorar: () => 'procurando pista', passear: () => 'passeando', ir: () => 'andando', comer: () => 'comendo', dormir: () => 'dormindo', banho: () => 'tomando banho de mar', dancar: f => `dançando ${DANCAS[f.d].nome.toLowerCase()}` };
 const agora = f => { const x = f.t === 'pegar' ? `pegando ${NOMES[f.r][1]}: ${f.sempre ? f.feito : `${Math.min(f.feito, f.n)} de ${f.n}`}` : FAZENDO[f.t](f); return x[0].toUpperCase() + x.slice(1); };
 const urls = {};
 function icone(k) { const i = new Image(); i.src = urls[k] || (urls[k] = (ICONES[k] || [].concat(OBJ[k]).pop()).toDataURL()); i.alt = ''; return i; }
@@ -974,6 +983,7 @@ function responde(o, temFila) {
       const p = irReparar(o.k);
       return { diz: `Consertar com o quê? Pra arrumar ${nome} ainda faltam: ${lista(falta.map(([r, f]) => qtd(r, f)))}.`, menu: [p], pergunta: 'Busco e conserto?' };
     }
+    case 'arrumar': return { tarefa: { ...o }, diz: `consertar ${RECEITAS[o.k].n}` };
     case 'limpar': return { tarefa: { t: 'limpar' }, diz: 'limpar uma área 3x3' };
     case 'soro': return S.inv.soro || temFila ? { tarefa: { t: 'soro' }, diz: 'tomar o soro' } : { diz: `Que soro? ${pergunta('soro')}`, ficha: { k: 'soro', n: 1, pai: S.alvo } };
     case 'curar': return S.inv.elixir || temFila ? { tarefa: { t: 'curar' }, diz: 'tomar o elixir' } : { diz: `Que elixir? ${pergunta('elixir')}`, ficha: { k: 'elixir', n: 1, pai: S.alvo } };
@@ -1004,6 +1014,7 @@ function impede(k, n) {
   if (!sabe(k)) return { ficha, diz: S.nivel < RECEITAS[alvo].nv ? `${maiuscula(R.n)}? Isso é coisa de nível ${RECEITAS[alvo].nv}, e eu tô no ${S.nivel}. Preciso de mais experiência.`
     : !S.pontos ? `${maiuscula(R.n)}? Não faço ideia de como faz, e meus pontos acabaram. Só no próximo nível.` : varia('naosei', [`${maiuscula(R.n)}? Eu nem sei por onde começa. Me ensina!`, `Gostei da ideia. Mas eu nunca fiz ${nomeAlvo(k, 1)} na vida.`]) };
   if (R.onde && !S.tem[R.onde]) return { ficha, diz: `E eu faço isso onde, no joelho? Primeiro precisa de ${RECEITAS[R.onde].art === 'o' ? 'um' : 'uma'} ${RECEITAS[R.onde].n}.` };
+  if (R.onde && quebrou(R.onde)) return { diz: 'Não dá. A chuva quebrou isso, e eu preciso consertar antes.', menu: [irArrumar(R.onde)], pergunta: 'Conserto primeiro?' };
   if (R.pede && !S.tem[R.pede]) return { ficha, diz: `Falta uma peça importante: ${RECEITAS[R.pede].art} ${RECEITAS[R.pede].n}.` };
   const falta = Object.entries(R.c).map(([r, c]) => [r, c * n - S.inv[r]]).filter(([, f]) => f > 0);
   if (!falta.length) return null;
@@ -1144,6 +1155,9 @@ const CARTAO = {
   talha: ['Barro por fora, água fresca por dentro.', ['Guarda água limpa pra vinte goles', 'O risco do lado mostra quanto ainda tem']],
   camaA: ['Quatro pés, muita corda e nenhum chão.', ['Descansado, o Felício trabalha mais rápido']],
   lancaG: ['Vara grossa e ponta do tamanho da mão.', ['A tira de couro seca e aperta', 'Aguenta o peso da preguiça-gigante']],
+  galpaoChao: ['Terra e pedra socadas, mais altas que o terreno.', ['A água desce pela valeta até o rio']],
+  galpaoEsteio: ['Seis troncos e um lado mais alto.', ['A água vai correr pra longe da casa']],
+  galpao: ['Maior que a casa. O martelo mora melhor que ele.', ['Tudo junto, arrumado e no seco', 'A fumaça sai pelo buraco de cima']],
   roupaC: ['Uma pra cada um. Agora eles têm ombro.', ['A onça machuca só a metade', 'O Felício também ganhou uma']],
   canoa: ['Um tronco que virou barco.', ['Vem com dois remos', 'Leva até a Outra Margem']],
   enxada: ['A terra agora vem até ele.', ['A horta também dá algodão', '4 algodões por colheita']],
@@ -1184,11 +1198,11 @@ function andaAte(tf, x, y, dt) {
   const dx = x - S.x, dy = y - S.y, d = Math.hypot(dx, dy);
   if (d < 2) { tf.andando = 0; return true; }
   tf.andando = (tf.andando || 0) + dt;
-  const v = (tf.t === 'fugir' ? 108 : S.fome < 8 || S.sede < 8 || S.energia < 8 ? 34 : S.virose && tf.t !== 'moita' ? 46 : S.enjoo > 0 && tf.t !== 'moita' ? 54 : 64) * passo() * dt, p = Math.min(1, v / d);
+  const v = (tf.t === 'fugir' || tf.corre ? 108 : S.fome < 8 || S.sede < 8 || S.energia < 8 ? 34 : S.virose && tf.t !== 'moita' ? 46 : S.enjoo > 0 && tf.t !== 'moita' ? 54 : 64) * passo() * dt, p = Math.min(1, v / d);
   S.x += dx * p; S.y += dy * p;
   heroi.pose = 'andar'; vira(dx, dy);
   // Desvia de tronco e pedra; se enroscar por muito tempo, passa direto.
-  if (tf.andando < 8) for (const n of [...nos.filter(existe), ...Object.keys(SOLIDO).filter(k => S.tem[k]).map(k => ({ ...LUGAR[k], tipo: k }))]) {
+  if (tf.andando < 8) for (const n of [...nos.filter(existe), ...Object.keys(SOLIDO).filter(k => S.tem[k] && naBase(k)).map(k => ({ ...LUGAR[k], tipo: k }))]) {
     if (n === tf.no || n.tipo === 'capim' || n.tipo === tf.alvo) continue;
     const ax = S.x - n.x, ay = (S.y - n.y) * 1.6, r = SOLIDO[n.tipo] || NOS[n.tipo].raio, q = Math.hypot(ax, ay) || 1;
     if (q < r) { const lado = ax * dy - ay * dx > 0 ? 1 : -1; S.x = n.x + ax / q * r - ay / q * lado * v * .9; S.y = n.y + ay / q * r / 1.6 + ax / q * lado * v * .6; }
@@ -1415,6 +1429,7 @@ const FAZ = {
   },
   reparar(tf, dt) {
     if (!S.tem.bancada) return responde({ t: 'fazer', k: 'bancada', n: 1 });
+    if (quebrou('bancada')) return responde({ t: 'arrumar', k: 'bancada' });
     if (faltaReparo(tf.k).length) return responde({ t: 'reparar', k: tf.k });
     tf.alvo = 'bancada';
     if (!andaAte(tf, LUGAR.bancada.x - 30, LUGAR.bancada.y + 2, dt)) return false;
@@ -1710,7 +1725,7 @@ FAZ.expedicao = (tf, dt) => {
   tf.longe = false; S.viagens[tf.k] = (S.viagens[tf.k] || 0) + 1; alegra(8); ganhaXp(nova ? 12 : 4);
   return { diz: nova ? 'Casa! Nunca fiquei tão feliz de ver essa areia.' : varia('voltei', [`Cheguei! Trouxe ${qtd(E.r, quanto)}.`, `Voltei inteiro e com ${qtd(E.r, quanto)}. Pode contar.`, 'Voltei! A base ficou me esperando quietinha.', 'Cheguei com as pernas moles e as mãos cheias.', 'Já conheço cada pedra desse caminho. Umas duas até me cumprimentam.', 'Missão cumprida! Agora me deixa sentar um minutinho.']), pose: 'feliz', festa: E.r, cena: nova ? tf.dois ? CENAS_GENTE.exped_margem_volta[0] : CENAS[`${tf.k}_volta`] : null, cartao: nova && { selo: 'Lugar novo!', ic: E.r, nome: E.n, txt: E.txt, efeitos: [`Trouxe ${qtd(E.r, quanto)}`] } };
 };
-FAZ.encena = encena;
+FAZ.encena = encena; FAZ.arrumar = arrumar;
 const cena = async l => { for (const [q, x, pose] of l) await fala(q, x, pose); };
 // Ele não pediu pra estar ali. Doente ou muito zangado, cobra a voz, e ela dá um jeito.
 let queixa = 30;
@@ -1736,7 +1751,7 @@ function atualiza(dt) {
   for (const l of letreiros) { l.y -= 16 * dt; l.v -= dt; }
   [particulas, letreiros].forEach(l => { for (let i = l.length; i--;) if (l[i].v <= 0) l.splice(i, 1); });
   if (emIntro) return;
-  passaTempo(dt); mexeBichos(dt);
+  passaTempo(dt); mexeBichos(dt); mexeTemporal(dt);
   if (S.horta.t >= 0) S.horta.t += S.horta.regada ? dt : dt / 2;
   S.fome = Math.max(0, S.fome - dt * .1);
   // Três dias de jogo sem beber secam a barra inteira.
@@ -1847,6 +1862,7 @@ function pinta() {
   ctx.drawImage(espumas[Math.floor((Math.sin(relogio * 1.1) + 1) * 1.49)], ox, oy);
 
   const sombra = (x, y, w) => { ctx.fillStyle = 'rgba(25,45,35,.24)'; ctx.fillRect(Math.round(x - w / 2) + ox, Math.round(y) - 1 + oy, w, 3); ctx.fillRect(Math.round(x - w / 2) + 2 + ox, Math.round(y) - 2 + oy, w - 4, 5); };
+  pintaChaoGalpao(ox, oy);
   const cena = [];
   const poe = (img, x, y, w, base = 3) => cena.push({ y, f: () => { if (w) sombra(x, y, w); ctx.drawImage(img, Math.round(x - img.width / 2) + ox, Math.round(y - img.height + base) + oy); } });
   for (const n of nos) {
@@ -1874,18 +1890,20 @@ function pinta() {
   if (onca) cena.push({ y: onca.y, f: () => { sombra(onca.x, onca.y, 28); ctx.save(); ctx.translate(Math.round(onca.x) + ox, Math.round(onca.y) - 19 + oy + Math.floor(relogio * 8) % 2); ctx.scale(onca.vai ? -onca.lado : onca.lado, 1); ctx.drawImage(BICHO.onca, -19, 0); ctx.restore(); } });
   for (const b of bichos.filter(b => !(b.volta > 0) && !b.some)) { const im = BICHO[b.k]; cena.push({ y: b.y, f: () => { sombra(b.x, b.y, im.width - 8); ctx.save(); ctx.translate(Math.round(b.x) + ox, Math.round(b.y - im.height + 3) + oy + (b.anda ? Math.floor(relogio * 5) % 2 : 0)); ctx.scale(b.lado, b.caido ? -1 : 1); if (b.caido) ctx.translate(0, -im.height); ctx.drawImage(im, -im.width >> 1, 0); ctx.restore(); } }); }
   const Q = f => Math.floor(relogio * 7) % f;
-  if (S.tem.bau) poe(fila[0] && fila[0].abriu ? OBJ.bauAberto : OBJ.bau, LUGAR.bau.x, LUGAR.bau.y, 26);
-  for (const k of ['tear', 'pilao', 'carroca']) if (S.tem[k] && !(k === 'carroca' && longe() && !fila[0].dois)) poe(OBJ[k], LUGAR[k].x, LUGAR[k].y, OBJ[k].width - 6);
+  // O que o temporal estragou aparece estragado; o que está sendo carregado sai do chão.
+  const base = (k, im, w) => naBase(k) && poe(quebrou(k) ? QUEBRADO[k] : im, LUGAR[k].x + balanca(k), LUGAR[k].y, w, levando === k ? -4 : 3);
+  if (S.tem.bau) base('bau', fila[0] && fila[0].abriu ? OBJ.bauAberto : OBJ.bau, 26);
+  for (const k of ['tear', 'pilao', 'carroca']) if (S.tem[k] && !(k === 'carroca' && longe() && !fila[0].dois)) base(k, OBJ[k], OBJ[k].width - 6);
   if (S.tem.canoa) poe(OBJ.canoa, LUGAR.canoa.x, LUGAR.canoa.y + Math.round(Math.sin(relogio * 1.6)), 0);
-  if (S.tem.bancada) poe(OBJ.bancada, LUGAR.bancada.x, LUGAR.bancada.y, 40);
-  if (S.tem.defumador) poe(OBJ.defumador[S.varal === 1 || S.varal === 2 ? S.varal : S.inv.carneD ? 1 : 0], LUGAR.defumador.x, LUGAR.defumador.y, 40);
-  for (const f of ['fornoBarro', 'fornoMetal']) if (S.tem[f]) poe(OBJ[f][Q(2)], LUGAR[f].x, LUGAR[f].y, 32);
+  if (S.tem.bancada) base('bancada', OBJ.bancada, 40);
+  if (S.tem.defumador) base('defumador', OBJ.defumador[S.varal === 1 || S.varal === 2 ? S.varal : S.inv.carneD ? 1 : 0], 40);
+  for (const f of ['fornoBarro', 'fornoMetal']) if (S.tem[f]) base(f, OBJ[f][Q(2)], 32);
   if (S.tem.talha) {
     poe(OBJ.talha, LUGAR.filtro.x, LUGAR.filtro.y, 24);
     // O medidor: o barro molhado fica escuro até onde tem água, e pisca quando está no fim.
     cena.push({ y: LUGAR.filtro.y + .1, f: () => { const x = LUGAR.filtro.x + 13 + ox, y = LUGAR.filtro.y - 5 + oy, h = Math.round(22 * S.agua / TALHA_CHEIA), pouca = faltaAgua(); ctx.fillStyle = CONTORNO_CSS; ctx.fillRect(x, y - 24, 6, 26); ctx.fillStyle = '#e8cf94'; ctx.fillRect(x + 1, y - 23, 4, 24); ctx.fillStyle = pouca ? relogio % 1 < .5 ? '#e0433c' : '#ff9b3d' : '#4aa8d8'; ctx.fillRect(x + 1, y + 1 - Math.max(2, h), 4, Math.max(2, h)); } });
   } else if (S.tem.filtro) poe(OBJ.filtro, LUGAR.filtro.x, LUGAR.filtro.y, 18);
-  if (S.tem.fogueira) poe(OBJ.fogueira[Q(3)], LUGAR.fogueira.x, LUGAR.fogueira.y, 24);
+  if (S.tem.fogueira) base('fogueira', OBJ.fogueira[Q(3)], 24);
   if (S.tem.abrigo && !S.tem.cabana) poe(OBJ.abrigo, LUGAR.abrigo.x, LUGAR.abrigo.y, 46);
   if (S.tem.cabana) poe(OBJ.cabana, LUGAR.cabana.x, LUGAR.cabana.y, 54);
   if (S.tem.horta) { const o = OBJ.horta[estagioHorta()], l = LUGAR.horta; cena.push({ y: l.y - 30, f: () => ctx.drawImage(o, l.x - 31 + ox, l.y - 32 + oy) }); }
@@ -1895,7 +1913,7 @@ function pinta() {
     if (!achou(i)) cena.push({ y: 9999, f: () => { const y = p.y - OBJ[im].height - 6 + Math.round(Math.sin(relogio * 4)) + oy, x = p.x + ox; ctx.fillStyle = CONTORNO_CSS; ctx.fillRect(x - 3, y - 7, 6, 13); ctx.fillStyle = '#ffd45c'; ctx.fillRect(x - 1, y - 5, 2, 6); ctx.fillRect(x - 1, y + 2, 2, 2); } });
   });
 
-  poeNaCena(cena, sombra, ox, oy);
+  poeNaCena(cena, sombra, ox, oy); poeGalpao(cena, ox, oy);
   const pose = poseConversa || heroi.pose, P = POSES[pose];
   const q = quadroHeroi(pose, pose === heroi.pose && heroi.quadro != null ? heroi.quadro : Math.floor(heroi.t * P.v) % P.q, heroi.dir, vesteDele(), heroi.ferramenta);
   if (fila[0] && fila[0].leva) cena.push({ y: S.y + .2, f: () => { const im = [].concat(OBJ[fila[0].leva])[0], e = 30 / Math.max(im.width, im.height), w = Math.round(im.width * e), h = Math.round(im.height * e); ctx.drawImage(im, Math.round(S.x - w / 2) + ox, Math.round(S.y - 46 - h + Math.sin(relogio * 9)) + oy, w, h); } });
@@ -1909,7 +1927,7 @@ function pinta() {
   }
   const voo = relogio % 26 * 60 - 60;
   if (!emIntro && !noite()) ctx.drawImage(BICHO.arara[Math.floor(relogio * 6) % 2], Math.round(voo + ox), Math.round(230 + Math.sin(relogio) * 12 + oy));
-  pintaClima(ox, oy);
+  pintaClima(ox, oy); if (temporal.forca) pintaTemporal(ox, oy);
   const naCasa = fila[0] && fila[0].dentro;
   amigo.tela = null;
   if (longe()) (fila[0].palco && !fila[0].k ? pintaCaca : pintaViagem)(Math.round(S.x) + ox, Math.round(S.y) + oy, fila[0]);
@@ -2164,8 +2182,8 @@ function pintaClima(ox, oy) {
   sombraNoite.width = vw; sombraNoite.height = vh;
   sn.fillStyle = `rgba(12,20,56,${.62 * a})`; sn.fillRect(0, 0, vw, vh); sn.globalCompositeOperation = 'destination-out';
   const treme = calmo.matches ? 0 : Math.sin(relogio * 9) * 2, luzes = [S.tem.tocha ? [S.x, S.y - 18, 84 + treme, .85] : [S.x, S.y - 18, 46, .55]];
-  if (S.tem.fogueira) luzes.push([LUGAR.fogueira.x, LUGAR.fogueira.y - 8, 84 + treme, 1]);
-  for (const f of ['fornoBarro', 'fornoMetal']) if (S.tem[f]) luzes.push([LUGAR[f].x, LUGAR[f].y - 10, 50 + treme, .9]);
+  if (S.tem.fogueira && !quebrou('fogueira')) luzes.push([LUGAR.fogueira.x, LUGAR.fogueira.y - 8, 84 + treme, 1]);
+  for (const f of ['fornoBarro', 'fornoMetal']) if (S.tem[f] && !quebrou(f)) luzes.push([LUGAR[f].x, LUGAR[f].y - 10, 50 + treme, .9]);
   if (S.tem.cabana) luzes.push([LUGAR.cabana.x, LUGAR.cabana.y - 10, 44, .7]);
   for (const [x, y, r, f] of luzes) { const g = sn.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); g.addColorStop(0, `rgba(0,0,0,${f})`); g.addColorStop(1, 'rgba(0,0,0,0)'); sn.fillStyle = g; sn.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); }
   ctx.drawImage(sombraNoite, 0, 0);
@@ -2313,6 +2331,7 @@ function atualizaSalvo() {
   if (S.alvo && !RECEITAS[S.alvo.k]) S.alvo = null;
   for (const k of ['tear', 'pilao', 'carroca']) arruma(LUGAR[k]);
   const l = LUGAR.fornoBarro; for (let i = nos.length; i--;) if (Math.abs(nos[i].x - l.x) < 34 && nos[i].y > l.y - 40 && nos[i].y < l.y + 24) nos.splice(i, 1);
+  if (S.tem.galpao) Object.assign(LUGAR, structuredClone(NO_GALPAO)); if (S.tem.galpaoChao) limpaGalpao();
   if (S.tem.defumador) arruma(LUGAR.defumador); if (S.tanque) arruma(LUGAR.tanque); if (S.varal && !S.tem.defumador) arruma(LUGAR.varal);
 }
 function inicia(continuar) {
