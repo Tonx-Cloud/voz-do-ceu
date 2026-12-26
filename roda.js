@@ -1,17 +1,17 @@
 /* A RODA D'ÁGUA: eixo, pás e calha, construídos na margem. Depois, dentes no eixo pra mover um pilão. */
 const RX = 11, RY = 31, LARG = 12; // meia largura (vista de lado), raio e grossura da roda
 // Por onde a água desce: [x, y do chão, altura do bambu]. A altura só diminui, porque água não sobe.
-const CALHA = [[586, 316, 40], [544, 307, 28], [478, 304, 20], [412, 306, 16], [383, 327, 19]];
+const CALHA = [[586, 316, 40], [544, 307, 29], [478, 304, 22], [412, 306, 19], [383, 327, 19]];
 const girando = () => !!S.roda, voltaRoda = () => girando() ? relogio * (calmo.matches ? .25 : .95) : .3;
 // Quanto da etapa já está de pé: 1 quando pronta, e vai de 0 a 1 enquanto eles constroem.
 const quantoTem = k => S.tem[k] ? 1 : fila[0] && fila[0].t === 'fazer' && fila[0].k === k && !fila[0].andando ? Math.min(1, (fila[0].trab || 0) / DURA_CAMPO) : 0;
 const DURA_CAMPO = 14, PORTE_RODA = { width: 40, height: 64 };
-// Onde cada um fica na obra: [o herói, o amigo]. Do lado de lá é rio, então os dois ficam na margem.
-const OBRA_RODA = { rodaE: [[566, 350], [556, 316]], rodaP: [[566, 350], [556, 316]], rodaC: [[548, 312], [578, 308]], rodaM: [[530, 356], [562, 358]] };
+// Onde cada um fica na obra: [o herói, o amigo], sem um tampar o outro. Do lado de lá é rio, então os dois ficam na margem.
+const OBRA_RODA = { rodaE: [[572, 354], [560, 311]], rodaP: [[572, 354], [560, 311]], rodaC: [[552, 315], [556, 272]], rodaM: [[534, 358], [572, 359]] };
 // Ninguém bebe nem pesca em cima da roda.
 const beiraLivre = y => { const p = limitaY(y); return S.tem.rodaE && p > 262 ? 350 : p; }, limitaY = y => Math.max(180, Math.min(350, y));
-// Árvore ou pedra não pode nascer no meio da roda nem da calha.
-const limpaRoda = () => { arruma(LUGAR.rodaE); arruma(LUGAR.rodaM); for (let i = nos.length; i--;) if (nos[i].x > 380 && nos[i].x < 590 && nos[i].y > 296 && nos[i].y < 326) nos.splice(i, 1); };
+// Árvore ou pedra não pode ficar no meio da roda nem da calha, nem na frente de quem está montando.
+const limpaRoda = () => { arruma(LUGAR.rodaE); arruma(LUGAR.rodaM); for (let i = nos.length; i--;) if (nos[i].x > 380 && nos[i].x < 590 && nos[i].y > (nos[i].x > 520 ? 262 : 296) && nos[i].y < 326) nos.splice(i, 1); };
 // Ela é alta: a câmera chega menos do que chega numa pessoa.
 const olhoRoda = k => ({ x: LUGAR.rodaE.x - (k === 'rodaC' ? 46 : 20), y: LUGAR.rodaE.y - 8, z: 1.12 });
 function obraRoda(tf) {
@@ -21,6 +21,8 @@ function obraRoda(tf) {
 }
 
 function pintaRoda(cena, sombra, ox, oy) {
+  // No pote grande a água entra por cima, então a ponta da calha acaba na boca dele.
+  CALHA[4][0] = S.tem.talha ? 378 : 383; CALHA[4][2] = S.tem.talha ? OBJ.talha.height - 13 : 19;
   const E = quantoTem('rodaE'); if (!E) return;
   const P = quantoTem('rodaP'), C = quantoTem('rodaC'), M = quantoTem('rodaM'), l = LUGAR.rodaE, cx = l.x + ox, base = l.y + oy, cy = base - RY + 2, a0 = voltaRoda();
   const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -67,7 +69,7 @@ function pintaRoda(cena, sombra, ox, oy) {
   });
   // No fim ela pinga no filtro, e um bambu deitado leva o resto pra horta.
   if (S.tem.rodaC) cena.push({ y: 343, f: () => {
-    const [x, y, h] = CALHA[CALHA.length - 1]; if (girando()) for (let i = 0; i < 3; i++) { const q = (relogio * 2 + i / 3) % 1; r(x - 3 + ox - q * 3, y - h + 3 + q * 9 + oy, 2, 2, '#9fe0f0'); }
+    const [x, y, h] = CALHA[CALHA.length - 1]; if (girando() && !S.tem.talha) for (let i = 0; i < 3; i++) { const q = (relogio * 2 + i / 3) % 1; r(x - 3 + ox - q * 3, y - h + 3 + q * 9 + oy, 2, 2, '#9fe0f0'); }
     lin(366 + ox, 341 + oy, 350 + ox, 345 + oy, 4, CONTORNO_CSS); lin(366 + ox, 341 + oy, 350 + ox, 345 + oy, 2, girando() ? '#6fc3e0' : '#9cbf4a');
   } });
   if (M) cena.push({ y: LUGAR.rodaM.y, f: () => pintaSoca(r, viga, LUGAR.rodaM.x + ox, LUGAR.rodaM.y + oy, cy, M, sombra) });
@@ -87,7 +89,7 @@ const ENCHE = 9, REGA = 4, MOI = 24; // segundos por cuia na talha, pra regar e 
 let aguou = 0, moeu = 0, tocou = 0;
 function mexeRoda(dt) {
   if (!girando()) return;
-  if (S.tem.talha && S.agua < 20) S.agua = Math.min(20, S.agua + dt / ENCHE);
+  if (S.tem.talha && S.agua < TALHA_CHEIA) S.agua = Math.min(TALHA_CHEIA, S.agua + dt / ENCHE);
   if (S.tem.horta && S.horta.t >= 0 && S.horta.t < 40 && !S.horta.regada) { if ((aguou += dt) > REGA) { aguou = 0; S.horta.regada = true; if (!longe()) lascas(LUGAR.horta.x + 12, LUGAR.horta.y - 14, ['#9fe0f0', '#e8fbf4'], 10); } } else aguou = 0;
   if (!S.tem.rodaM) return;
   const q = Math.floor(voltaRoda() / Math.PI + .1); if (q !== tocou) { tocou = q; const d = Math.hypot(S.x - LUGAR.rodaM.x, S.y - LUGAR.rodaM.y); if (d < 150 && !longe() && !quemFala && !(fila[0] && fila[0].dentro)) bip([92, 0, .07, 'triangle', .07 * (1 - d / 170)], [64, .03, .09, 'sine', .07 * (1 - d / 170)]); }

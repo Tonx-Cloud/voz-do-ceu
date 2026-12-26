@@ -127,7 +127,15 @@ let poseAmigo = null, cenaAtiva = false, ultimaHistoria = 0, ultimoPapo = 0;
 const temAmigo = () => !!S.gente.felicio || !!(fila[0] && fila[0].id === 'amigo_grito');
 const LUGAR_AMIGO = { x: 440, y: 0 }, achaPraia = () => { for (let y = 480; y > 380 && !LUGAR_AMIGO.y; y--) if (altura(440, y) > .07) LUGAR_AMIGO.y = y; };
 function poeAmigo() { achaPraia(); if (S.gente.felicio) Object.assign(amigo, { x: LUGAR.fogueira.x + 36, y: LUGAR.fogueira.y + 8 }); else Object.assign(amigo, LUGAR_AMIGO); }
+// Um não fica na frente do outro: se o lugar dele cai em cima do herói parado, ele trabalha um passo pro lado.
+const LADO_A_LADO = 34;
+function abreEspaco(x, y) {
+  if (amigo.ir || heroi.pose === 'andar' || heroi.pose === 'dormir' || Math.abs(y - S.y) > 40 || Math.abs(x - S.x) >= LADO_A_LADO) return x;
+  const s = Math.abs(x - S.x) > 6 ? Math.sign(x - S.x) : Math.sign(amigo.x - S.x) || 1, nx = S.x + s * LADO_A_LADO;
+  return noRio(nx, y, 8) ? S.x - s * LADO_A_LADO : nx;
+}
 function andaAmigo(x, y, dt, v = 62) {
+  x = abreEspaco(x, y);
   const dx = x - amigo.x, dy = y - amigo.y, d = Math.hypot(dx, dy);
   if (d < 3) return true;
   const p = Math.min(1, v * dt / d); amigo.x += dx * p; amigo.y += dy * p; amigo.pose = 'andar';
@@ -150,7 +158,7 @@ function colheAmigo(r, dt) {
   const tipo = TAREFAS_AMIGO[r][2], [ferr, pose] = FERR_AMIGO[r] || [], tem = ferr && S.tem[ferr];
   if (!tipo) { if (!andaAmigo(rioX(276) - 16, 276, dt)) return 0; amigo.dir = 'dir'; }
   else {
-    if (!amigo.no || !amigo.no.q || amigo.no.tipo !== tipo && !(tipo === 'arvore' && amigo.no.tipo === 'palmeira')) amigo.no = nos.filter(k => k.q && (k.tipo === tipo || tipo === 'arvore' && k.tipo === 'palmeira') && !(fila[0] && fila[0].no === k)).sort((a, b) => Math.hypot(a.x - amigo.x, a.y - amigo.y) - Math.hypot(b.x - amigo.x, b.y - amigo.y))[0];
+    if (!amigo.no || !amigo.no.q || amigo.no.tipo !== tipo && !(tipo === 'arvore' && amigo.no.tipo === 'palmeira')) amigo.no = nos.filter(k => k.q && (k.tipo === tipo || tipo === 'arvore' && k.tipo === 'palmeira') && !(fila[0] && fila[0].no === k)).map(k => [k, Math.hypot(k.x - amigo.x, k.y - amigo.y) + (Math.hypot(k.x - S.x, k.y - S.y) < 52 ? 90 : 0)]).sort((a, b) => a[1] - b[1]).map(k => k[0])[0];
     if (!amigo.no) { amigo.pose = 'pensar'; return 0; }
     const raio = NOS[amigo.no.tipo].raio + 7; if (!andaAmigo(amigo.no.x + (amigo.no.x > L / 2 ? -raio : raio), amigo.no.y + 1, dt, 74)) return 0;
     amigo.dir = amigo.x < amigo.no.x ? 'dir' : 'esq';
@@ -183,6 +191,48 @@ function ajudaNaObra(f, dt) {
   if (!andaAmigo(ax, ay, dt, 84)) return true;
   amigo.dir = campo && f.k !== 'rodaC' ? 'dir' : 'esq'; amigo.mao = true; amigo.pose = ['martelar', 'tecer', 'empilhar'].includes(heroi.pose) ? heroi.pose : heroi.pose === 'andar' ? 'parado' : 'pegar'; amigo.ferr = amigo.pose === 'martelar' ? 'martelo' : null;
   return true;
+}
+// Fome e sede dele. Ele não morre disso: só para o que estiver fazendo e vai cuidar.
+const PRATO_DELE = r => r === 'carneD' ? 'carneA' : r;
+function cuidaDele(dt) {
+  const D = S.dele, f = fila[0], dorme = heroi.pose === 'dormir';
+  if (!dorme) { D.sede = Math.max(0, D.sede - dt * 100 / (1.15 * DIA)); D.fome = Math.max(0, D.fome - dt * 100 / (1.6 * DIA)); }
+  if (cenaAtiva || amigo.ir || longe()) return false;
+  const temAgua = S.tem.talha ? S.agua >= 1 : S.achouRio;
+  if (!amigo.mesa) {
+    // Se o herói parou pra comer ou beber, ele aproveita e vai junto.
+    if (temAgua && (D.sede < 40 || D.sede < 80 && f && f.t === 'beber')) amigo.mesa = { t: 'agua' };
+    else if (comida() && (D.fome < 40 || D.fome < 80 && f && f.t === 'comer')) amigo.mesa = { t: 'comida', r: melhorPrato() };
+    else return false;
+    amigo.trab = 0; amigo.no = null; amigo.lida = null;
+  }
+  const M = amigo.mesa, rio = M.t === 'agua' && !S.tem.talha && !S.roda;
+  const [x, y, lado] = M.t === 'comida' ? [LUGAR.fogueira.x + 34, LUGAR.fogueira.y + 8, 'esq'] : rio ? [rioX(S.y < 200 ? 200 : Math.min(340, S.y) + 14) - 14, S.y < 200 ? 200 : Math.min(340, S.y) + 14, 'dir'] : [LUGAR.filtro.x - 24, LUGAR.filtro.y + 4, 'dir'];
+  if (M.t === 'comida' && !S.inv[M.r] || M.t === 'agua' && !temAgua) { amigo.mesa = null; return false; }
+  if (M.r === 'carneD' && S.tem.defumador && !M.varal) { // passa na casinha de defumar antes
+    if (!andaAmigo(LUGAR.defumador.x + 32, LUGAR.defumador.y + 6, dt, 78)) return true; // do outro lado: o herói pega pela esquerda
+    amigo.dir = 'esq'; amigo.pose = 'pegar'; if ((amigo.trab += dt) < 1.4) return true;
+    amigo.trab = 0; M.varal = true; return true;
+  }
+  if (!M.x) Object.assign(M, { x, y });
+  if (!andaAmigo(M.x, M.y, dt, 78)) return true;
+  amigo.dir = lado; amigo.trab += dt; const dura = M.t === 'agua' ? 2 : 3, q = Math.floor(amigo.trab / dura * 11.9) % 6;
+  amigo.pose = M.t === 'agua' ? 'beber' : 'comer'; amigo.ferr = M.t === 'agua' ? rio && !S.tem.cabaca ? 'mao' : 'cuia' : `${PRATO_DELE(M.r)}:${q >= 3 ? 1 : 0}`; amigo.quadro = q;
+  if (amigo.trab < dura) return true;
+  if (M.t === 'agua') { if (S.tem.talha) S.agua--; D.sede = 100; SOM.gole(); }
+  else { S.inv[M.r]--; if (S.bau[M.r] > S.inv[M.r]) S.bau[M.r] = S.inv[M.r]; D.fome = Math.min(100, D.fome + PRATOS[M.r] + 15); SOM.morde(); }
+  amigo.trab = 0; amigo.mesa = null;
+  if (livreProPapo() && Math.random() < .3) { ultimoPapo = relogio; conversa(() => M.t === 'comida' && f && f.t === 'comer' && Math.random() < .6 ? cenaGente('junto_comer') : fala('outro', varia('dele' + M.t, SATISFEITO[M.t]), 'parado')); }
+  return true;
+}
+// O herói leva um balde e ele leva outro.
+function ajudaNaAgua(dt) {
+  const y = S.tem.rodaE ? 250 : 326;
+  if (!amigo.balde) { if (!andaAmigo(rioX(y) - 15, y, dt, 78)) return; amigo.dir = 'dir'; amigo.pose = 'pegar'; amigo.ferr = 'cuia'; if ((amigo.trab = (amigo.trab || 0) + dt) < 1.4) return; amigo.trab = 0; amigo.balde = 1; return; }
+  if (amigo.balde === 1) { if (!andaAmigo(LUGAR.fogueira.x + 34, LUGAR.fogueira.y + 5, dt, 78)) return; amigo.dir = 'esq'; amigo.pose = 'mexer'; amigo.ferr = 'agua'; if ((amigo.trab += dt) < 2.4) return; amigo.trab = 0; amigo.balde = 2; return; }
+  if (!andaAmigo(LUGAR.filtro.x - 24, LUGAR.filtro.y + 4, dt, 78)) return;
+  amigo.dir = 'dir'; amigo.pose = 'regar'; if ((amigo.trab += dt) < 1.4) return;
+  amigo.trab = 0; amigo.balde = 0; if (S.agua < TALHA_CHEIA) despeja(6, amigo.x, amigo.y);
 }
 // O que ele adianta quando ninguém mandou nada: [vale a pena?, lugar, segundos, gesto, o que segura, o que acontece].
 // Só mexe em sobra de material, pra nunca gastar o que o herói está juntando.
@@ -220,11 +270,12 @@ function mexeAmigo(dt) {
   if (!temAmigo()) return;
   if (fila[0] && (fila[0].palco || fila[0].longe && fila[0].dois)) return;
   if (cenaAtiva && conversando) { amigo.pose = 'parado'; if (Math.abs(S.x - amigo.x) > 14) amigo.dir = S.x > amigo.x ? 'dir' : 'esq'; else amigo.dir = 'baixo'; return; }
-  amigo.ferr = null; amigo.mao = false;
+  amigo.ferr = null; amigo.mao = false; amigo.quadro = null;
   if (amigo.ir) { if (andaAmigo(amigo.ir.x, amigo.ir.y, dt, 74)) { amigo.pose = 'parado'; amigo.dir = 'baixo'; } return; }
   if (!S.gente.felicio) { amigo.pose = 'pensar'; return; }
   const h = hora();
   if (S.tem.cabana && S.viu.amigo_noite && (h >= 20.4 || h < 5.4)) { if (andaAmigo(LUGAR.cabana.x + 6, LUGAR.cabana.y + 6, dt)) amigo.some = true; return; }
+  if (ajuda() && cuidaDele(dt)) return;
   if (h > 5.6 && h < 20 && viu('amigo_trato') && livreProPapo() && relogio - ultimoPapo > 130 && Math.hypot(S.x - amigo.x, S.y - amigo.y) < 130) {
     ultimoPapo = relogio; return void conversa(() => cenaGente(rabugento() ? (S.viu.fuiChato = S.tempo, Math.random() < .5 ? 'junto_ranzinza' : 'junto_rabugento') : viu('fuiChato') && S.feliz > 45 ? (delete S.viu.fuiChato, 'junto_desculpa') : Math.random() < .45 ? 'junto_admira' : fila.length ? 'junto_trabalho' : 'junto_mania'));
   }
@@ -234,6 +285,8 @@ function mexeAmigo(dt) {
     if (!conversando && !pendente && !fechaCartao && !onca && !viu('dupla_lista')) { S.viu.dupla_lista = S.tempo; ultimoPapo = relogio; return void conversa(() => cenaGente('dupla_lista')); }
     return ajudaNaMissao(junto, dt);
   }
+  if (ajuda() && f && f.t === 'encher') return ajudaNaAgua(dt);
+  amigo.balde = 0;
   if (ajuda() && f && f.t === 'fazer' && !f.andando && !(S.am && !S.am.sozinho) && ajudaNaObra(f, dt)) {
     if (amigo.mao && !f.papo) { f.papo = true; if (!conversando && !pendente && !quemFala && relogio - ultimoPapo > 90 && Math.random() < .35) { ultimoPapo = relogio; conversa(() => cenaGente('dupla_obra')); } }
     return;
@@ -258,7 +311,7 @@ function poeNaCena(cena, sombra, ox, oy) {
   if (S.garra) cena.push({ y: LUGAR.cabana.y + .06, f: () => ctx.drawImage(OBJ.garra, LUGAR.cabana.x - 6 + ox, LUGAR.cabana.y - 31 + oy) });
   if (!temAmigo() || amigo.some) return;
   if (fila[0] && fila[0].dentro) return; // já está desenhado na cama, dentro da cabana
-  const p = poseAmigo && cenaAtiva ? poseAmigo : amigo.pose, P = POSES[p], q = quadroAmigo(p, Math.floor(amigo.t * P.v) % P.q, amigo.dir, amigo.ferr);
+  const p = poseAmigo && cenaAtiva ? poseAmigo : amigo.pose, P = POSES[p], q = quadroAmigo(p, amigo.quadro ?? Math.floor(amigo.t * P.v) % P.q, amigo.dir, amigo.ferr);
   cena.push({ y: amigo.y, f: () => {
     sombra(amigo.x, amigo.y, 16); ctx.drawImage(q, Math.round(amigo.x - q.width / 2) + ox, Math.round(amigo.y - 48) + oy);
     if (amigo.leva) { const x = Math.round(amigo.x) + ox, y = Math.round(amigo.y) - 54 + oy; if (amigo.leva === 'tronco') { ctx.fillStyle = CONTORNO_CSS; ctx.fillRect(x - 23, y - 1, 46, 11); ctx.fillStyle = '#7b4f30'; ctx.fillRect(x - 22, y, 44, 9); ctx.fillStyle = '#a06f45'; ctx.fillRect(x - 22, y, 44, 3); ctx.fillStyle = '#dba869'; ctx.fillRect(x + 17, y + 1, 5, 7); } else ctx.drawImage(ICONES[amigo.leva], x - 7, y - 4, 14, 14); }
@@ -306,6 +359,8 @@ const HISTORIA = [
     faz(() => { S.gente.felicio = false; Object.assign(amigo, LUGAR_AMIGO, { ir: null }); }), diz('amigo_grito', 0, 3, i => i === 2 && focaEm(() => ({ x: amigo.x, y: amigo.y - 10 }), 6)), vai(LUGAR_AMIGO.x - 28, LUGAR_AMIGO.y, 28, 0), diz('amigo_grito', 3), diz('amigo_nome'), faz(() => { S.gente.felicio = true; S.viu.amigo_nome = S.tempo; }),
     { cartao: () => ({ selo: 'Chegou gente!', ic: 'rosto', nome: 'Felício', txt: 'Acha que tudo vai dar errado. Até agora, nada deu.', efeitos: ['Traz madeira, pedra, fibra, fruta e peixe', 'Peça no menu: Falar com o Felício'] }) }] },
   { id: 'amigo_comida', ok: () => viu('amigo_grito'), passos: () => [vai(naFogueira, 0, 64, -4), diz('amigo_comida'), diz('amigo_tronco', 0, 3), faz(() => { amigo.leva = 'tronco'; }), diz('amigo_tronco', 3), faz(() => { amigo.leva = null; ganhaCoisa('madeira', 6); S.viu.amigo_tronco = S.tempo; })] },
+  { id: 'agua_dois', ok: () => viu('ferr_ideia') && S.tem.fornoBarro && claro(), passos: () => [vai(() => [LUGAR.filtro.x + 26, LUGAR.filtro.y + 4], 0, -52, 4), diz('agua_dois')] },
+  { id: 'talha_pronta', ok: () => !!S.tem.talha, passos: () => [vai(() => [LUGAR.filtro.x + 28, LUGAR.filtro.y + 4], 0, -56, 4), diz('talha_pronta')] },
   { id: 'ferr_ideia', ok: () => viu('amigo_comida') && claro(), passos: () => [vai(() => [LUGAR.bancada.x - 30, LUGAR.bancada.y + 12], 0, 66, 0), diz('ferr_ideia')] },
   ...[['machado', 'machadoA'], ['picareta', 'picaretaA'], ['lanca', 'lancaA']].map(([c, k]) => ({ id: 'ferr_' + c, ok: () => !!S.tem[k], passos: () => [vai(() => [LUGAR.bancada.x - 30, LUGAR.bancada.y + 12], 0, 40, 0), { trab: [.8, 'pegar', null, 'dir'] }, faz(() => { SOM.pega(); lascas(amigo.x, amigo.y - 20, ['#ffd45c', '#fff'], 10); }), diz('ferr_' + c)] })),
   { id: 'amigo_noite', ok: () => viu('amigo_comida') && tardinha(), passos: () => [vai(naCabana), diz('amigo_noite')] },
