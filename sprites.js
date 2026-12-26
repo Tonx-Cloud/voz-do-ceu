@@ -144,7 +144,9 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
       const [hx, hy] = m[1], [px, py] = [[-7, -8], [6, -10], [8, 3]][f];
       const x = hx + px, y = hy + py, ferro = ferramenta.endsWith('F');
       linha(hx, hy, x, y, 2, '#8a5a33');
-      if (ferramenta === 'martelo') { r(x - 5, y - 3, 10, 6, '#6d4229'); r(x - 5, y - 3, 10, 2, '#b0804c'); r(x - 5, y - 3, 2, 6, '#dba869'); }
+      if (ferramenta === 'lanca') { linha(hx - px, hy - py, hx + px * 1.3, hy + py * 1.3, 2, '#a06f45'); linha(hx + px * 1.1, hy + py * 1.1, hx + px * 1.5, hy + py * 1.5, 3, '#c3cbc9'); }
+      else if (ferramenta === 'arco') { linha(hx + 3, hy - 8, hx + 7, hy, 2, '#a06f45'); linha(hx + 7, hy, hx + 3, hy + 8, 2, '#a06f45'); linha(hx + 3, hy - 8, hx + 3, hy + 8, 1, '#fdf6e0'); }
+      else if (ferramenta === 'martelo') { r(x - 5, y - 3, 10, 6, '#6d4229'); r(x - 5, y - 3, 10, 2, '#b0804c'); r(x - 5, y - 3, 2, 6, '#dba869'); }
       else if (ferramenta.startsWith('picareta')) {
         const n = Math.hypot(px, py), ox = -py / n, oy = px / n;
         linha(x - ox * 6, y - oy * 6, x + ox * 6, y + oy * 6, 2, ferro ? '#6fb3e0' : '#aab6bd');
@@ -234,6 +236,7 @@ const FERRO = ['#d99a78', '#a8654a', '#6f4238'];
 const FRUTA = ['#ff7d8a', '#d8344a', '#9b1f38'];
 
 const OBJ = {
+  armadilha: desenho(32, 22, ({ r, linha }) => { r(4, 6, 22, 12, '#a06f45'); for (let x = 4; x < 26; x += 4) r(x, 5, 1, 14, '#dba869'); for (let y = 6; y < 18; y += 4) r(4, y, 22, 1, '#7b4f30'); r(24, 9, 4, 6, '#3b2430'); linha(4, 5, 1, 1, 1, '#c3cf5d'); }),
   arvore: desenho(48, 60, ({ r, bola }) => {
     r(21, 36, 7, 21, '#7b4f30'); r(21, 36, 2, 21, '#a06f45'); r(26, 36, 2, 21, '#553421');
     r(18, 55, 4, 3, '#7b4f30'); r(27, 55, 4, 3, '#553421'); r(23, 46, 2, 3, '#553421');
@@ -358,6 +361,16 @@ const ICONES = {
   moeda: desenho(14, 14, ({ bola, r }) => { bola(6, 6, 5, 5, ['#ffe58a', '#f5bd3a', '#c98a1e']); r(5, 4, 2, 5, '#a86d14'); }),
   machado: iconeMachado('#8e9aa3', '#e4ebee'), machadoF: iconeMachado('#4b8fc4', '#b5e0fa'),
   picareta: iconePicareta('#aab6bd'), picaretaF: iconePicareta('#6fb3e0'),
+  agua: desenho(14, 14, ({ r, bola }) => { bola(6, 8, 4, 4, ['#9fe0f0', '#4aa8d8', '#2b77ad']); r(5, 3, 3, 3, '#4aa8d8'); r(6, 1, 1, 2, '#4aa8d8'); r(4, 7, 1, 2, '#fff'); }),
+  peixe: desenho(14, 14, ({ r, bola }) => { bola(6, 7, 4, 3, ['#b9d8e4', '#7fa9bd', '#517c93']); r(10, 5, 2, 5, '#517c93'); r(4, 6, 1, 1, '#23161c'); }),
+  peixeA: desenho(14, 14, ({ r, bola }) => { bola(6, 7, 4, 3, ['#f0b060', '#b8702c', '#7c4320']); r(10, 5, 2, 5, '#7c4320'); r(5, 6, 1, 3, '#5a3018'); r(7, 6, 1, 3, '#5a3018'); }),
+  carne: desenho(14, 14, ({ r, bola }) => { bola(6, 6, 4, 4, ['#f0808a', '#cf4a55', '#93303a']); r(9, 9, 3, 2, '#fdf6e0'); r(11, 10, 2, 2, '#fdf6e0'); r(4, 5, 3, 1, '#ffd5d0'); }),
+  carneA: desenho(14, 14, ({ r, bola }) => { bola(6, 6, 4, 4, ['#d08a4a', '#9a5528', '#623218']); r(9, 9, 3, 2, '#fdf6e0'); r(11, 10, 2, 2, '#fdf6e0'); r(4, 5, 3, 1, '#f0b878'); }),
+  lanca: desenho(14, 14, ({ linha, r }) => { linha(2, 12, 9, 5, 2, '#a06f45'); r(9, 3, 3, 3, '#aab6bd'); r(11, 1, 2, 2, '#e4ebee'); r(7, 6, 2, 1, '#c3cf5d'); }),
+  arco: desenho(14, 14, ({ linha }) => { linha(4, 1, 10, 4, 2, '#a06f45'); linha(10, 4, 11, 10, 2, '#a06f45'); linha(4, 1, 12, 12, 1, '#fdf6e0'); linha(2, 11, 11, 4, 1, '#c3cbc9'); }),
+  cabaca: desenho(14, 14, ({ r, bola }) => { bola(6, 9, 4, 3, ['#f0c070', '#c98a3a', '#8a5a24']); bola(6, 4, 2, 2, ['#f0c070', '#c98a3a', '#8a5a24']); r(6, 1, 1, 2, '#6d4229'); }),
+  elixir: desenho(14, 14, ({ r, bola }) => { bola(6, 8, 4, 4, ['#ff9ab0', '#e0456a', '#a0264a']); r(5, 2, 3, 3, '#cfe8ee'); r(5, 1, 3, 1, '#8a5a33'); r(4, 7, 1, 2, '#fff'); }),
+  mochila: desenho(14, 14, ({ r }) => { r(3, 4, 8, 9, '#a06f45'); r(3, 4, 8, 4, '#c98a4a'); r(5, 1, 4, 2, '#6d4229'); r(5, 8, 4, 3, '#7b4f30'); r(6, 7, 2, 2, '#ffd45c'); }),
   // Bolinhas do menu
   livro: desenho(14, 14, ({ r }) => { r(2, 2, 10, 10, '#a8442f'); r(4, 3, 7, 7, '#fdf6e0'); r(5, 5, 5, 1, '#8c8468'); r(5, 7, 4, 1, '#8c8468'); r(2, 2, 2, 10, '#7c2830'); }),
   lupa: desenho(14, 14, ({ r, bola, linha }) => { linha(8, 8, 12, 12, 2, '#8a5a33'); bola(5, 5, 4, 4, ['#cfd8dc', '#8e9aa3', '#647178']); bola(5, 5, 2, 2, ['#e8fbf4', '#9fe0f0', '#6fb3e0']); }),
