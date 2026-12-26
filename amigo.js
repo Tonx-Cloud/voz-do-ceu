@@ -268,7 +268,7 @@ function mexeAmigo(dt) {
   amigo.t += dt; amigo.some = false;
   if (!temAmigo()) return;
   if (fila[0] && (fila[0].palco || fila[0].longe && fila[0].dois)) return;
-  if (cenaAtiva && conversando) { amigo.pose = 'parado'; if (Math.abs(S.x - amigo.x) > 14) amigo.dir = S.x > amigo.x ? 'dir' : 'esq'; else amigo.dir = 'baixo'; return; }
+  if (cenaAtiva && conversando) { amigo.pose = 'parado'; amigo.ferr = null; if (Math.abs(S.x - amigo.x) > 14) amigo.dir = S.x > amigo.x ? 'dir' : 'esq'; else amigo.dir = 'baixo'; return; }
   amigo.ferr = null; amigo.mao = false; amigo.quadro = null;
   if (amigo.ir) { if (levando) { amigo.pose = 'andar'; amigo.dir = 'esq'; return; } if (andaAmigo(amigo.ir.x, amigo.ir.y, dt, fila[0] && fila[0].corre ? 104 : 74)) { amigo.pose = 'parado'; amigo.dir = 'baixo'; } return; }
   if (!S.gente.felicio) { amigo.pose = 'pensar'; return; }
