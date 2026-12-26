@@ -39,6 +39,21 @@ const ACHADOS = [
   { n: 'As pegadas', img: 'pegadas', txt: 'Pegadas descalças, do tamanho exato do meu pé. Mas eu nunca passei por aqui!', da: { fibra: 6 } },
   { n: 'O acampamento morno', img: 'acampamento', txt: 'Um acampamento abandonado... e a cinza da fogueira ainda está morna.', da: { pedra: 6, minerio: 4 } },
 ];
+// A história volta em sonhos, um por noite, nesta ordem. Cada um espera ele chegar a um ponto do jogo.
+// Verdade (não contar antes da hora): morreu de um vírus numa pandemia e renasceu no Brasil de 10 mil anos atrás.
+const SONHOS = [
+  { n: 'O barulho', ok: () => S.tem.bancada, txt: 'Sonhei com um barulho: bip... bip... bip... De onde eu conheço isso?' },
+  { n: 'A rua vazia', ok: () => S.tem.roupa, txt: 'Sonhei com uma rua cheia de prédios e sem ninguém. As portas todas fechadas. Todo mundo com medo de sair.' },
+  { n: 'Os rostos cobertos', ok: () => S.tem.fogueira, txt: 'Tinha gente correndo, todos de máscara. Eu queria ver o rosto de alguém e não conseguia.' },
+  { n: 'O leito 17', ok: () => S.achados.includes(2), txt: 'A pulseira 17 estava no meu braço! Era o número do meu leito. Eu estava num hospital.' },
+  { n: 'O vírus', ok: () => S.tem.cabana, txt: 'Lembrei. Era um vírus, e ele deu a volta no mundo inteiro. Eu peguei.' },
+  { n: 'O silêncio', ok: () => S.tem.fornalha, txt: 'O bip virou um som só, comprido. Depois, silêncio. Voz do céu... eu acho que eu morri.' },
+  { n: 'A voz', ok: () => S.tem.machadoF, txt: 'Depois do silêncio não veio o além. Veio cheiro de mar, areia nas costas... e a sua voz.' },
+  { n: 'O Cruzeiro do Sul', ok: () => S.tem.picaretaF, txt: 'Fiquei olhando as estrelas. Aquele ali é o Cruzeiro do Sul! Eu estou no Brasil. Mas cadê as cidades?' },
+  { n: 'Outro tempo', ok: () => S.achados.length >= 5, txt: 'Nenhuma luz, nenhuma estrada, nenhum avião no céu. Não é outro lugar. É outro tempo. Uns 10 mil anos antes de eu nascer!' },
+  { n: 'Eu não fui o único', ok: () => S.achados.length >= 5, txt: 'Naquele hospital tinha muita gente comigo. Se eu vim parar aqui... quem mais veio? De quem são aquelas pegadas?' },
+];
+const temSonho = () => S.sonhos < SONHOS.length && !!SONHOS[S.sonhos].ok() && S.ultimoSonho !== dia();
 const PERGUNTAS_ABERTAS = [
   ['Isto é uma ilha ou a ponta de um continente?', 1], ['Quem raspou o nome do barco?', 0], ['O que significa o número 17?', 2],
   ['De quem são as pegadas iguais às dele?', 3], ['Quem saiu do acampamento agora há pouco?', 4],
@@ -52,7 +67,7 @@ const LUGAR = {
 const novoEstado = () => ({
   nome: 'Tico', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, barra: 0, assado: 0, moeda: 0 }, colhido: {},
   tem: {}, sabe: { bancada: true, machado: true }, nivel: 1, xp: 0, pontos: 0, carteira: 100,
-  fome: 60, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80,
+  fome: 60, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false,
 });
 let S = novoEstado();
 const sabe = k => !!S.sabe[RECEITAS[k].vem || k];
@@ -99,6 +114,7 @@ const OBJETIVOS = [
   construir('cabana', 'Construir a cabana'), construir('fornalha', 'Construir a fornalha'),
   construir('machadoF', 'Fazer o machado de ferro'), construir('picaretaF', 'Fazer a picareta de ferro'),
   { id: 'exploraTudo', txt: 'Achar todas as pistas', ok: () => S.achados.length >= ACHADOS.length, prog: () => [S.achados.length, ACHADOS.length], passo: irExplorar },
+  { id: 'sonhos', txt: 'Lembrar quem ele era', ok: () => S.sonhos >= SONHOS.length, prog: () => [S.sonhos, SONHOS.length], passo: () => temSonho() && (noite() || S.energia < 70) ? { txt: 'Dormir e sonhar', ordem: { t: 'dormir' }, porque: 'as lembranças voltam nos sonhos' } : null },
 ];
 const objetivoAtual = () => OBJETIVOS.find(o => !S.feitas[o.id]);
 
@@ -583,7 +599,7 @@ function responde(o, temFila) {
   switch (o.t) {
     case 'missao': return { diz: objetivoAtual() ? `Primeiro, ${objetivoAtual().txt.toLowerCase()}. E no fim, descobrir por que eu vim parar aqui.` : 'Sobreviver a gente já sabe. Agora falta entender essas pistas.' };
     case 'batizar': S.nome = o.nome; salva(); return { diz: `${o.nome}? Gostei! Agora eu sou ${o.nome}.`, menu: 'raiz' };
-    case 'lembra': return { diz: S.achados.length < 3 ? 'Eu lembro do meu nome... e mais nada.' : 'Nada ainda. Mas quando vi aquelas pistas, me deu um arrepio, como se eu já conhecesse este lugar.' };
+    case 'lembra': return { diz: S.sonhos ? `O último sonho não me sai da cabeça. ${SONHOS[S.sonhos - 1].txt}` : S.achados.length < 3 ? 'Eu lembro do meu nome... e mais nada.' : 'Nada ainda. Mas quando vi aquelas pistas, me deu um arrepio, como se eu já conhecesse este lugar.' };
     case 'lugar': return { diz: S.achados.length >= ACHADOS.length ? 'Alguém esteve aqui antes de mim. E acho que ainda está.' : achou(1) ? 'A terra continua dentro da neblina. Pode ser ilha, pode ser a ponta de um continente.' : 'Vejo mar pra três lados. No norte tem uma neblina que não sai do lugar.' };
     case 'tempo': return { diz: tempoAqui() };
     case 'inventario': {
@@ -842,9 +858,18 @@ const FAZ = {
   },
   dormir(tf, dt) {
     tf.alvo = 'cabana';
-    if (S.tem.cabana && !andaAte(tf, LUGAR.cabana.x, LUGAR.cabana.y + 24, dt)) return false;
+    if (S.tem.cabana && !tf.dentro) {
+      if (!andaAte(tf, LUGAR.cabana.x, LUGAR.cabana.y + 6, dt)) return false;
+      tf.dentro = true; bip([160, 0, .12, 'triangle', .1], [120, .1, .14, 'triangle', .1]);
+    }
+    tf.f = (tf.f || 0) + dt;
+    if (tf.dentro && tf.f < 2.6) { heroi.pose = 'andar'; return false; }
     heroi.pose = 'dormir'; S.energia = Math.min(100, S.energia + dt * (S.tem.cabana ? 16 : 8)); progresso = S.energia / 100;
-    return S.energia >= 100 && { diz: 'Aah, dormi que nem uma pedra!', pose: 'feliz', festa: 'lua' };
+    if (S.energia < 100 || tf.f < 8.6) return false;
+    if (tf.dentro) S.y = LUGAR.cabana.y + 14;
+    if (!temSonho()) return { diz: 'Aah, dormi que nem uma pedra!', pose: 'feliz', festa: 'lua' };
+    const m = SONHOS[S.sonhos++]; S.ultimoSonho = dia();
+    return { diz: m.txt, pose: 'pensar', festa: 'lua', cartao: { selo: `Sonho ${S.sonhos} de ${SONHOS.length}`, ic: 'lua', nome: m.n, txt: m.txt, efeitos: [] } };
   },
   dancar(tf, dt) {
     heroi.dir = 'baixo';
@@ -891,7 +916,7 @@ function atualiza(dt) {
   for (const l of letreiros) { l.y -= 16 * dt; l.v -= dt; }
   [particulas, letreiros].forEach(l => { for (let i = l.length; i--;) if (l[i].v <= 0) l.splice(i, 1); });
   if (emIntro) return;
-  passaTempo(dt);
+  passaTempo(dt); mexeBichos(dt);
   if (S.horta.t >= 0) S.horta.t += S.horta.regada ? dt : dt / 2;
   S.fome = Math.max(0, S.fome - dt * .12); alegra(-dt * (S.fome < 20 ? .2 : .06));
   if (conversando) return;
@@ -984,6 +1009,7 @@ function pinta() {
     else if (n.tipo === 'capim') poe(cheio ? OBJ.capim : OBJ.capimCortado, x, n.y, 0);
     else poe(cheio ? OBJ[n.tipo] : OBJ.pedrinha, x, n.y, cheio ? 24 : 0);
   }
+  for (const b of bichos) { const im = BICHO[b.k]; cena.push({ y: b.y, f: () => { sombra(b.x, b.y, im.width - 8); ctx.save(); ctx.translate(Math.round(b.x) + ox, Math.round(b.y - im.height + 3) + oy + (b.anda ? Math.floor(relogio * 5) % 2 : 0)); ctx.scale(b.lado, 1); ctx.drawImage(im, -im.width >> 1, 0); ctx.restore(); } }); }
   const Q = f => Math.floor(relogio * 7) % f;
   if (S.tem.bancada) poe(OBJ.bancada, LUGAR.bancada.x, LUGAR.bancada.y, 40);
   if (S.tem.fornalha) poe(OBJ.fornalha[Q(2)], LUGAR.fornalha.x, LUGAR.fornalha.y, 32);
@@ -1006,7 +1032,11 @@ function pinta() {
     const mx = x - ox, my = y - oy, a = (NEBLINA - my + Math.sin(mx / 23 + relogio * .5) * 7 + Math.sin(mx / 9 - relogio * .3) * 3) / 46;
     if (a > .06) { ctx.fillStyle = `rgba(226,238,236,${Math.min(.97, Math.round(a * 9) / 9)})`; ctx.fillRect(x, y, 6, 2); }
   }
+  const voo = relogio % 26 * 60 - 60;
+  if (!emIntro && !noite()) ctx.drawImage(BICHO.arara[Math.floor(relogio * 6) % 2], Math.round(voo + ox), Math.round(230 + Math.sin(relogio) * 12 + oy));
   pintaClima(ox, oy);
+  const naCasa = fila[0] && fila[0].dentro;
+  if (naCasa) pintaQuarto(Math.round(S.x) + ox, Math.round(S.y) + oy, fila[0]);
   for (const p of particulas) { ctx.fillStyle = p.cor; ctx.fillRect(Math.round(p.x) + ox, Math.round(p.y) + oy, 2, 2); }
   const hx = Math.round(S.x) + ox, hy = Math.round(S.y) + oy;
 
@@ -1033,6 +1063,52 @@ function pinta() {
     if (l.ic) ctx.drawImage(ICONES[l.ic], x - 14, y - 11); ctx.fillStyle = CONTORNO_CSS;
     [[-1, 0], [1, 0], [0, 1], [0, -1]].forEach(([a, b]) => ctx.fillText(l.txt, x + 2 + a, y + b)); ctx.fillStyle = '#fff'; ctx.fillText(l.txt, x + 2, y);
   }
+}
+/* Bichos: só enfeitam e contam que tempo é esse. */
+const BICHO = {
+  capivara: desenho(26, 18, ({ r, bola }) => { bola(10, 9, 8, 5, ['#b98350', '#9a6a3f', '#7b4f30']); r(16, 4, 7, 7, '#9a6a3f'); r(16, 4, 7, 2, '#b98350'); r(21, 7, 3, 4, '#7b4f30'); r(19, 6, 1, 1, PRETO); r(16, 3, 2, 2, '#7b4f30'); [4, 8, 13, 16].forEach(x => r(x, 13, 2, 4, '#6d4229')); }),
+  arara: [0, 1].map(f => desenho(24, 18, ({ r }) => { r(8, 8, 9, 4, '#d8332c'); r(17, 7, 4, 4, '#d8332c'); r(18, 8, 2, 2, '#fff'); r(21, 8, 2, 2, PRETO); r(2, 9, 6, 2, '#2f6fc0'); r(9, f ? 11 : 2, 6, f ? 5 : 6, '#ffcf4d'); r(10, f ? 14 : 2, 5, 3, '#2f6fc0'); })),
+  preguica: desenho(64, 52, ({ r, bola }) => {
+    bola(26, 27, 21, 18, ['#a8835a', '#85633f', '#634728']); bola(47, 15, 8, 8, ['#a8835a', '#85633f', '#634728']); bola(52, 17, 6, 5, ['#d0b184', '#b8956a', '#94744d']); r(51, 14, 2, 2, PRETO); r(56, 16, 2, 2, PRETO);
+    r(12, 40, 10, 9, '#634728'); r(31, 40, 10, 9, '#634728'); r(43, 24, 7, 17, '#85633f'); [43, 46, 49].forEach(x => r(x, 41, 1, 4, '#fdf6e0')); r(1, 33, 8, 8, '#634728'); for (let i = 0; i < 30; i++) r(9 + i * 11 % 34, 14 + i * 7 % 26, 1, 4, i % 2 ? '#a8835a' : '#634728');
+  }),
+};
+const bichos = [{ k: 'capivara', x: 250, y: 400, v: 9 }, { k: 'capivara', x: 556, y: 330, v: 9 }, { k: 'preguica', x: 330, y: 122, v: 4 }].map(b => ({ ...b, x0: b.x, lado: 1, t: 2 }));
+// A preguiça-gigante fica no ponto mais aberto perto da neblina, pra dar pra ver.
+{ let melhorLivre = 0; for (let y = 145; y <= 185; y += 8) for (let x = 250; x <= 530; x += 8) { const d = Math.min(...nos.map(n => Math.hypot(n.x - x, (n.y - y - 14) * 1.2)), ...pontosExplorar.map(q => Math.hypot(q.x - x, q.y - y))); if (altura(x, y) > .24 && d > melhorLivre) { melhorLivre = d; Object.assign(bichos[2], { x, y, x0: x }); } } }
+function mexeBichos(dt) {
+  for (const b of bichos) {
+    if ((b.t -= dt) <= 0) { b.t = 2 + Math.random() * 5; b.anda = !b.anda; if (b.anda) b.lado = Math.abs(b.x - b.x0) > 40 ? Math.sign(b.x0 - b.x) : Math.random() < .5 ? -1 : 1; }
+    if (b.anda) b.x += b.lado * b.v * dt;
+  }
+  const p = bichos[2];
+  if (!S.viuPreguica && Math.abs(p.x - S.x) > 34 && Math.abs(p.x - S.x) < 95 && Math.abs(p.y - S.y) < 60 && !conversando && !(fila[0] && fila[0].dentro)) { S.viuPreguica = true; conversa(() => fala('heroi', 'Aquilo é uma PREGUIÇA?! Do tamanho de um carro?! Isso não existe mais há muito tempo...', 'susto')); }
+}
+/* Dentro da casa: por enquanto, uma cama e uma mesinha de cabeceira. */
+const QUARTO = desenho(164, 100, ({ r }) => {
+  r(4, 4, 156, 58, '#a06f45'); for (let y = 4; y < 62; y += 8) { r(4, y, 156, 1, '#c08c58'); r(4, y + 7, 156, 1, '#7b4f30'); }
+  r(4, 62, 156, 34, '#c99a63'); for (let y = 62; y < 96; y += 7) r(4, y, 156, 1, '#a87a48'); for (let i = 0; i < 12; i++) r(10 + i * 53 % 146, 62 + i * 5 % 5 * 7, 1, 7, '#a87a48');
+  r(4, 60, 156, 3, '#6d4229'); r(12, 22, 26, 41, '#5a3a26'); r(15, 25, 20, 38, '#2b1a22');
+  r(62, 14, 30, 26, '#5a3a26');
+  r(76, 56, 18, 3, '#dba869'); r(77, 59, 16, 14, '#a06f45'); r(79, 62, 12, 5, '#7b4f30'); r(84, 64, 2, 1, '#ffd45c'); r(77, 73, 3, 4, '#6d4229'); r(90, 73, 3, 4, '#6d4229'); r(83, 50, 4, 6, '#fdf6e0');
+  r(100, 48, 4, 38, '#6d4229'); r(152, 60, 4, 26, '#6d4229'); r(103, 72, 50, 10, '#7b4f30'); r(103, 64, 50, 9, '#fdf6e0'); r(105, 60, 14, 7, '#fff');
+});
+function pintaQuarto(hx, hy, tf) {
+  ctx.fillStyle = 'rgba(20,14,22,.93)'; ctx.fillRect(0, 0, vw, vh);
+  const x = hx - 82, y = hy - 84, a = escuro(), deitado = tf.f >= 2.6;
+  ctx.drawImage(QUARTO, x, y);
+  // Pela janela dá pra ver o tempo passando.
+  ctx.fillStyle = `rgb(${[127 - 107 * a, 196 - 160 * a, 224 - 140 * a].map(Math.round)})`; ctx.fillRect(x + 65, y + 17, 24, 20);
+  if (a > .5) { ctx.fillStyle = '#fff6cf'; ctx.fillRect(x + 80, y + 20, 4, 4); [[68, 21], [73, 30], [86, 33]].forEach(([i, j]) => ctx.fillRect(x + i, y + j, 1, 1)); } else { ctx.fillStyle = '#ffcf4d'; ctx.fillRect(x + 78, y + 20, 6, 6); }
+  ctx.fillStyle = '#5a3a26'; ctx.fillRect(x + 76, y + 17, 2, 20); ctx.fillRect(x + 65, y + 26, 24, 2);
+  const D = POSES.dormir, P = deitado ? D : POSES.andar, q = Math.floor(heroi.t * P.v) % P.q;
+  if (deitado) {
+    ctx.drawImage(quadroHeroi('dormir', q, 'baixo', !!S.tem.roupa, null), x + 98, y + 39);
+    ctx.fillStyle = '#b9503a'; ctx.fillRect(x + 122, y + 60, 31, 20); ctx.fillStyle = '#d9775c'; ctx.fillRect(x + 122, y + 60, 4, 20); ctx.fillStyle = '#83331f'; ctx.fillRect(x + 126, y + 77, 27, 3);
+  } else ctx.drawImage(quadroHeroi('andar', q, 'dir', !!S.tem.roupa, null), Math.round(x + 25 + tf.f / 2.6 * 62 - 28), y + 88 - 48);
+  // Vela acesa e o quarto escurecendo em volta.
+  ctx.fillStyle = Math.floor(relogio * 6) % 2 ? '#ffcf4d' : '#ff9b3d'; ctx.fillRect(x + 84, y + 46, 2, 4);
+  if (deitado) { const g = ctx.createRadialGradient(x + 85, y + 50, 8, x + 85, y + 50, 90); g.addColorStop(0, 'rgba(18,16,44,0)'); g.addColorStop(1, `rgba(18,16,44,${.25 + .3 * a})`); ctx.fillStyle = g; ctx.fillRect(x + 4, y + 4, 156, 92); }
 }
 const sombraNoite = criaTela(1, 1), sn = sombraNoite.getContext('2d');
 function pintaClima(ox, oy) {
@@ -1144,7 +1220,8 @@ function abreDiario() {
   const li = (l, el) => el.replaceChildren(...l.map(([a, b]) => { const e = document.createElement('li'); if (b) { const s = document.createElement('strong'); s.textContent = a; e.append(s, b); } else e.textContent = a; return e; }));
   $('diarioTempo').textContent = tempoAqui();
   li(S.achados.length ? S.achados.map(i => [ACHADOS[i].n, ACHADOS[i].txt]) : [['Nenhuma pista ainda. Mande procurar uma!']], $('pistas'));
-  li([['O que aconteceu com ele?'], ['Por que ele veio parar aqui?'], ...PERGUNTAS_ABERTAS.filter(([, i]) => achou(i))].map(([a]) => [a]), $('perguntas'));
+  li(S.sonhos ? SONHOS.slice(0, S.sonhos).map(m => [m.n, m.txt]) : [['Nada ainda. Quando ele dorme, às vezes sonha com alguma coisa.']], $('sonhos'));
+  li([...(S.sonhos < 6 ? [['O que aconteceu com ele?']] : []), ['Por que ele veio parar aqui?'], ...(S.sonhos >= SONHOS.length ? [['Quem mais acordou neste tempo?'], ['Por que só ele escuta a voz do céu?']] : []), ...PERGUNTAS_ABERTAS.filter(([, i]) => achou(i))].map(([a]) => [a]), $('perguntas'));
   $('diario').showModal();
 }
 $('fechaDiario').onclick = () => $('diario').close();
