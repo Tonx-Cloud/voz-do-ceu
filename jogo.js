@@ -48,7 +48,7 @@ const NOS = {
 };
 // Pistas do mistério. São sementes: nenhuma responde ainda o que aconteceu.
 const ACHADOS = [
-  { n: 'O barco sem nome', img: 'barco', txt: 'Destroços de um barco! O nome foi raspado do casco, de propósito.', da: { madeira: 6 } },
+  { n: 'O barco sem nome', img: 'barco', txt: 'Destroços de um barco! Não tem nome nenhum pintado. De quem será que era?', da: { madeira: 6 } },
   { n: 'A neblina do norte', img: 'placa', txt: 'A terra continua pra dentro da neblina! Então isso aqui pode nem ser uma ilha.', da: { fibra: 4 } },
   { n: 'A pulseira 17', img: 'bau', txt: 'Um baú com moedas e uma pulseira. Nela só tem um número: 17.', da: { moeda: 20 } },
   { n: 'As pegadas', img: 'pegadas', txt: 'Pegadas descalças, do tamanho exato do meu pé. Mas eu nunca passei por aqui!', da: { fibra: 6 } },
@@ -71,7 +71,7 @@ const SONHOS = [
 ];
 const temSonho = () => S.sonhos < SONHOS.length && !!SONHOS[S.sonhos].ok() && S.tempo - S.ultimoSonho > DIA * .4;
 const PERGUNTAS_ABERTAS = [
-  ['Isto é uma ilha ou a ponta de um continente?', 1], ['Quem raspou o nome do barco?', 0], ['O que significa o número 17?', 2],
+  ['Isto é uma ilha ou a ponta de um continente?', 1], ['De quem era aquele barco?', 0], ['O que significa o número 17?', 2],
   ['De quem são as pegadas iguais às dele?', 3], ['Quem saiu do acampamento agora há pouco?', 4],
 ];
 
