@@ -111,6 +111,14 @@ function naMao({ r, linha }, k, x, y, mordida, vira) {
 }
 
 // Desenhado numa área de 40x48 com margem pra ferramenta não cortar: quadro final 56x56, pés em (28, 48).
+// Troca cores prontas por outras: serve pra roupa nova e pra gente nova sem desenhar tudo de novo.
+const ROUPA_COURO = { [ROUPA]: '#9a6030', [ROUPA_S]: '#6b3f1e', [ROUPA_L]: '#c08a50' };
+function tinge(c, mapa) {
+  const e = criaTela(c.width, c.height), g = e.getContext('2d'), n = h => parseInt(h.slice(1), 16), m = new Map(Object.entries(mapa).map(([a, b]) => [n(a), n(b)])); g.drawImage(c, 0, 0);
+  const d = g.getImageData(0, 0, e.width, e.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const t = p[i + 3] && m.get(p[i] << 16 | p[i + 1] << 8 | p[i + 2]); if (t !== undefined && t !== 0) { p[i] = t >> 16; p[i + 1] = t >> 8 & 255; p[i + 2] = t & 255; } }
+  g.putImageData(d, 0, 0); return e;
+}
 function quadroHeroi(pose, f, dir, vestido, ferramenta) {
   if ((GOLPES.has(pose) || DE_LADO.has(pose)) && dir !== 'esq') dir = 'dir';
   if (pose === 'cavar') ferramenta = 'enxada';
@@ -312,6 +320,7 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     g.fillStyle = '#e8fbf4'; g.fillRect(17 - f % 2, 41, 22 + f % 2 * 2, 1); g.fillStyle = '#7fd6d0'; g.fillRect(14 + f % 2, 43, 28 - f % 2 * 2, 1);
     [[18, 14], [38, 18], [15, 24], [40, 27]].forEach(([x, y], i) => { if ((i + f) % 2) g.fillRect(x, y + f, 2, 2); });
   }
+  if (vestido === 'couro') c = tinge(c, ROUPA_COURO);
   if (dir === 'esq') {
     const e = criaTela(56, 56), g = e.getContext('2d');
     g.translate(56, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); c = e;

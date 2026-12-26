@@ -25,10 +25,11 @@ const DESEJOS = {
   bancada: ['Não dá pra montar nada direito agachado no chão, na areia.'],
   machado: ['Arrancar galho na unha não é vida. Olha o estado da minha mão!'],
   lanca: ['Só com frutinha eu não me sustento. Eu preciso de comida de verdade!'],
+  abrigo: ['Vai escurecer, e eu não tenho nem uma folha em cima da cabeça!'],
   fogueira: ['Peixe cru eu não como, já vou avisando. E de noite aqui é um breu.'],
   refeicao: ['Fogo eu já tenho. Agora só falta o jantar aparecer.'],
   filtro: ['Da água do rio direto eu não bebo nunca mais. E agora, eu fico com sede?'],
-  cabana: ['Dormir no chão? E se entrar uma formiga no meu nariz?'],
+  cabana: ['A cabaninha pinga bem no meu olho. Eu quero parede. PAREDE!'],
   roupa: ['Eu tô de TANGUINHA. Isso não te incomoda? Porque me incomoda.'],
   cacada: ['Peixe é bom, mas tem umas capivaras me olhando com cara de churrasco.'],
   bau: ['Onde eu enfio tanta tralha? Eu só tenho dois braços!'],
@@ -45,6 +46,8 @@ const DESEJOS = {
   sonhos: ['Eu ando sonhando umas coisas esquisitas. Parecem lembranças, mas de quem?'],
 };
 Object.assign(DESEJOS, {
+  lancaG: ['Vara grossa, ponta grande e tira de couro molhada. Dessa vez ela vai virar a cara.'],
+  roupaC: ['O couro tá pronto e a agulha de osso também. Falta costurar.'],
   panela: ['Eu fiz um pote de lama. Pus água dentro. Agora eu tenho lama.'],
   machadoP: ['Meu machado lascou de novo. Todo dia ele volta menor pra casa.'],
   tocha: ['O fogo fica em casa, e o escuro fica no resto do mundo. Não é justo!'],
@@ -59,6 +62,9 @@ Object.assign(DESEJOS, {
 });
 // O que ele diz na primeira vez que consegue.
 const FEITO = {
+  abrigo: 'Ficou torta. Mas é a MINHA torta! Hoje eu durmo em casa!',
+  lancaG: 'Olha o tamanho disso! Eu tenho que segurar com as duas mãos!',
+  roupaC: 'Costurei torto, mas costurei duas! Vem cá, Felício!',
   lasca: 'Cortou! Tinha uma faca escondida dentro da pedra!',
   corda: 'Ela se segurou sozinha! Um fio puxa o outro. Que gente boa, esses fios.',
   cavadeira: 'Um pau com a ponta chata. Parece pouco. Espera só eu achar um barranco.',
@@ -113,6 +119,7 @@ const AULAS = {
   peixeA: 'Espeta o peixe num galho e deixa perto da brasa. Na brasa, não dentro do fogo!',
   carneA: 'Carne vai na brasa até dourar. Nada de comer crua, que faz mal.',
   assado: 'Fruta no espeto também assa. Fica docinha e enche mais.',
+  abrigo: 'Encosta uns galhos numa vara deitada e tapa com folha, de baixo pra cima. Assim a chuva escorre.',
   cabana: 'Vou te ensinar a levantar uma cabana. Dentro dela você descansa na metade do tempo.',
   roupa: 'Vou resolver sua tanguinha: trança a fibra bem apertada que vira roupa.',
   soro: 'Pega fruta bem doce, água fervida e uma pitada de sal do mar. Isso é soro, e devolve o que seu corpo perdeu.',
@@ -183,7 +190,7 @@ const CENAS = {
   rioAcima_volta: [['heroi', 'Voltei com os bolsos cheios. Eu nem tenho bolso! Vim segurando.', 'feliz'], ['voce', 'Agora junta os dois metais no fogo. Sozinhos, eles cedem. Juntos, travam.']],
   virose: [
     ['heroi', 'Voz... minha barriga tá fazendo um barulho muito esquisito.', 'pensar'], ['heroi', 'Ai, ai, AI! Cadê o banheiro desse mundo?!', 'susto'],
-    ['voce', 'Isso é virose. Você bebeu água direto do rio, sem limpar.'], ['heroi', 'Mas ela era tão transparente!', 'vergonha'],
+    ['voce', 'Isso é virose. Faz dias que você bebe água direto do rio, sem limpar.'], ['heroi', 'Mas ela era tão transparente!', 'vergonha'],
     ['voce', 'O perigo é pequeno demais pra você enxergar. Calma, que isso tem remédio.'], ['heroi', 'E você só me avisa AGORA?!', 'susto'],
   ],
   recaida: [['heroi', 'Ah, não. De novo não... Minha barriga!', 'susto'], ['voce', 'Água do rio outra vez, não é? Toma o soro, e desta vez monta o filtro.']],

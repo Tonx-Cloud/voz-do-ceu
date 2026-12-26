@@ -16,8 +16,8 @@ const Oficina = (() => {
     return { p, w, h };
   }
   const arte = k => ICONES[k] || [].concat(OBJ[k])[0];
-  const BRUTO = { madeira: [138, 90, 54], pedra: [142, 150, 156], fibra: [150, 176, 80], corda: [211, 168, 69], lasca: [170, 185, 192], couro: [154, 96, 48], cobre: [90, 160, 120], cobreB: [216, 116, 60], bronze: [230, 181, 46], minerio: [150, 96, 78], fruta: [206, 70, 70], peixe: [127, 169, 189], carne: [207, 74, 85], argila: [170, 100, 70] };
-  const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', lanca: 'tranca', fogueira: 'esfrega', horta: 'cava', fornoBarro: 'empilha', fornoMetal: 'empilha', soro: 'mexe', elixir: 'mexe', caldo: 'mexe', carvao: 'mexe', cobreB: 'mexe', bronze: 'mexe', corda: 'tranca', tocha: 'tranca', fole: 'tranca', panela: 'molda', cavadeira: 'lixa', machadoP: 'lixa', picaretaP: 'lixa' }, NO_FORNO = new Set(['carvao', 'cobreB', 'bronze']), CHAO = new Set(['cabana', 'fogueira', 'horta', 'bau', 'fornoBarro', 'fornoMetal', 'bancada', 'armadilha', 'filtro']);
+  const BRUTO = { madeira: [138, 90, 54], pedra: [142, 150, 156], fibra: [150, 176, 80], corda: [211, 168, 69], lasca: [170, 185, 192], couro: [154, 96, 48], couroC: [154, 96, 48], cobre: [90, 160, 120], cobreB: [216, 116, 60], bronze: [230, 181, 46], minerio: [150, 96, 78], fruta: [206, 70, 70], peixe: [127, 169, 189], carne: [207, 74, 85], argila: [170, 100, 70] };
+  const MODO = { roupa: 'tranca', cabaca: 'tranca', armadilha: 'tranca', filtro: 'tranca', arco: 'tranca', lanca: 'tranca', fogueira: 'esfrega', horta: 'cava', fornoBarro: 'empilha', fornoMetal: 'empilha', soro: 'mexe', elixir: 'mexe', caldo: 'mexe', carvao: 'mexe', cobreB: 'mexe', bronze: 'mexe', corda: 'tranca', lancaG: 'tranca', roupaC: 'tranca', tocha: 'tranca', fole: 'tranca', panela: 'molda', cavadeira: 'lixa', machadoP: 'lixa', picaretaP: 'lixa' }, NO_FORNO = new Set(['carvao', 'cobreB', 'bronze']), CHAO = new Set(['cabana', 'abrigo', 'fogueira', 'horta', 'bau', 'fornoBarro', 'fornoMetal', 'bancada', 'armadilha', 'filtro']);
   const modo = k => ['fogueira', 'fornoBarro', 'fornoMetal'].includes(RECEITAS[k].onde) && !MODO[k] ? 'fogo' : MODO[k] || 'martelo', quente = m => m === 'fogo' || m === 'mexe';
   // O gesto dele no mapa sai daqui também, pra nunca discordar do close.
   const GESTO = { martelo: 'martelar', tranca: 'tecer', mexe: 'mexer', fogo: 'assar', esfrega: 'esfregar', cava: 'cavar', empilha: 'empilhar', molda: 'tecer', lixa: 'tecer' };
@@ -32,7 +32,7 @@ const Oficina = (() => {
     if (guarda.k !== k) guarda = { k };
     const B = 5, { p, w, h } = grande(arte(k), 84), W = w + B * 2, H = h + B * 2, c = criaTela(W, H), g = c.getContext('2d'), d = g.createImageData(W, H), out = new Uint32Array(d.data.buffer);
     const cheio = (x, y) => x >= 0 && y >= 0 && x < w && y < h && p[y * w + x] >>> 24 > 100;
-    const mat = BRUTO[{ arco: 'madeira', cabaca: 'madeira', lanca: 'madeira' }[k]] || BRUTO[Object.keys(RECEITAS[k].c).filter(r => BRUTO[r]).sort((a, b) => RECEITAS[k].c[b] - RECEITAS[k].c[a])[0]] || BRUTO.madeira, assa = quente(modo(k));
+    const mat = BRUTO[{ arco: 'madeira', cabaca: 'madeira', lanca: 'madeira', lancaG: 'madeira' }[k]] || BRUTO[Object.keys(RECEITAS[k].c).filter(r => BRUTO[r]).sort((a, b) => RECEITAS[k].c[b] - RECEITAS[k].c[a])[0]] || BRUTO.madeira, assa = quente(modo(k));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const px = x - B, py = y - B, dentro = cheio(px, py);
       // A forma aparece por pedaços, do cabo pra ponta, e não numa linha reta.
@@ -207,7 +207,7 @@ const Oficina = (() => {
     else tx = x0 + A.esq - 26, ty = chao + 10;
     tx = Math.max(16, Math.min(w - 16, tx));
     if (escada) { for (const b of [-7, 6]) { r(tx + b - 1, topoY - 34, 4, chao + 6 - topoY + 34, CONTORNO_CSS); r(tx + b, topoY - 33, 2, chao + 5 - topoY + 33, '#c08c58'); } for (let y = chao; y > topoY - 32; y -= 9) r(tx - 6, y, 13, 2, '#a06f45'); }
-    const feliz = p >= .95, pose = feliz ? 'feliz' : 'martelar', P = POSES[pose], q = quadroHeroi(pose, Math.floor(t * P.v) % P.q, feliz ? 'baixo' : vira, !!S.tem.roupa, feliz ? null : 'martelo');
+    const feliz = p >= .95, pose = feliz ? 'feliz' : 'martelar', P = POSES[pose], q = quadroHeroi(pose, Math.floor(t * P.v) % P.q, feliz ? 'baixo' : vira, vesteDele(), feliz ? null : 'martelo');
     ctx.drawImage(q, Math.round(tx - q.width / 2), Math.round(ty - q.height + 2));
     if (feliz) { ctx.fillStyle = '#ffe58a'; for (let i = 0; i < 16; i++) { const g = i * Math.PI / 8 + (calmo.matches ? 0 : t * .6); for (let d = 88; d < 104; d += 5) ctx.fillRect(Math.round(cx + Math.cos(g) * d), Math.round(chao - A.pe / 2 + Math.sin(g) * d * .8), 2, 2); } }
     return { x: tx + (vira === 'dir' ? 14 : -14), y: ty - 22, chao, alto: A.pe };
