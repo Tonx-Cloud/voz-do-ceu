@@ -23,6 +23,7 @@ const VONTADES = [
 ];
 // O que ele quer da vida em cada parte do jogo.
 const DESEJOS = {
+  talha: ['Com dois bebendo, eu moro mais no rio do que em casa.'],
   camaA: ['O Felício acorda todo dia com a cara amassada pela esteira. Isso tem que acabar.'],
   machadoA: ['O Felício tá arrancando galho com a mão. Dá até dó.'],
   picaretaA: ['O Felício tá catando pedrinha no chão. Assim a gente termina no ano que vem.'],
@@ -93,6 +94,7 @@ Object.assign(DESEJOS, {
 });
 // O que ele diz na primeira vez que consegue.
 const FEITO = {
+  talha: 'Um filtro que cabe eu dentro! Não vou entrar. Talvez eu entre.',
   camaA: 'Cama de verdade! Fui só testar e quase não levantei mais!',
   galpaoChao: 'Chão alto e valeta! Se chover, quem se molha é o mato!',
   galpaoEsteio: 'Ficou em pé! Torto, mas é DE PROPÓSITO!',
@@ -150,6 +152,7 @@ function desejo() {
 
 // Primeira vez: a voz ensina como se faz.
 const AULAS = {
+  talha: 'Empilha dois potes. Pedra, areia e carvão tiram a sujeira. Embaixo, a água fica fresca.',
   camaA: 'Estica corda num quadro de madeira e forra com capim seco. Longe do chão, o corpo não perde calor.',
   machadoA: 'Você já sabe o caminho: pedra, cabo e corda. Esse machado é pro seu amigo.',
   picaretaA: 'Outra picareta, igual à sua. Dois quebrando, a pedra cede logo.',
@@ -376,3 +379,7 @@ function vontadePropria(dt) {
   }
   if (!auto && paradoHa > proximoCutuco) { paradoHa = 0; proximoCutuco = 90; conversa(() => fala('heroi', varia('cutuca', CUTUCA))); }
 }
+// O filtro grande e a mesa do Felício.
+const POUCA_AGUA = ['O filtro está quase vazio. Busquem água antes da sede chegar.', 'Olha o risco do filtro. Está secando.', 'Encham o filtro enquanto ainda tem água nele.'];
+const ENCHEU = ['Filtro cheio! Hoje ninguém passa sede.', 'Cheinho até a boca! O filtro, não eu.', 'Pronto, água pra nós dois!'];
+const SATISFEITO = { agua: ['Água boa. Nem parece que fui eu que busquei.', 'Matou a sede. Uma preocupação a menos.'], comida: ['Tá quente. Tô esperando a parte ruim.', 'Comi tudo. Não sobrou nem pro azar.'] };
