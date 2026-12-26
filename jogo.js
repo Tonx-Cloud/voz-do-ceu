@@ -52,7 +52,7 @@ const LUGAR = {
 const novoEstado = () => ({
   nome: 'Tico', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, barra: 0, assado: 0, moeda: 0 }, colhido: {},
   tem: {}, sabe: { bancada: true, machado: true }, nivel: 1, xp: 0, pontos: 0, carteira: 100,
-  fome: 60, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404,
+  fome: 60, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null,
 });
 let S = novoEstado();
 const sabe = k => !!S.sabe[RECEITAS[k].vem || k];
@@ -197,6 +197,20 @@ const chao = criaTela(L, A), espumas = [0, 1, 2].map(() => criaTela(L, A));
 })();
 
 const nos = [];
+// Faixa de altura do terreno e distância mínima dos vizinhos, por tipo.
+const TERRENO = { arvore: [.3, 2, 34], palmeira: [.08, .22, 40], pedra: [.1, 2, 30], ferro: [.3, 2, 30], capim: [.26, 2, 18] };
+const existe = n => n.q > 0 || n.tipo === 'arbusto';
+// O que foi cortado some e abre espaço. Um novo nasce longe da base e dele, pra ilha nunca ficar sem recurso.
+function renasce(n) {
+  const [min, max, d] = TERRENO[n.tipo];
+  for (let t = 0; t < 60; t++) {
+    const x = Math.round(30 + Math.random() * (L - 60)), y = Math.round(NEBLINA + 26 + Math.random() * (A - NEBLINA - 46)), v = altura(x, y);
+    if (v < min || v > max || ((x - BASE.x - 14) / 215) ** 2 + ((y - BASE.y - 8) / 115) ** 2 < 1 || Math.hypot(x - S.x, y - S.y) < 110) continue;
+    if (nos.some(o => o !== n && existe(o) && Math.hypot(o.x - x, (o.y - y) * 1.3) < d) || pontosExplorar.some(p => Math.abs(x - p.x) < 40 && y - p.y > -16 && y - p.y < 58)) continue;
+    n.x = x; n.y = y; n.q = NOS[n.tipo].max; return;
+  }
+  n.volta = 3;
+}
 (function plantaMapa() {
   const livre = (x, y, d) => {
     const nb = ((x - BASE.x - 14) / 145) ** 2 + ((y - BASE.y - 8) / 74) ** 2;
@@ -349,6 +363,7 @@ function marcaSugeridas(l) {
   return l.map(o => ({ ...o, sugerida: o.sugerida || (!!o.ordem && !o.feito && s.some(x => x.t === o.ordem.t && x.r === o.ordem.r && x.k === o.ordem.k)) }));
 }
 function pintaMenu() {
+  pintaFicha();
   const raiz = menuAtual === MENUS.raiz;
   opcoes = raiz ? menuAtual.itens() : marcaSugeridas(menuAtual.itens());
   if (!raiz) opcoes = [{ txt: 'Voltar', icone: 'voltar', semNumero: true, volta: true, acao: () => abreMenu(menuAtual.pai || 'raiz') }, ...opcoes];
@@ -390,6 +405,78 @@ const agora = f => { const x = f.t === 'pegar' ? `pegando ${NOMES[f.r][1]}: ${f.
 const urls = {};
 function icone(k) { const i = new Image(); i.src = urls[k] || (urls[k] = (ICONES[k] || [].concat(OBJ[k]).pop()).toDataURL()); i.alt = ''; return i; }
 
+/* ================= FICHA: O QUE PRECISA PRA FAZER ================= */
+const verbo = k => PEDE[k] || 'Fazer';
+const nomeAlvo = (k, n) => n > 1 ? qtd(k, n) : `${RECEITAS[k].art} ${RECEITAS[k].n}`;
+const vindo = r => fila.filter(f => f.t === 'pegar' && f.r === r && !f.sempre && !f.auto).reduce((a, f) => a + Math.max(0, f.n - f.feito), 0);
+// Cada linha da ficha: o que é, se já está ok e, se não, o botão que resolve.
+function requisitos(k, n) {
+  const R = RECEITAS[k], alvo = R.vem || k, l = [];
+  if (!sabe(k)) {
+    const baixo = S.nivel < RECEITAS[alvo].nv, treino = ganharExperiencia('').ordem, treinando = fila.some(f => !f.auto);
+    l.push({ ic: 'livro', nome: `Aprender ${RECEITAS[alvo].n}`, nota: baixo ? `precisa do nível ${RECEITAS[alvo].nv}, está no ${S.nivel}` : S.pontos ? 'gasta 1 ponto de receita' : 'falta 1 ponto, ganha no próximo nível',
+      botao: baixo || !S.pontos ? { txt: treinando ? 'Ganhando' : 'Ganhar experiência', ordens: [treino], indo: treinando } : { txt: 'Aprender', ordens: [{ t: 'aprender', k: alvo }] } });
+  }
+  if (R.onde) l.push({ ic: R.onde, nome: RECEITAS[R.onde].n, ok: !!S.tem[R.onde], nota: S.tem[R.onde] ? 'pronta' : 'ainda não tem', botao: { txt: 'Fazer antes', ficha: { k: R.onde, n: 1 } } });
+  for (const [r, c] of Object.entries(R.c)) {
+    const precisa = c * n, falta = precisa - S.inv[r], x = { ic: r, nome: NOMES[r][1], nota: `${Math.min(S.inv[r], precisa)} de ${precisa}`, ok: falta <= 0 };
+    if (r === 'moeda') x.botao = S.carteira ? { txt: `Dar ${Math.min(falta, S.carteira)}`, ordens: [{ t: 'dinheiro', n: falta }] } : { txt: 'Procurar', ordens: [{ t: 'passear' }] };
+    else if (r === 'barra') x.botao = { txt: `Fazer ${falta}`, ficha: { k: 'barra', n: falta } };
+    else if (r === 'minerio' && !melhor('picareta')) x.botao = { txt: 'Fazer picareta', ficha: { k: 'picareta', n: 1 } };
+    else { const mais = falta - vindo(r); x.botao = mais > 0 ? { txt: `Buscar ${mais}`, ordens: [{ t: 'pegar', r, n: mais }], busca: true } : { txt: 'Buscando', indo: true }; }
+    l.push(x);
+  }
+  return l;
+}
+const alvoPronto = () => !!S.alvo && requisitos(S.alvo.k, S.alvo.n).every(x => x.ok) && !fila.some(f => f.t === 'fazer' && f.k === S.alvo.k);
+// O que ele pergunta quando você escolhe um objeto.
+function pergunta(k, n = 1) {
+  const p = impede(k, n), l = requisitos(k, n);
+  if (!p) return `Já tenho tudo pra ${verbo(k).toLowerCase()} ${nomeAlvo(k, n)}. Posso fazer?`;
+  return p.diz + (sabe(k) && l.every(x => x.ok || !x.botao.ficha) ? l.some(x => !x.ok && x.botao.busca) ? ' Posso buscar?' : l.some(x => !x.ok && x.ic === 'moeda') ? ' Você me ajuda?' : '' : '');
+}
+function mostraFicha(k, n = 1, pai = null) {
+  S.alvo = { k, n, pai };
+  if (innerWidth <= 900) aberto = false;
+  menuAtual = MENUS.raiz; pintaMenu();
+}
+function abreFicha(k, n = 1, pai = null) {
+  SOM.pega(); mostraFicha(k, n, pai);
+  if (pulaFala) pulaFala();
+  // Se ele já está trabalhando, pergunta sem parar o serviço.
+  conversa(async () => { const f = fala('heroi', pergunta(k, n)); if (fila.length) poseConversa = null; else await f; });
+}
+function fechaFicha() { S.alvo = S.alvo && S.alvo.pai || null; if (!S.alvo) aberto = true; pintaMenu(); }
+let fichaPintada = '';
+function pintaFicha() {
+  if (S.alvo && !RECEITAS[S.alvo.k].repete && S.tem[S.alvo.k]) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = true; }
+  const a = S.alvo;
+  $('ficha').hidden = !a;
+  if (!a) { fichaPintada = ''; return; }
+  const l = requisitos(a.k, a.n), fazendo = fila.some(f => f.t === 'fazer' && f.k === a.k), chave = JSON.stringify([a, l, fazendo]);
+  if (chave === fichaPintada) return;
+  fichaPintada = chave;
+  const R = RECEITAS[a.k], titulo = a.n > 1 ? qtd(a.k, a.n) : R.n, pronto = l.every(x => x.ok);
+  $('fichaIcone').replaceChildren(icone(a.k)); $('fichaNome').textContent = `${verbo(a.k)} ${titulo}`;
+  $('fichaDica').textContent = pronto ? 'Já tem tudo!' : `Pra ${verbo(a.k).toLowerCase()} você vai precisar de:`;
+  $('fichaLista').replaceChildren(...l.map(x => {
+    const e = document.createElement('li'), d = document.createElement('div'), b = document.createElement('strong'), m = document.createElement('small');
+    b.textContent = x.nome[0].toUpperCase() + x.nome.slice(1); m.textContent = x.nota; d.append(b, m); e.append(icone(x.ic), d);
+    if (x.ok) { const c = document.createElement('span'); c.className = 'certo'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'ok'); c.textContent = '✓'; e.className = 'ok'; e.append(c); }
+    else {
+      const c = document.createElement('button'); c.textContent = x.botao.txt; c.disabled = !!x.botao.indo; c.setAttribute('aria-label', `${x.botao.txt}: ${x.nome}`);
+      c.onclick = () => x.botao.ficha ? abreFicha(x.botao.ficha.k, x.botao.ficha.n, S.alvo) : escolhe({ txt: `${x.botao.txt}${x.botao.busca ? ' ' + x.nome : x.ic === 'moeda' ? ' moedas' : ''}`, ordens: x.botao.ordens, direto: true });
+      e.append(c);
+    }
+    return e;
+  }));
+  const busca = l.filter(x => !x.ok && x.botao.busca), vai = $('fichaVai'), indo = l.some(x => !x.ok && x.botao.indo);
+  vai.hidden = !(fazendo || pronto || busca.length || indo); vai.disabled = fazendo || !pronto && !busca.length; vai.classList.toggle('pronto', pronto && !fazendo);
+  vai.textContent = fazendo ? 'Fazendo...' : pronto ? verbo(a.k) : busca.length ? 'Buscar tudo' : 'Buscando...';
+  vai.onclick = () => escolhe(pronto ? { txt: `${verbo(a.k)} ${titulo}`, ordens: [{ t: 'fazer', k: a.k, n: a.n }], direto: true } : { txt: 'Buscar tudo', ordens: busca.flatMap(x => x.botao.ordens), direto: true });
+}
+$('fichaFecha').onclick = fechaFicha;
+
 /* ================= CONVERSA E ORDENS ================= */
 const fila = [];
 let corrente = Promise.resolve(), emIntro = true, pendente = false;
@@ -404,6 +491,7 @@ function escolhe(o) {
   if (emIntro || o.feito || pendente) return;
   if (o.menu) { SOM.pega(); return abreMenu(o.menu); }
   if (o.acao) return o.acao();
+  if (!o.direto && o.ordem && o.ordem.t === 'fazer') return abreFicha(o.ordem.k, o.ordem.n || 1);
   if (pulaFala) pulaFala();
   pendente = true;
   conversa(async () => {
@@ -432,7 +520,7 @@ async function cumpre(ordens) {
       if (!vou.length) for (let i = fila.length; i--;) if (fila[i].sempre || fila[i].auto) fila.splice(i, 1);
       fila.push(r.tarefa); vou.push(r.diz); if (vou.length === 1) abreMenu('raiz');
     } else {
-      if (r.menu) abreMenu(r.menu, r.pergunta);
+      if (r.ficha) mostraFicha(r.ficha.k, r.ficha.n, r.ficha.pai); else if (r.menu) abreMenu(r.menu, r.pergunta);
       await fala('heroi', r.diz, r.pose);
     }
   }
@@ -457,7 +545,7 @@ function responde(o, temFila) {
       if (!n) return { diz: 'Sua carteira está vazia. Passeando eu acho umas moedas.' };
       S.carteira -= n; S.inv.moeda += n; SOM.moeda(); solta(`+${n}`, 'moeda');
       confereMissao();
-      return { diz: `Caiu dinheiro do céu! Agora tenho ${qtd('moeda', S.inv.moeda)}.`, menu: 'raiz' };
+      return { diz: `Caiu dinheiro do céu! Agora tenho ${qtd('moeda', S.inv.moeda)}.${S.alvo ? ' ' + pergunta(S.alvo.k, S.alvo.n) : ''}`, menu: 'raiz' };
     }
     case 'aprender': {
       const alvo = RECEITAS[o.k].vem || o.k, R = RECEITAS[alvo];
@@ -465,17 +553,18 @@ function responde(o, temFila) {
       if (S.nivel < R.nv) return { diz: `Pra isso preciso chegar no nível ${R.nv}. Estou no ${S.nivel}.` };
       if (!S.pontos) return { diz: 'Preciso de um ponto de receita. Ganho dois quando subo de nível.' };
       S.pontos--; S.sabe[alvo] = true; SOM.pronto(); confereMissao(); salva();
-      return { diz: `Aprendi a fazer ${R.n}! Quer que eu faça agora?`, menu: [{ txt: `Fazer ${R.n}`, ordem: { t: 'fazer', k: alvo, n: 1 }, custo: custo(alvo) }], pergunta: 'Faço agora?' };
+      const a = S.alvo && (RECEITAS[S.alvo.k].vem || S.alvo.k) === alvo ? S.alvo : { k: alvo, n: 1, pai: S.alvo };
+      return { diz: `Aprendi a fazer ${R.n}! ${pergunta(a.k, a.n)}`, ficha: a };
     }
     case 'fazer': {
       const p = temFila ? null : impede(o.k, o.n || 1);
       return p || { tarefa: { ...o, n: RECEITAS[o.k].repete ? o.n || 1 : 1 }, diz: `fazer ${RECEITAS[o.k].repete && o.n > 1 ? qtd(o.k, o.n) : `${RECEITAS[o.k].art} ${RECEITAS[o.k].n}`}` };
     }
     case 'pegar':
-      if (o.r === 'minerio' && !temFila && !melhor('picareta')) return impede('picareta', 1) || { diz: 'Minério é duro demais pra mão. Preciso de uma picareta.', menu: [{ txt: 'Fazer picareta', ordem: { t: 'fazer', k: 'picareta', n: 1 }, custo: custo('picareta') }], pergunta: 'Faço a picareta?' };
+      if (o.r === 'minerio' && !temFila && !melhor('picareta')) return { diz: `Minério é duro demais pra mão. ${pergunta('picareta')}`, ficha: { k: 'picareta', n: 1, pai: S.alvo } };
       return { tarefa: { ...o, feito: 0 }, diz: o.sempre ? `farmar ${NOMES[o.r][1]} até você mandar parar` : `pegar ${qtd(o.r, o.n)}` };
     case 'horta': {
-      if (!S.tem.horta && !temFila) { const p = impede('horta', 1); return p || { diz: 'Ainda não temos horta, mas já tenho o material!', menu: [{ txt: 'Montar a horta', ordem: { t: 'fazer', k: 'horta', n: 1 }, custo: custo('horta') }], pergunta: 'Monto a horta?' }; }
+      if (!S.tem.horta && !temFila) return { diz: `Ainda não temos horta. ${pergunta('horta')}`, ficha: { k: 'horta', n: 1 } };
       return { tarefa: { t: 'horta' }, diz: 'cuidar da horta' };
     }
     case 'explorar': return S.achados.length >= ACHADOS.length ? { diz: 'Não vejo mais nenhuma pista por aqui.' } : { tarefa: { t: 'explorar' }, diz: 'procurar uma pista' };
@@ -490,28 +579,16 @@ function responde(o, temFila) {
   }
 }
 
-// Diz por que não dá pra fazer agora, já com as saídas numeradas. Devolve null quando dá.
+// Diz por que não dá pra fazer agora e qual ficha mostra o que falta. Devolve null quando dá.
 function impede(k, n) {
-  const R = RECEITAS[k], alvo = R.vem || k;
+  const R = RECEITAS[k], alvo = R.vem || k, ficha = S.alvo && S.alvo.k === k ? S.alvo : { k, n, pai: S.alvo };
   if (!R.repete && S.tem[k]) return { diz: `Isso eu já fiz: ${R.n}.` };
-  if (!sabe(k)) {
-    if (S.nivel < RECEITAS[alvo].nv) return { diz: `Ainda não sei fazer ${R.n}. Aprendo no nível ${RECEITAS[alvo].nv}, e estou no ${S.nivel}. Coletar e craftar me dá experiência.`, menu: 'raiz' };
-    if (!S.pontos) return { diz: `Ainda não sei fazer ${R.n}, e estou sem ponto de receita. Ganho dois no próximo nível.`, menu: 'raiz' };
-    return { diz: `Ainda não sei fazer ${R.n}. Quer gastar um ponto pra eu aprender?`, menu: [{ txt: `Aprender ${RECEITAS[alvo].n}`, ordem: { t: 'aprender', k: alvo } }], pergunta: 'Aprendo?' };
-  }
-  if (R.onde && !S.tem[R.onde]) return { diz: `Pra fazer ${R.n} eu preciso antes de uma ${RECEITAS[R.onde].n}.`, menu: [{ txt: `Fazer ${RECEITAS[R.onde].n}`, ordem: { t: 'fazer', k: R.onde, n: 1 }, custo: custo(R.onde) }], pergunta: 'Faço antes?' };
+  if (!sabe(k)) return { ficha, diz: S.nivel < RECEITAS[alvo].nv ? `Ainda não sei fazer ${R.n}. Aprendo no nível ${RECEITAS[alvo].nv}, e estou no ${S.nivel}. Coletar e craftar me dá experiência.`
+    : !S.pontos ? `Ainda não sei fazer ${R.n}, e estou sem ponto de receita. Ganho dois no próximo nível.` : `Ainda não sei fazer ${R.n}. Quer gastar um ponto pra eu aprender?` };
+  if (R.onde && !S.tem[R.onde]) return { ficha, diz: `Pra fazer ${nomeAlvo(k, n)} eu preciso antes de uma ${RECEITAS[R.onde].n}.` };
   const falta = Object.entries(R.c).map(([r, c]) => [r, c * n - S.inv[r]]).filter(([, f]) => f > 0);
   if (!falta.length) return null;
-  const ops = [], moeda = falta.find(([r]) => r === 'moeda'), mat = falta.filter(([r]) => r !== 'moeda');
-  const precisaPicareta = mat.some(([r]) => r === 'minerio' || r === 'barra') && !S.tem.picareta && !S.tem.picaretaF;
-  if (moeda) ops.push({ txt: `Te dar ${qtd('moeda', moeda[1])}`, ordem: { t: 'dinheiro', n: moeda[1] } });
-  else if (precisaPicareta) ops.push({ txt: 'Fazer picareta', ordem: { t: 'fazer', k: 'picareta', n: 1 }, custo: custo('picareta') });
-  else {
-    const busca = mat.flatMap(([r, f]) => r === 'barra'
-      ? [{ t: 'pegar', r: 'minerio', n: f * 2 }, { t: 'pegar', r: 'madeira', n: f }, { t: 'fazer', k: 'barra', n: f }] : [{ t: 'pegar', r, n: f }]);
-    ops.push({ txt: 'Buscar o que falta e fazer', ordens: [...busca, { t: 'fazer', k, n }] });
-  }
-  return { diz: `Pra fazer ${R.art} ${R.n} ${falta.length > 1 || falta[0][1] > 1 ? 'faltam' : 'falta'} ${lista(falta.map(([r, f]) => qtd(r, f)))}.`, menu: ops, pergunta: 'O que eu faço?' };
+  return { ficha, diz: `Pra ${verbo(k).toLowerCase()} ${nomeAlvo(k, n)} ${falta.length > 1 || falta[0][1] > 1 ? 'faltam' : 'falta'} ${lista(falta.map(([r, f]) => qtd(r, f)))}.` };
 }
 
 function ganhaXp(n) {
@@ -531,7 +608,7 @@ function confereMissao() {
 }
 const falaMissao = () => objetivoAtual() ? `Objetivo cumprido! Agora eu sugiro ${diz(sugestao())}. Pode ser?` : 'A gente já sabe sobreviver. Mas essas pistas não me saem da cabeça. O que será que aconteceu comigo?';
 const diz = s => s.fala || s.txt[0].toLowerCase() + s.txt.slice(1);
-function salva() { localStorage.setItem('ilha', JSON.stringify(S)); }
+function salva() { S.mapa = nos.map(n => [n.tipo, n.x, n.y, n.q, Math.round(n.volta)]); localStorage.setItem('ilha', JSON.stringify(S)); }
 
 /* ================= TAREFAS ================= */
 const heroi = { dir: 'baixo', pose: 'parado', t: 0, ferramenta: null };
@@ -551,7 +628,7 @@ function andaAte(tf, x, y, dt) {
   S.x += dx * p; S.y += dy * p;
   heroi.pose = 'andar'; vira(dx, dy);
   // Desvia de tronco e pedra; se enroscar por muito tempo, passa direto.
-  if (tf.andando < 8) for (const n of [...nos, ...Object.keys(SOLIDO).filter(k => S.tem[k]).map(k => ({ ...LUGAR[k], tipo: k }))]) {
+  if (tf.andando < 8) for (const n of [...nos.filter(existe), ...Object.keys(SOLIDO).filter(k => S.tem[k]).map(k => ({ ...LUGAR[k], tipo: k }))]) {
     if (n === tf.no || n.tipo === 'capim' || n.tipo === tf.alvo) continue;
     const ax = S.x - n.x, ay = (S.y - n.y) * 1.6, r = SOLIDO[n.tipo] || NOS[n.tipo].raio, q = Math.hypot(ax, ay) || 1;
     if (q < r) { const lado = ax * dy - ay * dx > 0 ? 1 : -1; S.x = n.x + ax / q * r - ay / q * lado * v * .9; S.y = n.y + ay / q * r / 1.6 + ax / q * lado * v * .6; }
@@ -589,7 +666,7 @@ const FAZ = {
     if (tf.bate > .42) { tf.bate = 0; n.treme = .2; SOM.bate(); if (f) lascas(n.x, n.y - 10, tf.r === 'madeira' ? ['#a06f45', '#dba869'] : ['#8f9c9f', '#c3cbc9'], 4); }
     if (!trabalha(tf, dt, tf.r === 'fruta' || tf.r === 'fibra' ? .8 : 1.25, pose, f)) return false;
     const ganho = f ? (f.endsWith('F') ? 3 : tf.r === 'minerio' ? 1 : 2) : 1;
-    n.q--; if (!n.q) n.volta = T.volta;
+    n.q--; if (!n.q) { n.volta = T.volta; if (n.tipo !== 'arbusto') lascas(n.x, n.y - 8, ['#dba869', '#8cc152', '#c3cbc9'], 16); }
     S.inv[tf.r] += ganho; S.colhido[tf.r] = (S.colhido[tf.r] || 0) + ganho; tf.feito += ganho;
     S.energia = Math.max(0, S.energia - .7); alegra(-.35);
     SOM.pega(); solta(`+${ganho}`, tf.r); ganhaXp(1);
@@ -612,6 +689,7 @@ const FAZ = {
     if (R.repete) { S.inv[tf.k]++; solta('+1', tf.k); } else S.tem[tf.k] = true;
     ganhaXp(R.repete ? 3 : 8); SOM.pronto(); lascas(l.x, l.y - 16, ['#ffd45c', '#fff', '#ff9b3d'], 14);
     if (--tf.resta > 0) return false;
+    if (S.alvo && S.alvo.k === tf.k) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = true; }
     return { diz: tf.k === 'roupa' ? 'Finalmente vestido! Adeus, tanguinha.' : `Pronto! Fiz ${tf.n > 1 ? qtd(tf.k, tf.n) : `${R.art} ${R.n}`}.`, pose: 'feliz' };
   },
   horta(tf, dt) {
@@ -703,7 +781,7 @@ const FAZ = {
 
 function atualiza(dt) {
   heroi.t += dt; relogio += dt;
-  for (const n of nos) { n.treme = Math.max(0, n.treme - dt); if (!n.q && (n.volta -= dt) <= 0) n.q = NOS[n.tipo].max; }
+  for (const n of nos) { n.treme = Math.max(0, n.treme - dt); if (!n.q && (n.volta -= dt) <= 0) { if (n.tipo === 'arbusto') n.q = NOS.arbusto.max; else renasce(n); } }
   for (const p of particulas) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 190 * dt; p.v -= dt; }
   for (const l of letreiros) { l.y -= 16 * dt; l.v -= dt; }
   [particulas, letreiros].forEach(l => { for (let i = l.length; i--;) if (l[i].v <= 0) l.splice(i, 1); });
@@ -717,12 +795,14 @@ function atualiza(dt) {
   if (!fim) return;
   if (fila.shift().auto) return;
   const missao = confereMissao();
-  if (fim.menu) { fila.length = 0; abreMenu(fim.menu, fim.pergunta); conversa(() => fala('heroi', fim.diz)); }
-  else if (!fila.length || missao || fim.pose) {
+  const pronto = alvoPronto();
+  if (fim.ficha) { fila.length = 0; mostraFicha(fim.ficha.k, fim.ficha.n, fim.ficha.pai); conversa(() => fala('heroi', fim.diz)); }
+  else if (fim.menu) { fila.length = 0; abreMenu(fim.menu, fim.pergunta); conversa(() => fala('heroi', fim.diz)); }
+  else if (!fila.length || missao || fim.pose || pronto) {
     if (!fila.length) abreMenu('raiz');
     conversa(async () => {
-      await fala('heroi', fim.diz, fim.pose);
-      if (missao) await fala('heroi', falaMissao());
+      await fala('heroi', fim.diz + (pronto ? ' ' + pergunta(S.alvo.k, S.alvo.n) : ''), fim.pose);
+      if (missao && !pronto) await fala('heroi', falaMissao());
     });
   }
   salva();
@@ -739,31 +819,33 @@ function mede() {
   ctx.imageSmoothingEnabled = false;
 }
 // O herói fica na área livre entre o topo e o painel, um pouco abaixo do meio pra sobrar espaço pro balão.
-const area = { alto: 0, livre: 0, meio: 0 };
+const area = { alto: 0, livre: 0, meio: 0, esq: 0 };
 function medeArea() {
   const p = $('painel').getBoundingClientRect(), tem = !$('painel').hidden, H = innerHeight;
   area.alto = $('hud').hidden ? 0 : innerWidth <= 640 || H <= 520 ? $('hud').getBoundingClientRect().bottom : 90;
+  // Celular deitado: a ficha fica à esquerda e ele vai pro espaço ao lado dela.
+  area.esq = H <= 520 && !$('ficha').hidden ? $('ficha').getBoundingClientRect().right : 0;
   const largo = tem && p.left > 420;
   area.livre = largo ? p.left : innerWidth;
   // Tela estreita: ele fica no meio, embaixo das bolinhas; se a lista descer até ele, vai pro lado.
-  area.meio = largo ? p.left / 2 : tem && aberto && p.bottom > centroLivre() - 30 * esc ? Math.max(70, p.left / 2) : innerWidth / 2;
+  area.meio = area.esq ? (area.esq + area.livre) / 2 : largo ? p.left / 2 : tem && aberto && p.bottom > centroLivre() - 30 * esc ? Math.max(70, p.left / 2) : innerWidth / 2;
 }
 function centroLivre() {
-  const h = innerHeight - area.alto;
+  const ficha = $('ficha').hidden || area.esq ? 0 : $('ficha').offsetHeight + 8, h = innerHeight - area.alto - ficha;
   if (!$('inicio').hidden) return innerHeight * .3;
-  return $('hud').hidden ? innerHeight * .55 : area.alto + h * (innerWidth <= 640 && h > 380 ? .76 : .6);
+  return $('hud').hidden ? innerHeight * .55 : area.alto + h * (ficha ? .72 : innerWidth <= 640 && h > 380 ? .76 : .6);
 }
 // Balão sempre logo acima da cabeça, sem subir em cima do topo da tela nem sair pelos lados.
 function poeBalao(el, x, cabeca) {
   if (el.hidden) return;
-  const w = el.offsetWidth, h = el.offsetHeight, bx = Math.max(8, Math.min(area.livre - w - 8, x - w / 2));
+  const w = el.offsetWidth, h = el.offsetHeight, bx = Math.max(area.esq + 8, Math.min(area.livre - w - 8, x - w / 2));
   el.style.transform = `translate(${bx}px, ${Math.max(area.alto + 4, cabeca - h - 10)}px)`;
   el.style.setProperty('--ponta', `${x - bx}px`);
 }
 
 function pinta() {
   if (!$('hud').hidden) $('painel').style.setProperty('--topo', Math.round($('estado').getBoundingClientRect().bottom + 10) + 'px');
-  $('painel').style.setProperty('--pe', $('fazendo').hidden ? '10px' : '72px');
+  $('painel').style.setProperty('--pe', Math.round(10 + $('rodape').offsetHeight) + 'px');
   medeArea(); marcaRolagem();
   const alvoY = S.y - 18 - (centroLivre() / esc - vh / 2), alvoX = S.x + (innerWidth / 2 - area.meio) / esc;
   cam.x += (alvoX - cam.x) * .12; cam.y += (alvoY - cam.y) * .12;
@@ -781,6 +863,7 @@ function pinta() {
   const cena = [];
   const poe = (img, x, y, w, base = 3) => cena.push({ y, f: () => { if (w) sombra(x, y, w); ctx.drawImage(img, Math.round(x - img.width / 2) + ox, Math.round(y - img.height + base) + oy); } });
   for (const n of nos) {
+    if (!existe(n)) continue;
     const x = n.x + (n.treme ? Math.round(Math.sin(n.treme * 60)) : 0), cheio = n.q > 0;
     if (n.tipo === 'arbusto') poe(OBJ.arbusto[n.q], x, n.y, 24);
     else if (n.tipo === 'arvore' || n.tipo === 'palmeira') {
@@ -904,7 +987,7 @@ function comecaJogo(texto) {
 function inicia(continuar) {
   audio = new (window.AudioContext || window.webkitAudioContext)();
   $('inicio').hidden = true;
-  if (continuar) { S = Object.assign(novoEstado(), JSON.parse(localStorage.getItem('ilha'))); cam = { x: S.x, y: S.y }; comecaJogo('Voz do céu! Você voltou! O que eu faço?'); }
+  if (continuar) { S = Object.assign(novoEstado(), JSON.parse(localStorage.getItem('ilha'))); if (S.mapa) nos.splice(0, nos.length, ...S.mapa.map(([tipo, x, y, q, volta]) => ({ tipo, x, y, q, volta, treme: 0 }))); cam = { x: S.x, y: S.y }; comecaJogo('Voz do céu! Você voltou! O que eu faço?'); }
   else intro();
 }
 

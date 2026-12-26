@@ -60,7 +60,16 @@ img { width:28px; height:28px; image-rendering:pixelated; }
 .trancado .bolinha img, .feito .bolinha img { filter:grayscale(1); opacity:.6; } .trancado .bolinha b, .feito .bolinha b { background:#8fa5aa; }
 .feito { cursor:default; } .feito .rotulo { color:#b5cacb; } .recolhido .rotulo { display:none; }
 #quanto { display:flex; gap:4px; } #quanto button { min-height:44px; min-width:44px; padding:0 12px; font-size:14px; font-weight:bold; border-radius:22px; background:var(--tinta); border:3px solid var(--borda); } #quanto button[aria-pressed=true] { background:var(--sol); color:var(--borda); }
-#fazendo { position:fixed; left:max(8px, env(safe-area-inset-left)); bottom:max(8px, env(safe-area-inset-bottom)); max-width:min(440px, calc(100vw - 16px)); display:flex; align-items:center; gap:12px; padding-left:16px; background:rgba(20,51,61,.94); border:3px solid var(--borda); border-radius:28px; font-weight:bold; font-size:15px; line-height:1.2; }
+#rodape { position:fixed; left:max(8px, env(safe-area-inset-left)); bottom:max(8px, env(safe-area-inset-bottom)); width:min(460px, calc(100vw - 16px)); display:flex; flex-direction:column; align-items:flex-start; gap:8px; pointer-events:none; z-index:2; } #rodape > * { pointer-events:auto; }
+#ficha { width:100%; background:var(--tinta); border:3px solid var(--borda); padding:8px 12px 12px; }
+#ficha header { display:flex; align-items:center; gap:10px; } #ficha header div { flex:1; } #ficha h2 { font-size:18px; line-height:1.2; color:var(--sol); } #fichaDica { font-size:14px; }
+#fichaIcone img { width:34px; height:34px; object-fit:contain; } #fichaFecha { width:44px; height:44px; flex:none; background:none; font-size:22px; }
+#fichaLista { list-style:none; padding:0; max-height:38dvh; overflow-y:auto; scrollbar-width:none; }
+#fichaLista li { display:flex; align-items:center; gap:10px; min-height:50px; border-top:1px solid #2f5a66; } #fichaLista li > img { width:26px; height:26px; object-fit:contain; flex:none; }
+#fichaLista div { flex:1; min-width:0; line-height:1.2; } #fichaLista strong { display:block; font-size:15px; } #fichaLista small { font-size:14px; color:#ffb09c; } #fichaLista .ok small { color:#cfe3e2; }
+#fichaLista button { min-height:44px; padding:0 14px; font-size:14px; font-weight:bold; background:var(--papel); color:var(--borda); border-radius:22px; } .certo { width:32px; height:32px; margin-right:6px; border-radius:50%; display:grid; place-items:center; background:#8cc152; color:var(--borda); font-weight:bold; }
+#fichaVai { width:100%; min-height:50px; margin-top:8px; font-weight:bold; background:var(--papel); color:var(--borda); border-radius:25px; } #fichaVai.pronto { background:var(--sol); font-size:18px; } #ficha button:disabled { background:var(--tinta2); color:#cfe3e2; cursor:default; }
+#fazendo { max-width:100%; display:flex; align-items:center; gap:12px; padding-left:16px; background:rgba(20,51,61,.94); border:3px solid var(--borda); border-radius:28px; font-weight:bold; font-size:15px; line-height:1.2; }
 #parar { min-height:48px; padding:0 18px; font-weight:bold; background:var(--coral); color:var(--borda); border-radius:24px; flex:none; }
 .acao { min-height:52px; padding:0 20px; font-weight:bold; background:var(--papel); color:var(--borda); }
 #diario h3 { color:var(--sol); font-size:17px; margin:14px 0 8px; } #diario ul { padding-left:22px; } #diario li { margin-bottom:10px; } #diario li strong { display:block; }
@@ -91,7 +100,7 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
   .rotulo { font-size:14px; max-width:170px; padding:4px 22px 4px 9px; } .bolinha, #recolhe { width:48px; height:48px; } .bolinha img, #recolhe img { width:26px; height:26px; } #fazendo { font-size:14px; }
   #vozceu, #balao { font-size:16px; padding:7px 12px; } #balao { max-width:88vw; line-height:1.25; }
 }
-@media (orientation:landscape) and (max-height:520px) { #inicio { padding-bottom:12px; gap:6px; } #inicio h1 { font-size:40px; } #inicio p { font-size:15px; max-width:640px; } #balao, #vozceu { max-width:50vw; } }
+@media (orientation:landscape) and (max-height:520px) { #rodape { width:min(360px, 46vw); } #fichaLista { max-height:104px; } #ficha { padding:4px 10px 8px; } #fichaVai { margin-top:4px; min-height:44px; } #inicio { padding-bottom:12px; gap:6px; } #inicio h1 { font-size:40px; } #inicio p { font-size:15px; max-width:640px; } #balao, #vozceu { max-width:42vw; } }
 #balao, #vozceu { z-index:3; }
 </style>
 </head>
@@ -119,7 +128,14 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
   <div id="quanto" role="group" aria-label="Quantidade" hidden><button value="5" aria-pressed="true">5</button><button value="20" aria-pressed="false">20</button><button value="sempre" aria-pressed="false">Sem parar</button></div>
   <div id="opcoes"></div>
 </nav>
-<div id="fazendo" hidden><span id="fazendoTxt"></span><button id="parar">Parar</button></div>
+<div id="rodape">
+  <div id="fazendo" hidden><span id="fazendoTxt"></span><button id="parar">Parar</button></div>
+  <section id="ficha" aria-labelledby="fichaNome" hidden>
+    <header><span id="fichaIcone"></span><div><h2 id="fichaNome"></h2><p id="fichaDica"></p></div><button id="fichaFecha" aria-label="Fechar">✕</button></header>
+    <ul id="fichaLista"></ul>
+    <button id="fichaVai"></button>
+  </section>
+</div>
 
 <button id="pular" class="acao" hidden>Pular abertura</button>
 

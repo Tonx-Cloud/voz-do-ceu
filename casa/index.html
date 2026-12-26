@@ -13,33 +13,36 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sol);outline-of
 .linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}input[type=range]{flex:1 1 100%;height:44px;accent-color:var(--sol)}
 #nivel{font-size:26px;font-weight:bold;flex:1;min-width:150px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin-top:12px}dt{color:#a9c9c9}
-.fases{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}.fases button{border-radius:0;padding:0;background:var(--tinta2);color:var(--papel);display:flex;flex-direction:column;text-align:center;font-size:14px}
+.fases{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.fases button{border-radius:0;padding:0;background:var(--tinta2);color:var(--papel);display:flex;flex-direction:column;text-align:center;font-size:14px}
 .fases canvas{background:#86b957}.fases span{padding:7px 4px;width:100%}
 ol{list-style:none;padding:0}li{display:flex;gap:14px;padding:7px 0;border-bottom:1px solid #2a5561}li b{color:var(--sol);min-width:88px}
 #mapa{max-width:520px;border:4px solid var(--borda)}
 </style></head><body><main>
 <h1>A casa, do nível 1 ao 100</h1><p>Esquema para você aprovar. Nada disto está no jogo ainda.</p>
-<div id="cena"><canvas id="tela" width="360" height="220" aria-label="Desenho da casa no nível escolhido"></canvas><div id="fala" hidden></div><button id="abrigo" hidden>1. Construir um abrigo</button></div>
+<div id="cena"><canvas id="tela" width="360" height="270" aria-label="Desenho da casa no nível escolhido"></canvas><div id="fala" hidden></div><button id="abrigo" hidden>1. Construir um abrigo</button></div>
 <div class="linha"><span id="nivel"></span><button id="menos">− 1</button><button id="maisUm">+ 1</button><button id="chuva" class="forte">Ver a cena da chuva</button>
 <input type="range" id="barra" min="1" max="100" value="1" aria-label="Nível da casa"></div>
 <dl><dt>Fase</dt><dd id="fase"></dd><dt>Novidade</dt><dd id="novo"></dd><dt>Material</dt><dd id="custo"></dd><dt>Área da base</dt><dd id="area"></dd></dl>
-<h2>As 10 fases</h2><p style="margin-bottom:12px">Cada fase tem 10 níveis. Toque para ver.</p><div class="fases" id="fases"></div>
+<h2>As 20 construções</h2><p style="margin-bottom:12px">Uma nova a cada 5 níveis. Toque para ver.</p><div class="fases" id="fases"></div>
 <h2>Quanto da ilha a base ocupa</h2><canvas id="mapa" width="260" height="164"></canvas><p id="mapaTxt" style="margin-top:8px"></p>
 <h2>O que cada nível libera</h2><ol id="marcos"></ol>
 </main><script src="../sprites.js"></script><script src="casa.js"></script><script>
 const $=i=>document.getElementById(i);let N=1,chovendo=0,escuro=0,t=0,cena=0,temCasa=true,pose='parado';
 const acaso=i=>{const s=Math.sin(i*127.1+3)*43758.5453;return s-Math.floor(s)};const g=$('tela').getContext('2d');
-function mostra(n){N=Math.max(1,Math.min(100,n));$('barra').value=N;const f=Math.ceil(N/10),d=(N-1)%10,a=areaBase(N),m=MARCOS.find(x=>x[0]===N);
-$('nivel').textContent='Nível '+N;$('fase').textContent=f+' de 10: '+FASES[f-1].n;$('novo').textContent=DETALHES[d][0].toUpperCase()+DETALHES[d].slice(1)+(m?'. Libera: '+m[1]:'');$('custo').textContent='uns '+custoNivel(N)+' itens de '+FASES[f-1].mat;
+function mostra(n){N=Math.max(1,Math.min(100,n));$('barra').value=N;const a=areaBase(N),m=MARCOS.find(x=>x[0]===N);
+const C=casaDo(N),it=itemDo(N);$('nivel').textContent='Nível '+N;$('fase').textContent=C.n+'. '+ERAS[C.era].n;$('novo').textContent=it[0].toUpperCase()+it.slice(1)+(m?'. Libera: '+m[1]:'');$('custo').textContent='uns '+custoNivel(N)+' itens de '+C.mat;
 $('area').textContent=Math.round(a.w/16)+' por '+Math.round(a.h/16)+' quadrados';mapa(a)}
 function mapa(a){const c=$('mapa').getContext('2d'),grande=a.w>560,k=(grande?.5:1)*260/820;c.fillStyle='#1b7f90';c.fillRect(0,0,260,164);const el=(w,h,cor)=>{c.fillStyle=cor;c.beginPath();c.ellipse(130,82,w,h,0,0,7);c.fill()};
 if(grande){el(126,76,'#f0dca4');el(119,70,'#86b957')}el(353*k,216*k*.95,'#f0dca4');el(330*k,196*k*.95,'#78ad4e');c.fillStyle='rgba(255,207,77,.55)';c.strokeStyle='#261820';const w=a.w*k,h=a.h*k;c.fillRect(130-w/2,82-h/2,w,h);c.strokeRect(130-w/2,82-h/2,w,h);
 $('mapaTxt').textContent=grande?'A base não cabe mais com folga na ilha de hoje. A partir daqui o mapa precisa crescer (verde mais claro).':'Amarelo é a base. Verde é a ilha de hoje.'}
-function pinta(ms){t=ms/1000;const W=360,H=220,chao=176;escuro+=((chovendo?.5:0)-escuro)*.03;g.fillStyle='#86b957';g.fillRect(0,0,W,H);g.fillStyle='#78ad4e';for(let i=0;i<26;i++)g.fillRect(acaso(i)*W-10,acaso(i+50)*H,20+acaso(i+9)*26,8);
-g.fillStyle='#d2b377';g.fillRect(168,chao,24,H-chao);
-if(temCasa){const c=desenhaCasa(N),x=(W-c.width)>>1;g.fillStyle='rgba(25,45,35,.25)';g.fillRect(x+16,chao-3,c.width-32,6);g.drawImage(c,x,chao+6-c.height);
-if((N-1)%10>=5&&N>10){const F=FASES[Math.ceil(N/10)-1];for(let i=0;i<4;i++){const s=(t*.4+i/4)%1;g.fillStyle=`rgba(240,240,240,${.7*(1-s)})`;g.fillRect(((W-F.L)>>1)+F.L*.22+2+Math.sin(s*6+i)*4,chao-F.p-F.t-8-s*28,4+s*4,4+s*4)}}}
-const P=POSES[pose],q=quadroHeroi(pose,Math.floor(t*P.v)%P.q,'baixo',N>5&&!cena,null),hx=cena===3?158:temCasa?Math.max(26,((W-FASES[Math.ceil(N/10)-1].L)>>1)-34):180;g.fillStyle='rgba(25,45,35,.25)';g.fillRect(hx-8,chao+14,16,4);g.drawImage(q,hx-28,chao+16-48);
+function pinta(ms){t=ms/1000;const W=360,H=270,chao=232,CA=casaDo(N),ER=ERAS[CA.era];escuro+=((chovendo?.5:0)-escuro)*.03;g.fillStyle='#86b957';g.fillRect(0,0,W,H);g.fillStyle='#78ad4e';for(let i=0;i<26;i++)g.fillRect(acaso(i)*W-10,acaso(i+50)*H,20+acaso(i+9)*26,8);
+g.fillStyle=ER.chao[0];g.fillRect(166,chao,28,H-chao);if(N>15)g.fillRect(0,H-15,W,15);g.fillStyle=ER.chao[1];if(CA.era==='futuro'){g.fillRect(166,chao,1,H-chao-15);g.fillRect(193,chao,1,H-chao-15);for(let i=0;i<W;i+=24)g.fillRect(i,H-8,12,1)}else if(N>15)for(let y=chao;y<H;y+=6)for(let x=166+(y%12?0:5);x<192;x+=10)g.fillRect(x,y,5,2);
+if(temCasa){const c=desenhaCasa(N),x=(W-LC)>>1,m=W/2;g.fillStyle='rgba(25,45,35,.25)';g.fillRect(m-CA.L/2,chao-2,CA.L,6);g.drawImage(c,x,chao+8-c.height);
+if(CA.fumo)for(let i=0;i<4;i++){const s=(t*.4+i/4)%1;g.fillStyle=`rgba(240,240,240,${.7*(1-s)})`;g.fillRect(m+CA.fumo[0]+Math.sin(s*6+i)*4,chao-CA.fumo[1]-s*28,4+s*4,4+s*4)}
+if(CA.luz&&t%1.4<.7)CA.luz.forEach(([a,b])=>{g.fillStyle='#ff4a4a';g.fillRect(m+a-1,chao-b,3,3)});
+if(CA.holo){const y=chao-176+Math.sin(t*2)*3;g.fillStyle='rgba(88,224,232,.55)';for(let i=0;i<40;i++){const a=i/40*6.28+t;g.fillRect(m+Math.cos(a)*44,y+Math.sin(a)*9,3,2)}}
+if(CA.era==='futuro'&&(N-1)%5===4)for(let i=0;i<3;i++){const a=t*.6+i*2.1,dx=m+Math.cos(a)*(110+i*14),dy=chao-150+i*26+Math.sin(a*2)*8;g.fillStyle='#261820';g.fillRect(dx-7,dy-1,14,4);g.fillStyle='#f2f5f5';g.fillRect(dx-3,dy,6,3);g.fillStyle='#a9dcec';g.fillRect(dx-8+t*30%2,dy-3,5,1);g.fillRect(dx+3+t*30%2,dy-3,5,1);g.fillStyle='#ff4a4a';g.fillRect(dx,dy+3,1,1)}}
+const P=POSES[pose],q=quadroHeroi(pose,Math.floor(t*P.v)%P.q,'baixo',N>5&&!cena,null),hx=cena===3?158:temCasa?128:180;g.fillStyle='rgba(25,45,35,.25)';g.fillRect(hx-8,chao+24,16,4);g.drawImage(q,hx-28,chao+26-48);
 if(escuro>.02){g.fillStyle=`rgba(18,28,58,${escuro})`;g.fillRect(0,0,W,H);for(let i=0;i<7;i++){const x=((i*83+t*9)%(W+140))-90;g.fillStyle=`rgba(52,60,82,${escuro*1.7})`;g.fillRect(x,0,96,13+i%3*5);g.fillRect(x+14,8,62,15+i%2*6)}}
 if(chovendo>1){g.fillStyle='rgba(190,220,240,.75)';for(let i=0;i<110;i++)g.fillRect((acaso(i)*W-t*60%W+W)%W,(acaso(i+200)*H+t*(300+i%5*20))%H,1,6);if(t%5<.09){g.fillStyle='rgba(255,255,255,.5)';g.fillRect(0,0,W,H)}}
 requestAnimationFrame(pinta)}
@@ -47,7 +50,7 @@ const dorme=ms=>new Promise(r=>setTimeout(r,ms));function diz(x,ceu){$('fala').h
 $('chuva').onclick=async()=>{if(cena)return;cena=1;mostra(1);temCasa=false;pose='parado';$('cena').scrollIntoView({behavior:'smooth',block:'center'});await dorme(700);chovendo=1;await dorme(1800);pose='olhar';diz('Ih... parece que vai chover.',true);await dorme(2600);pose='susto';diz('Oh, meu Deus! Olha essas nuvens! Já está escurecendo!');await dorme(3200);chovendo=2;pose='falar';diz('O que eu faço?');$('abrigo').hidden=false;cena=2};
 $('abrigo').onclick=async()=>{$('abrigo').hidden=true;pose='martelar';diz('Um abrigo! Boa ideia!');await dorme(2600);temCasa=true;cena=3;pose='feliz';diz('Ufa! Minha primeira casa!');await dorme(3500);diz('');chovendo=0;pose='parado';cena=0};
 const vai=n=>{if(!cena)mostra(n)};$('barra').oninput=e=>cena?e.target.value=N:mostra(+e.target.value);$('menos').onclick=()=>vai(N-1);$('maisUm').onclick=()=>vai(N+1);
-FASES.forEach((F,i)=>{const b=document.createElement('button'),c=criaTela(270,170),s=document.createElement('span'),im=desenhaCasa(i*10+10),x=c.getContext('2d');s.textContent=`${i*10+1} a ${i*10+10}: ${F.n}`;x.drawImage(im,(270-im.width)>>1,166-im.height);x.drawImage(quadroHeroi('parado',0,'baixo',i>0,null),0,120);b.append(c,s);b.onclick=()=>{vai(i*10+10);$('cena').scrollIntoView({behavior:'smooth',block:'center'})};$('fases').append(b)});
+CASAS.forEach((C,i)=>{const b=document.createElement('button'),c=criaTela(290,250),s=document.createElement('span'),x=c.getContext('2d');s.textContent=`${i*5+1} a ${i*5+5}: ${C.n}`;x.drawImage(desenhaCasa(i*5+1),0,8);x.drawImage(quadroHeroi('parado',0,'baixo',i>1,null),0,192);b.append(c,s);b.onclick=()=>{vai(i*5+5);$('cena').scrollIntoView({behavior:'smooth',block:'center'})};$('fases').append(b)});
 MARCOS.forEach(([n,x])=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent='Nível '+n;l.append(b,x);$('marcos').append(l)});
 mostra(1);requestAnimationFrame(pinta);
 </script></body></html>
