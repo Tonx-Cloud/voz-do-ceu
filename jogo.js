@@ -81,7 +81,7 @@ const LUGAR = {
   bancada: { x: 440, y: 316 }, fornalha: { x: 524, y: 332 }, fogueira: { x: 398, y: 366 }, horta: { x: 322, y: 342 }, armadilha: { x: 608, y: 268 }, bau: { x: 464, y: 368 }, filtro: { x: 372, y: 336 }, cabana: { x: 374, y: 290 },
 };
 const novoEstado = () => ({
-  nome: 'Tico', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, barra: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, elixir: 0, soro: 0, moeda: 0 }, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
+  nome: '', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, barra: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, elixir: 0, soro: 0, moeda: 0 }, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
   tem: {}, sabe: { bancada: true, machado: true, lanca: true }, nivel: 1, xp: 0, pontos: 0, carteira: 100,
   fome: 60, sede: 62, achouRio: false, cru: 0, incuba: 0, virose: 0, viroses: 0, enjoo: 0, moita: 0, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, estacaoVista: 0, aulas: {}, pediu: '',
 });
@@ -553,7 +553,7 @@ const MENUS = {
     { txt: 'Dormir', ordem: { t: 'dormir' }, sub: `energia ${Math.round(S.energia)}%` },
     { txt: 'Tomar banho de mar', ordem: { t: 'banho' }, sub: 'dá um gás' }, { ...abrir('dancar', 'Dançar', 'nota', `alegria ${Math.round(S.feliz)}%`), categoria: false },
     { txt: 'Te dar 10 moedas', icone: 'moeda', ordem: { t: 'dinheiro', n: 10 }, sub: `sua carteira: ${S.carteira}`, trancado: !S.carteira },
-    { ...abrir('conversar', 'Conversar', 'balao'), categoria: false }, { ...abrir('nome', 'Trocar meu nome', 'rosto'), categoria: false },
+    { ...abrir('conversar', 'Conversar', 'balao'), categoria: false }, { txt: 'Trocar meu nome', icone: 'rosto', acao: trocaNome },
   ] },
   dancar: { pai: 'cuidar', pergunta: 'Qual dancinha eu faço?', itens: () => Object.entries(DANCAS).map(([d, x]) => ({ txt: x.nome, ordem: { t: 'dancar', d }, sub: S.ultimaDanca === d ? 'acabou de dançar essa' : 'anima bastante' })) },
   ajustes: { itens: () => [
@@ -563,7 +563,6 @@ const MENUS = {
   conversar: { pai: 'cuidar', pergunta: 'O que você quer me perguntar?', itens: () => [
     ['Como você está?', 'estado'], ['O que você tem?', 'inventario'], ['Há quanto tempo você está aqui?', 'tempo'], ['Do que você se lembra?', 'lembra'], ['O que você acha deste lugar?', 'lugar'], ['Qual é o plano?', 'missao'],
   ].map(([txt, k]) => ({ txt, ordem: { t: k } })) },
-  nome: { pai: 'cuidar', pergunta: 'Como eu vou me chamar?', itens: () => ['Tico', 'Zeca', 'Beto', 'Nando', 'Juca', 'Léo'].map(n => ({ txt: n, ordem: { t: 'batizar', nome: n }, feito: S.nome === n })) },
 };
 
 function abreMenu(m, pergunta) {
@@ -573,7 +572,7 @@ function abreMenu(m, pergunta) {
   $('opcoes').scrollTop = 0;
   pintaMenu();
 }
-const ICONE_DA_ORDEM = { aprender: 'livro', dinheiro: 'moeda', horta: 'broto', explorar: 'lupa', passear: 'pe', dormir: 'lua', banho: 'onda', dancar: 'nota', batizar: 'rosto', pescar: 'peixe', cacar: 'carne', beber: 'agua', covo: 'armadilha', limpar: 'machado', guardar: 'bau', mover: 'bau', preparar: 'mochila', curar: 'elixir', soro: 'soro' };
+const ICONE_DA_ORDEM = { aprender: 'livro', dinheiro: 'moeda', horta: 'broto', explorar: 'lupa', passear: 'pe', dormir: 'lua', banho: 'onda', dancar: 'nota', pescar: 'peixe', cacar: 'carne', beber: 'agua', covo: 'armadilha', limpar: 'machado', guardar: 'bau', mover: 'bau', preparar: 'mochila', curar: 'elixir', soro: 'soro' };
 const iconeDe = o => {
   if (o.icone) return o.icone;
   const d = o.ordem || o.ordens[o.ordens.length - 1];
@@ -766,7 +765,6 @@ const achou = i => S.achados.includes(i);
 function responde(o, temFila) {
   switch (o.t) {
     case 'missao': return { diz: objetivoAtual() ? `Quem guia aqui é você, ué! Pra mim, o plano é ${objetivoAtual().txt.toLowerCase()} e descobrir como eu vim parar aqui.` : 'Sobreviver eu já sei. Agora eu quero respostas, voz.' };
-    case 'batizar': S.nome = o.nome; salva(); return { diz: `${o.nome}? Tem cara de herói. Pode me chamar de ${o.nome}!`, menu: 'raiz' };
     case 'lembra': return { diz: S.sonhos ? `O último sonho não me sai da cabeça. ${SONHOS[S.sonhos - 1].txt}` : S.achados.length < 3 ? 'Eu lembro do meu nome... e mais nada.' : 'Nada ainda. Mas quando vi aquelas pistas, me deu um arrepio, como se eu já conhecesse este lugar.' };
     case 'lugar': return { diz: S.achados.length >= ACHADOS.length ? 'Alguém esteve aqui antes de mim. E acho que ainda está.' : achou(1) ? 'A terra continua dentro da neblina. Pode ser ilha, pode ser a ponta de um continente.' : 'Vejo mar pra três lados. No norte tem uma neblina que não sai do lugar.' };
     case 'tempo': return { diz: tempoAqui() };
@@ -1362,7 +1360,7 @@ function atualiza(dt) {
   // O cansaço segue o sol: acorda inteiro e lá pelas 8 da noite já está caindo de sono.
   if (heroi.pose !== 'dormir') { S.energia = Math.max(0, S.energia - dt * .5); alegra(-dt * (.13 + (S.fome < 25 ? .15 : 0) + (S.sede < 25 ? .15 : 0) + (S.energia < 20 ? .1 : 0) + (S.virose ? .15 : 0))); }
   if (!conversando && !pendente && !fechaCartao && !onca && horaDeDormir() && S.energia < (auto ? 60 : 4) && (hora() > 20.2 || hora() < 4.5) && !fila.some(f => ['dormir', 'fugir', 'moita'].includes(f.t))) {
-    fila.unshift({ t: 'dormir', auto: true }); conversa(async () => { fala('heroi', varia('capota', ['Chega. Meus olhos já foram dormir, eu só vou atrás.', 'Uaaah... Boa noite, voz. O resto fica pra amanhã.', 'Acabou a luz, acabou o Tico. Fui!']).replace('Tico', S.nome)); });
+    fila.unshift({ t: 'dormir', auto: true }); conversa(async () => { fala('heroi', varia('capota', ['Chega. Meus olhos já foram dormir, eu só vou atrás.', 'Uaaah... Boa noite, voz. O resto fica pra amanhã.', 'Acabou a luz, acabou o Tico. Fui!']).replace('Tico', () => S.nome)); });
   }
   vontadePropria(dt);
   if (conversando) return;
@@ -1681,6 +1679,34 @@ function abreGaleria() {
 
 /* ================= ABERTURA ================= */
 let pulou = false;
+// O nome só tem letras: ele vai pra tela e pra voz do aparelho. A voz do céu é gravada, então nunca diz o nome.
+const limpaNome = t => t.replace(/[^\p{L}\p{M} '-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12).trim();
+function pedeNome() {
+  return new Promise(ok => {
+    const d = $('batismo'), c = $('nomeNovo');
+    c.value = S.nome; $('apelido').textContent = S.nome ? `Continuar ${S.nome}` : 'Fica Tanguinha';
+    d.onclose = () => ok(d.returnValue === 'sim' ? limpaNome(c.value) : '');
+    d.returnValue = ''; d.showModal();
+  });
+}
+async function batismo() {
+  // Quem pulou a abertura vai direto pra caixa.
+  const diz = async l => { for (const [q, t, p] of l) { if (pulou) return; await fala(q, t, p); if (!pulou) await espera(250); } };
+  await diz([
+    ['voce', VOZ_NOME[0], 'olhar'], ['heroi', 'Eu me chamo... Ué. Eu não sei. Como é que eu não sei?!', 'susto'],
+    ['voce', VOZ_NOME[1], 'olhar'], ['heroi', 'Nem pensar!', 'vergonha'], ['voce', VOZ_NOME[2], 'olhar'],
+  ]);
+  const nome = await pedeNome();
+  S.nome = nome || 'Tanguinha';
+  if (nome && nome !== 'Tanguinha') await diz([['heroi', `${nome}. ... ${nome}! Gostei. Tem cara de mim.`, 'feliz'], ['voce', VOZ_NOME[3], 'olhar'], ['heroi', 'E acabou esse negócio de Tanguinha!', 'falar'], ['voce', VOZ_NOME[4], 'olhar']]);
+  else await diz([['heroi', 'Tanguinha. Tá bom. Mas é provisório!', 'vergonha'], ['voce', VOZ_NOME[5], 'olhar']]);
+}
+async function trocaNome() {
+  const nome = await pedeNome();
+  if (!nome || nome === S.nome) return;
+  S.nome = nome; salva(); abreMenu('raiz');
+  conversa(() => fala('heroi', `${nome}? Tem cara de herói. Pode me chamar de ${nome}!`, 'feliz'));
+}
 function pulaIntro() { pulou = true; if (pulaFala) pulaFala(); }
 async function intro() {
   $('pular').hidden = false;
@@ -1695,6 +1721,7 @@ async function intro() {
     ['heroi', 'Tá... Mas já aviso: eu não sou de obedecer qualquer voz, não. Me convence!', 'falar'],
   ];
   for (const [q, t, p] of cenas) { if (pulou) break; await fala(q, t, p); if (!pulou) await espera(250); }
+  await batismo();
   $('pular').hidden = true;
   comecaJogo(desejo());
 }

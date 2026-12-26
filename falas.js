@@ -148,6 +148,7 @@ const CENAS = {
 };
 const VOZ_CENAS = Object.values(CENAS).flat().filter(c => c[0] === 'voce').map(c => c[1]);
 const VOZ_NIVEL = 'Tem. E a cada nível você ganha três pontos pra aprender receitas novas.';
+const VOZ_NOME = ['Antes de tudo: como você se chama?', 'Calma, uma hora volta. Por enquanto, vou te chamar de Tanguinha.', 'Então escolhe você. Como você quer ser chamado?', 'Então é assim que eu vou te chamar.', 'Tanguinha fica de reserva.', 'Muito prazer. Agora, mãos à obra.'];
 const VOZ_INTRO = ['Não se preocupe! Você foi transportado para um jogo de sobrevivência.', 'Quem guia você neste jogo sou eu. Eu ensino, você faz, e a gente te mantém vivo.', 'Primeiro você vai precisar de ferramentas e comida.'];
 // Devolve [frase, é aula].
 function vozDiz(o) {
