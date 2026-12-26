@@ -52,7 +52,7 @@ const LUGAR = {
 const novoEstado = () => ({
   nome: 'Tico', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, barra: 0, assado: 0, moeda: 0 }, colhido: {},
   tem: {}, sabe: { bancada: true, machado: true }, nivel: 1, xp: 0, pontos: 0, carteira: 100,
-  fome: 60, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null,
+  fome: 60, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80,
 });
 let S = novoEstado();
 const sabe = k => !!S.sabe[RECEITAS[k].vem || k];
@@ -60,6 +60,30 @@ const sabe = k => !!S.sabe[RECEITAS[k].vem || k];
 const alegra = n => { S.feliz = Math.max(0, Math.min(100, S.feliz + n)); };
 // Feliz trabalha mais rápido, triste trabalha mais devagar.
 const ritmo = () => S.feliz > 75 ? 1.25 : S.feliz < 25 ? .7 : 1;
+
+/* ================= CALENDÁRIO ================= */
+// Um dia dura 4 minutos de jogo e cada estação, 7 dias. O tempo só anda com o jogo aberto.
+const DIA = 240, DIAS_ESTACAO = 7;
+const ESTACOES = [
+  { n: 'Primavera', cor: null, cai: ['#f9b8d4', '#fff'], q: 12, diz: 'Olha quantas flores! Chegou a primavera.' },
+  { n: 'Verão', cor: 'rgba(255,214,90,.10)', cai: [], q: 0, diz: 'Que calorão! Chegou o verão.' },
+  { n: 'Outono', cor: 'rgba(226,120,34,.24)', cai: ['#d9772b', '#b9503a', '#e0a83a'], q: 20, diz: 'As folhas estão caindo. Chegou o outono.' },
+  { n: 'Inverno', cor: 'rgba(226,240,252,.38)', cai: ['#fff'], q: 60, diz: 'Brrr! Está nevando. Chegou o inverno.' },
+];
+const dia = () => Math.floor(S.tempo / DIA) + 1, hora = () => S.tempo % DIA / DIA * 24;
+const estacao = () => ESTACOES[Math.floor((dia() - 1) / DIAS_ESTACAO) % 4];
+const noite = () => hora() >= 20 || hora() < 5;
+// 0 é dia claro, 1 é noite fechada.
+const escuro = () => { const h = hora(); return h < 5 ? 1 : h < 7 ? (7 - h) / 2 : h < 17.5 ? 0 : h < 20 ? (h - 17.5) / 2.5 : 1; };
+const tempoAqui = () => dia() === 1 ? 'Cheguei hoje. Ainda nem dormi aqui.' : `Já faz ${dia() - 1} ${dia() === 2 ? 'dia' : 'dias'} que eu estou aqui. Agora é ${estacao().n.toLowerCase()}.`;
+function passaTempo(dt) {
+  const d = dia(), e = estacao(), h = hora();
+  S.tempo += dt * (heroi.pose === 'dormir' ? 8 : 1);
+  const diz = x => conversa(async () => { fala('heroi', x); });
+  if (estacao() !== e) diz(estacao().diz);
+  else if (h < 6 && hora() >= 6) diz(sorteia(['Bom dia, voz do céu!', 'O sol nasceu!', 'Mais um dia!']) + ' ' + tempoAqui());
+  else if (h < 18 && hora() >= 18 && heroi.pose !== 'dormir') diz(S.tem.fogueira ? 'Está escurecendo. Ainda bem que tem a fogueira.' : 'Está escurecendo. Que medo desse escuro!');
+}
 
 /* ================= OBJETIVOS E SUGESTÃO ================= */
 // A ordem desta lista é o caminho até o fim do jogo. Pra crescer o jogo, basta pôr objetivo novo aqui.
@@ -119,6 +143,7 @@ function ganharExperiencia(porque) {
 function calculaSugestao() {
   if (S.fome < 30) return S.inv.fruta || S.inv.assado ? { txt: 'Comer', ordem: { t: 'comer' }, porque: 'a barriga está vazia' } : irPegar('fruta', 5, 'a comida acabou');
   if (S.energia < 20) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'a energia está no fim' };
+  if (noite() && S.energia < 60) return { txt: 'Dormir', ordem: { t: 'dormir' }, porque: 'já é noite' };
   if (S.feliz < 25) return { txt: 'Dançar um pouco', ordem: { t: 'dancar', d: outraDanca() }, porque: 'está triste e trabalha devagar' };
   if (S.tem.horta && S.horta.t >= 40) return { txt: 'Colher a horta', ordem: { t: 'horta' }, porque: 'já está madura' };
   for (const o of OBJETIVOS) { if (S.feitas[o.id] || o.ok()) continue; const p = o.passo(); if (p) return p; }
@@ -238,7 +263,7 @@ const pontosExplorar = [[.16, .45], [.52, .19], [.84, .42], [.72, .8], [.27, .78
 for (let i = nos.length; i--;) if (pontosExplorar.some(p => Math.abs(nos[i].x - p.x) < 40 && nos[i].y - p.y > -16 && nos[i].y - p.y < 58)) nos.splice(i, 1);
 
 /* ================= SOM E VOZ ================= */
-let audio = null, vozLigada = true, vozPt = null;
+let audio = null, vozLigada = localStorage.getItem('ilhaSom') !== 'nao', narra = localStorage.getItem('ilhaNarra') !== 'nao', vozPt = null, semPt = false;
 function bip(...notas) {
   if (!audio || !vozLigada) return;
   notas.forEach(([f, t = 0, d = .08, tipo = 'square', v = .04]) => {
@@ -248,16 +273,30 @@ function bip(...notas) {
   });
 }
 const SOM = {
-  pega: () => bip([520], [780, .05]), bate: () => bip([130, 0, .07, 'triangle', .12]), moeda: () => bip([990], [1320, .08, .18]),
+  pega: r => bip(...({ madeira: [[180, 0, .07, 'triangle', .12], [360, .06]], pedra: [[240, 0, .05, 'triangle', .1], [480, .05, .06]], minerio: [[300, 0, .05, 'triangle', .1], [900, .05, .14, 'sine', .06]], fibra: [[600, 0, .05, 'sine', .06], [760, .05, .06, 'sine', .06]], fruta: [[700, 0, .06, 'sine', .08], [1050, .06, .09, 'sine', .08]] }[r] || [[520], [780, .05]])),
+  morde: () => bip([210, 0, .05, 'sawtooth', .06], [150, .06, .05, 'sawtooth', .06]), cheia: () => bip([120, 0, .16, 'sawtooth', .07], [90, .14, .22, 'sawtooth', .06], [660, .5, .1, 'sine', .07], [990, .6, .2, 'sine', .07]),
+  viva: () => bip([659, 0, .09], [784, .09, .09], [988, .18, .16]), novo: () => bip([523], [659, .1], [784, .2], [1047, .3, .16], [784, .46], [1047, .56, .4]), bate: () => bip([130, 0, .07, 'triangle', .12]), moeda: () => bip([990], [1320, .08, .18]),
   pronto: () => bip([523], [659, .09], [784, .18, .2]), nivel: () => bip([523], [659, .08], [784, .16], [1047, .24, .35]), ouve: () => bip([660, 0, .12, 'sine', .06]),
 };
 function achaVoz() {
-  const v = window.speechSynthesis ? speechSynthesis.getVoices().filter(x => /^pt[-_]BR/i.test(x.lang)) : [];
+  const todas = window.speechSynthesis ? speechSynthesis.getVoices() : [], v = todas.filter(x => /^pt[-_]BR/i.test(x.lang));
   vozPt = v.find(x => /antonio|daniel|felipe/i.test(x.name)) || v[0] || null;
+  semPt = todas.length > 0 && !vozPt;
+}
+// Aparelho sem voz em português: um falatório de robô acompanha o texto.
+function robo(texto) {
+  if (!audio || !vozLigada) return () => {};
+  const saida = audio.createGain(), n = Math.min(40, Math.ceil(texto.length / 3)); saida.connect(audio.destination);
+  for (let k = 0; k < n; k++) {
+    const o = audio.createOscillator(), g = audio.createGain(), q = audio.currentTime + k * .1;
+    o.type = 'square'; o.frequency.value = 170 + texto.charCodeAt(k * 3) * 7 % 150; g.gain.setValueAtTime(.03, q); g.gain.exponentialRampToValueAtTime(.0001, q + .075);
+    o.connect(g).connect(saida); o.start(q); o.stop(q + .08);
+  }
+  return () => saida.disconnect();
 }
 if (window.speechSynthesis) { achaVoz(); speechSynthesis.onvoiceschanged = achaVoz; }
 
-let quemFala = null, poseConversa = null, conversando = false, pulaFala = null;
+let quemFala = null, poseConversa = null, conversando = false, pulaFala = null, ultimaFala = null;
 
 // Mostra a fala e só termina quando a voz acaba (ou quando dá o tempo de ler).
 function fala(quem, texto, pose) {
@@ -267,22 +306,27 @@ function fala(quem, texto, pose) {
   const caixa = $(quem === 'heroi' ? 'balao' : 'vozceu');
   caixa.querySelector('p').textContent = texto;
   caixa.hidden = false;
-  return new Promise(ok => {
-    let fim = false;
+  // O texto fica o tempo de ler com calma, mesmo se a voz falhar ou terminar antes.
+  return ultimaFala = new Promise(ok => {
+    let fim = false, calaRobo = () => {}, leu = false, falou = true;
     const acaba = () => {
       if (fim) return;
-      fim = true; clearTimeout(relogio); pulaFala = null; quemFala = null; caixa.hidden = true;
+      fim = true; clearTimeout(leitura); clearTimeout(limite); pulaFala = null; quemFala = null; caixa.hidden = true; calaRobo();
       ok();
     };
-    let relogio;
+    const tenta = () => { if (leu && falou) acaba(); };
+    const leitura = setTimeout(() => { leu = true; tenta(); }, 2000 + texto.length * 75), limite = setTimeout(acaba, 5000 + texto.length * 150);
     pulaFala = () => { if (window.speechSynthesis) speechSynthesis.cancel(); acaba(); };
-    if (vozLigada && vozPt) {
+    if (!narra) return;
+    if (window.speechSynthesis && !semPt) {
       const u = new SpeechSynthesisUtterance(texto);
-      u.voice = vozPt; u.lang = 'pt-BR'; u.rate = 1.12; u.pitch = quem === 'heroi' ? 1.15 : .8;
-      u.onend = u.onerror = () => setTimeout(acaba, 200);
+      if (vozPt) u.voice = vozPt;
+      // Tom bem grave e reto deixa a voz do aparelho com jeito de robô; a voz do céu fica mais aguda.
+      u.lang = 'pt-BR'; u.rate = 1; u.pitch = quem === 'heroi' ? .3 : 1.5;
+      falou = false; u.onend = u.onerror = () => { falou = true; tenta(); };
+      bip([880, 0, .05, 'square', .02], [1320, .06, .05, 'square', .02]);
       speechSynthesis.speak(u);
-      relogio = setTimeout(acaba, 3000 + texto.length * 110);
-    } else relogio = setTimeout(acaba, 1100 + texto.length * 45);
+    } else calaRobo = robo(texto);
   });
 }
 
@@ -336,10 +380,11 @@ const MENUS = {
   ] },
   dancar: { pai: 'cuidar', pergunta: 'Qual dancinha eu faço?', itens: () => Object.entries(DANCAS).map(([d, x]) => ({ txt: x.nome, ordem: { t: 'dancar', d }, sub: S.ultimaDanca === d ? 'acabou de dançar essa' : 'anima bastante' })) },
   ajustes: { itens: () => [
-    { txt: vozLigada ? 'Desligar o som' : 'Ligar o som', icone: 'som', acao: trocaSom }, { txt: 'Ver os sprites', icone: 'rosto', acao: abreGaleria }, { txt: 'Diário de pistas', icone: 'livro', acao: abreDiario },
+    { txt: auto ? 'Parar o automático' : 'Jogar automático', icone: 'menu', sub: auto ? 'está jogando sozinho' : 'ele segue as sugestões sozinho', acao: trocaAuto },
+    { txt: vozLigada ? 'Desligar o som' : 'Ligar o som', icone: 'som', acao: trocaSom }, { txt: narra ? 'Desligar a voz de robô' : 'Ligar a voz de robô', icone: 'balao', acao: trocaNarra }, { txt: 'Ver os sprites', icone: 'rosto', acao: abreGaleria }, { txt: 'Diário de pistas', icone: 'livro', acao: abreDiario },
   ] },
   conversar: { pai: 'cuidar', pergunta: 'O que você quer me perguntar?', itens: () => [
-    ['Como você está?', 'estado'], ['O que você tem?', 'inventario'], ['Do que você se lembra?', 'lembra'], ['O que você acha deste lugar?', 'lugar'], ['Qual é o plano?', 'missao'],
+    ['Como você está?', 'estado'], ['O que você tem?', 'inventario'], ['Há quanto tempo você está aqui?', 'tempo'], ['Do que você se lembra?', 'lembra'], ['O que você acha deste lugar?', 'lugar'], ['Qual é o plano?', 'missao'],
   ].map(([txt, k]) => ({ txt, ordem: { t: k } })) },
   nome: { pai: 'cuidar', pergunta: 'Como eu vou me chamar?', itens: () => ['Tico', 'Zeca', 'Beto', 'Nando', 'Juca', 'Léo'].map(n => ({ txt: n, ordem: { t: 'batizar', nome: n }, feito: S.nome === n })) },
 };
@@ -369,6 +414,7 @@ function pintaMenu() {
   if (!raiz) opcoes = [{ txt: 'Voltar', icone: 'voltar', semNumero: true, volta: true, acao: () => abreMenu(menuAtual.pai || 'raiz') }, ...opcoes];
   const f = fila[0];
   $('fazendo').hidden = !f;
+  $('autoAviso').hidden = !auto;
   if (f) $('fazendoTxt').textContent = agora(f) + (fila.length > 1 ? `, depois mais ${fila.length - 1}` : '');
   $('quanto').hidden = !aberto || menuAtual !== MENUS.coletar;
   // Recolhido, sobra só a bolinha da sugestão principal, sem o nome.
@@ -482,12 +528,15 @@ const fila = [];
 let corrente = Promise.resolve(), emIntro = true, pendente = false;
 // Uma conversa de cada vez: a próxima só começa quando a anterior acaba.
 const conversa = fn => corrente = corrente.then(async () => {
+  await ultimaFala; // deixa terminar de ler o que ele disse andando
   conversando = true;
-  await fn();
+  // Um erro numa fala não pode calar ele pro resto do jogo.
+  try { await fn(); } catch (e) { console.error(e); }
   conversando = false; poseConversa = null;
 });
 
 function escolhe(o) {
+  if (fechaCartao) fechaCartao();
   if (emIntro || o.feito || pendente) return;
   if (o.menu) { SOM.pega(); return abreMenu(o.menu); }
   if (o.acao) return o.acao();
@@ -507,6 +556,7 @@ function escolhe(o) {
   });
 }
 function mandaParar() {
+  if (fechaCartao) fechaCartao();
   if (pulaFala) pulaFala();
   conversa(async () => { fila.length = 0; salva(); abreMenu('raiz'); await fala('heroi', 'Parei. E agora?'); });
 }
@@ -535,6 +585,7 @@ function responde(o, temFila) {
     case 'batizar': S.nome = o.nome; salva(); return { diz: `${o.nome}? Gostei! Agora eu sou ${o.nome}.`, menu: 'raiz' };
     case 'lembra': return { diz: S.achados.length < 3 ? 'Eu lembro do meu nome... e mais nada.' : 'Nada ainda. Mas quando vi aquelas pistas, me deu um arrepio, como se eu já conhecesse este lugar.' };
     case 'lugar': return { diz: S.achados.length >= ACHADOS.length ? 'Alguém esteve aqui antes de mim. E acho que ainda está.' : achou(1) ? 'A terra continua dentro da neblina. Pode ser ilha, pode ser a ponta de um continente.' : 'Vejo mar pra três lados. No norte tem uma neblina que não sai do lugar.' };
+    case 'tempo': return { diz: tempoAqui() };
     case 'inventario': {
       const t = Object.entries(S.inv).filter(([, n]) => n).map(([r, n]) => qtd(r, n));
       return { diz: t.length ? `Eu tenho ${lista(t)}.` : 'Não tenho nada. Só a tanguinha.', pose: t.length ? null : 'vergonha' };
@@ -614,7 +665,54 @@ function salva() { S.mapa = nos.map(n => [n.tipo, n.x, n.y, n.q, Math.round(n.vo
 const heroi = { dir: 'baixo', pose: 'parado', t: 0, ferramenta: null };
 const particulas = [], letreiros = [];
 let progresso = null;
-const solta = (txt, ic) => letreiros.push({ txt, ic, x: S.x, y: S.y - 42, v: 1.3 });
+const calmo = matchMedia('(prefers-reduced-motion: reduce)');
+const solta = (txt, ic) => { letreiros.push({ txt, ic, x: S.x, y: S.y - 42, v: 1.3 }); if (NOMES[ic]) voa(ic); };
+// O item sai da mão dele e voa até a mochila lá em cima.
+let voando = 0;
+function voa(r) {
+  const vai = $('mochila').querySelector(`[data-r=${r}]`) || $('mochila');
+  if (calmo.matches || voando > 5 || document.hidden) return;
+  const a = vai.getBoundingClientRect(), i = icone(r), x = heroi.sx - 16, y = heroi.sy - 40;
+  i.className = 'voa'; document.body.append(i); voando++;
+  i.animate([{ transform: `translate(${x}px, ${y}px) scale(1.2)` }, { transform: `translate(${x + (a.left - x) * .3}px, ${y - 50}px) scale(1.6)`, offset: .35 }, { transform: `translate(${a.left}px, ${a.top}px) scale(.9)` }], { duration: 750, easing: 'ease-in-out' }).finished.finally(() => { i.remove(); voando--; });
+}
+/* Comemoração: ele ergue o que conseguiu, com raios e confete. */
+let trofeu = null;
+function comemora(ic, som = 'viva') {
+  trofeu = { img: ICONES[ic] || [].concat(OBJ[ic]).pop(), t: 0, dura: 2.6 };
+  SOM[som](); lascas(S.x, S.y - 46, ['#ffd45c', '#ff6b4a', '#8cc152', '#6fb3e0', '#f39ac0'], 18);
+}
+function pintaTrofeu(hx, hy) {
+  const { img, t } = trofeu, k = Math.min(1, 24 / Math.max(img.width, img.height)), cresce = calmo.matches ? 1 : Math.min(1, t * 5) + Math.sin(Math.min(1, t * 3) * Math.PI) * .3;
+  const w = Math.round(img.width * k * cresce), h = Math.round(img.height * k * cresce), y = hy - 50 + (calmo.matches ? 0 : Math.round(Math.sin(t * 7) * 2));
+  ctx.fillStyle = '#ffe58a';
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + (calmo.matches ? 0 : t * 1.5); for (let d = 15; d < 21; d += 2) ctx.fillRect(Math.round(hx + Math.cos(a) * d), Math.round(y + Math.sin(a) * d), 2, 2); }
+  ctx.drawImage(img, Math.round(hx - w / 2), Math.round(y - h / 2), w, h);
+}
+// Cartão do que ele fez pela primeira vez. Os números vêm das regras do jogo.
+const CARTAO = {
+  bancada: ['Onde ele monta ferramentas e roupa.', ['Libera machado, picareta e roupa']],
+  machado: ['A primeira ferramenta de verdade!', ['2 madeiras por corte, antes era 1']],
+  picareta: ['Pedra nenhuma escapa.', ['2 pedras por batida, antes era 1', 'Agora dá pra tirar minério']],
+  roupa: ['Feita à mão, folha por folha.', ['Adeus, tanguinha']],
+  horta: ['Comida que cresce sozinha.', ['8 frutinhas por colheita', 'Regada, cresce no dobro da velocidade']],
+  fogueira: ['Luz, calor e jantar.', ['Libera o espetinho assado', 'Espetinho enche 45 de comida, frutinha enche 12']],
+  cabana: ['Um teto só dele.', ['Dorme na metade do tempo']],
+  fornalha: ['Agora a coisa ficou quente.', ['2 minérios e 1 madeira viram 1 barra de ferro']],
+  machadoF: ['Corta que é uma beleza.', ['3 madeiras por corte, antes eram 2']],
+  picaretaF: ['A melhor picareta da ilha.', ['3 pedras por batida, antes eram 2', '3 minérios por batida, antes era 1']],
+};
+let fechaCartao = null;
+function mostraCartao(c, diz, pose) {
+  $('cartaoSelo').textContent = c.selo; $('cartaoIcone').replaceChildren(icone(c.ic)); $('cartaoNome').textContent = c.nome[0].toUpperCase() + c.nome.slice(1); $('cartaoTexto').textContent = c.txt;
+  $('cartaoEfeitos').replaceChildren(...c.efeitos.map(x => { const e = document.createElement('li'); e.textContent = x; return e; }));
+  document.body.classList.add('comCartao'); $('cartao').hidden = false;
+  return new Promise(ok => {
+    const some = setTimeout(() => fechaCartao && fechaCartao(), 12000);
+    fechaCartao = () => { clearTimeout(some); fechaCartao = null; $('cartao').hidden = true; document.body.classList.remove('comCartao'); if (pulaFala) pulaFala(); ok(); };
+    fala('heroi', diz, pose).then(() => { poseConversa = 'feliz'; });
+  });
+}
 const estadoHorta = () => S.horta.t < 0 ? 'pronta pra plantar' : S.horta.t >= 40 ? 'pronta pra colher' : S.horta.regada ? 'crescendo' : 'precisa regar';
 const estagioHorta = () => S.horta.t < 0 ? 0 : S.horta.t >= 40 ? 3 : S.horta.t > 16 ? 2 : 1;
 
@@ -644,6 +742,10 @@ function trabalha(tf, dt, dura, pose, ferramenta) {
 }
 function lascas(x, y, cores, n = 6) { for (let i = 0; i < n; i++) particulas.push({ x, y, vx: (Math.random() - .5) * 60, vy: -30 - Math.random() * 40, v: .5, cor: sorteia(cores) }); }
 
+const COMENTA = {
+  fruta: ['Estão madurinhas!', 'Essas parecem doces.', 'Só comi uma no caminho.'], madeira: ['Meus braços vão ficar fortes!', 'Madeira da boa!', 'Abri um espaço ali.'],
+  pedra: ['Ufa, como pesa!', 'Essa aqui tem cara de sapo.', 'Dura que nem minha cabeça.'], fibra: ['Dá pra trançar um monte de coisa.', 'Coça um pouco, mas serve.'], minerio: ['Olha como brilha!', 'Isso vai virar ferro!'],
+};
 const melhor = f => S.tem[f + 'F'] ? f + 'F' : S.tem[f] ? f : null;
 const FAZ = {
   pegar(tf, dt) {
@@ -669,9 +771,9 @@ const FAZ = {
     n.q--; if (!n.q) { n.volta = T.volta; if (n.tipo !== 'arbusto') lascas(n.x, n.y - 8, ['#dba869', '#8cc152', '#c3cbc9'], 16); }
     S.inv[tf.r] += ganho; S.colhido[tf.r] = (S.colhido[tf.r] || 0) + ganho; tf.feito += ganho;
     S.energia = Math.max(0, S.energia - .7); alegra(-.35);
-    SOM.pega(); solta(`+${ganho}`, tf.r); ganhaXp(1);
+    SOM.pega(tf.r); solta(`+${ganho}`, tf.r); ganhaXp(1);
     if (tf.sempre && confereMissao()) conversa(() => fala('heroi', falaMissao(), 'feliz'));
-    return tf.feito >= tf.n && { diz: `Peguei ${qtd(tf.r, tf.feito)}!` };
+    return tf.feito >= tf.n && { diz: `Peguei ${qtd(tf.r, tf.feito)}! ${sorteia(COMENTA[tf.r])}`, festa: tf.r, pose: 'feliz' };
   },
   fazer(tf, dt) {
     const R = RECEITAS[tf.k];
@@ -690,7 +792,7 @@ const FAZ = {
     ganhaXp(R.repete ? 3 : 8); SOM.pronto(); lascas(l.x, l.y - 16, ['#ffd45c', '#fff', '#ff9b3d'], 14);
     if (--tf.resta > 0) return false;
     if (S.alvo && S.alvo.k === tf.k) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = true; }
-    return { diz: tf.k === 'roupa' ? 'Finalmente vestido! Adeus, tanguinha.' : `Pronto! Fiz ${tf.n > 1 ? qtd(tf.k, tf.n) : `${R.art} ${R.n}`}.`, pose: 'feliz' };
+    return { diz: tf.k === 'roupa' ? 'Finalmente vestido! Adeus, tanguinha.' : `Pronto! Fiz ${tf.n > 1 ? qtd(tf.k, tf.n) : `${R.art} ${R.n}`}.`, pose: 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
   },
   horta(tf, dt) {
     if (!S.tem.horta) return responde({ t: 'horta' });
@@ -700,19 +802,19 @@ const FAZ = {
     if (H.t >= 40) {
       if (!trabalha(tf, dt, 2, 'pegar')) return false;
       H.t = -1; H.regada = false; S.inv.fruta += 8; S.colheitas++; ganhaXp(6); solta('+8', 'fruta'); SOM.pega();
-      return { diz: 'Colhi 8 frutinhas da horta! Já dá pra plantar de novo.', pose: 'feliz' };
+      return { diz: 'Colhi 8 frutinhas da horta! Já dá pra plantar de novo.', pose: 'feliz', festa: 'fruta' };
     }
     if (H.t < 0) {
       if (!S.inv.fruta) return { diz: 'Preciso de uma frutinha pra usar de semente.', menu: [{ txt: 'Buscar frutinha e plantar', ordens: [{ t: 'pegar', r: 'fruta', n: 1 }, { t: 'horta' }] }], pergunta: 'Busco a semente?' };
       if (!trabalha(tf, dt, 2.2, 'pegar')) return false;
       S.inv.fruta--; H.t = 0; H.regada = false; ganhaXp(3);
-      return { diz: 'Plantei! Se eu regar, cresce no dobro da velocidade.' };
+      return { diz: 'Plantei! Se eu regar, cresce no dobro da velocidade.', pose: 'feliz', festa: 'broto' };
     }
     if (!H.regada) {
       if (Math.random() < dt * 14) particulas.push({ x: LUGAR.horta.x + (Math.random() - .5) * 50, y: LUGAR.horta.y - 34, vx: 0, vy: 10, v: .5, cor: '#9fe0f0' });
       if (!trabalha(tf, dt, 2, 'pegar')) return false;
       H.regada = true; ganhaXp(2);
-      return { diz: 'Reguei tudinho!' };
+      return { diz: 'Reguei tudinho! Cresce, plantinha!', pose: 'feliz', festa: 'broto' };
     }
     return { diz: `A horta está crescendo. Faltam uns ${Math.ceil(40 - H.t)} segundos.` };
   },
@@ -727,20 +829,22 @@ const FAZ = {
     const a = ACHADOS[tf.i];
     for (const [r, n] of Object.entries(a.da)) { S.inv[r] += n; solta(`+${n}`, r); }
     SOM.moeda(); ganhaXp(8); alegra(4); lascas(p.x, p.y - 10, ['#ffd45c', '#fff'], 12);
-    return { diz: a.txt, pose: 'susto' };
+    return { diz: a.txt, pose: 'susto', festa: 'lupa', cartao: { selo: `Pista ${S.achados.length} de ${ACHADOS.length}`, ic: a.img, nome: a.n, txt: a.txt, efeitos: [`Achou também ${lista(Object.entries(a.da).map(([r, n]) => qtd(r, n)))}`] } };
   },
   comer(tf, dt) {
     const r = tf.r || (S.inv.assado ? 'assado' : 'fruta');
     if (!S.inv[r]) return responde({ t: 'comer', r: tf.r });
+    tf.morde = (tf.morde || 0) + dt;
+    if (tf.morde > .36) { tf.morde = 0; SOM.morde(); lascas(S.x + 4, S.y - 30, ['#e0433c', '#ffb09c'], 3); }
     if (!trabalha(tf, dt, 1.1, 'comer')) return false;
-    S.inv[r]--; S.fome = Math.min(100, S.fome + (r === 'assado' ? 45 : 12)); alegra(r === 'assado' ? 10 : 1); SOM.pega();
-    return (S.fome > 85 || !S.inv[r]) && { diz: S.fome > 85 ? 'Que delícia. Barriga cheia!' : 'Comi tudo que tinha.' };
+    S.inv[r]--; S.fome = Math.min(100, S.fome + (r === 'assado' ? 45 : 12)); alegra(r === 'assado' ? 10 : 1); letreiros.push({ txt: 'Nhac!', x: S.x, y: S.y - 42, v: 1 });
+    return (S.fome > 85 || !S.inv[r]) && (S.fome > 85 ? { diz: sorteia(['Uau! Barriga cheia!', 'Que delícia! Tô cheinho!', 'Opa, escapou um arroto. Que comida boa!']), pose: 'feliz', festa: r, som: 'cheia' } : { diz: 'Hum, comi tudo que tinha. Cabia mais um pouquinho.' });
   },
   dormir(tf, dt) {
     tf.alvo = 'cabana';
     if (S.tem.cabana && !andaAte(tf, LUGAR.cabana.x, LUGAR.cabana.y + 24, dt)) return false;
     heroi.pose = 'dormir'; S.energia = Math.min(100, S.energia + dt * (S.tem.cabana ? 16 : 8)); progresso = S.energia / 100;
-    return S.energia >= 100 && { diz: 'Aah, dormi que nem uma pedra!' };
+    return S.energia >= 100 && { diz: 'Aah, dormi que nem uma pedra!', pose: 'feliz', festa: 'lua' };
   },
   dancar(tf, dt) {
     heroi.dir = 'baixo';
@@ -763,7 +867,7 @@ const FAZ = {
     if (Math.random() < .3) return { diz: 'Não achei nada, mas a vista é bonita.' };
     const r = sorteia(['fruta', 'madeira', 'pedra', 'fibra', 'moeda']), n = 2 + Math.floor(Math.random() * 3);
     S.inv[r] += n; solta(`+${n}`, r); SOM.moeda();
-    return { diz: `Olha! Achei ${qtd(r, n)} pelo caminho.` };
+    return { diz: `Olha! Achei ${qtd(r, n)} pelo caminho.`, pose: 'feliz', festa: r };
   },
   ir(tf, dt) {
     const p = { base: [BASE.x - 10, BASE.y + 26], neblina: [400, NEBLINA + 12], praia: [384, 412] }[tf.lugar];
@@ -775,17 +879,19 @@ const FAZ = {
     if (Math.random() < dt * 16) lascas(S.x + (Math.random() - .5) * 20, S.y - 6, ['#e8fbf4', '#7fd6d0'], 2);
     if (!trabalha(tf, dt, 3, 'feliz')) return false;
     S.energia = Math.min(100, S.energia + 12); alegra(12);
-    return { diz: 'Que água boa! Me deu um gás.' };
+    return { diz: 'Que água boa! Me deu um gás.', pose: 'feliz', festa: 'onda' };
   },
 };
 
 function atualiza(dt) {
   heroi.t += dt; relogio += dt;
+  if (trofeu && (trofeu.t += dt) > trofeu.dura) trofeu = null;
   for (const n of nos) { n.treme = Math.max(0, n.treme - dt); if (!n.q && (n.volta -= dt) <= 0) { if (n.tipo === 'arbusto') n.q = NOS.arbusto.max; else renasce(n); } }
   for (const p of particulas) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 190 * dt; p.v -= dt; }
   for (const l of letreiros) { l.y -= 16 * dt; l.v -= dt; }
   [particulas, letreiros].forEach(l => { for (let i = l.length; i--;) if (l[i].v <= 0) l.splice(i, 1); });
   if (emIntro) return;
+  passaTempo(dt);
   if (S.horta.t >= 0) S.horta.t += S.horta.regada ? dt : dt / 2;
   S.fome = Math.max(0, S.fome - dt * .12); alegra(-dt * (S.fome < 20 ? .2 : .06));
   if (conversando) return;
@@ -795,13 +901,15 @@ function atualiza(dt) {
   if (!fim) return;
   if (fila.shift().auto) return;
   const missao = confereMissao();
-  const pronto = alvoPronto();
+  const pronto = alvoPronto(), convite = pronto ? pergunta(S.alvo.k, S.alvo.n) : '', alvo = S.alvo;
+  if (fim.festa) comemora(fim.festa, fim.som || (fim.cartao ? 'novo' : 'viva'));
   if (fim.ficha) { fila.length = 0; mostraFicha(fim.ficha.k, fim.ficha.n, fim.ficha.pai); conversa(() => fala('heroi', fim.diz)); }
   else if (fim.menu) { fila.length = 0; abreMenu(fim.menu, fim.pergunta); conversa(() => fala('heroi', fim.diz)); }
   else if (!fila.length || missao || fim.pose || pronto) {
     if (!fila.length) abreMenu('raiz');
     conversa(async () => {
-      await fala('heroi', fim.diz + (pronto ? ' ' + pergunta(S.alvo.k, S.alvo.n) : ''), fim.pose);
+      if (fim.cartao) { await mostraCartao(fim.cartao, fim.diz, fim.pose); if (pronto && S.alvo === alvo) await fala('heroi', convite); }
+      else { const f = fala('heroi', fim.diz + (pronto && S.alvo === alvo ? ' ' + convite : ''), fim.pose); if (!fila.length || missao || pronto) await f; }
       if (missao && !pronto) await fala('heroi', falaMissao());
     });
   }
@@ -846,6 +954,7 @@ function poeBalao(el, x, cabeca) {
 function pinta() {
   if (!$('hud').hidden) $('painel').style.setProperty('--topo', Math.round($('estado').getBoundingClientRect().bottom + 10) + 'px');
   $('painel').style.setProperty('--pe', Math.round(10 + $('rodape').offsetHeight) + 'px');
+  $('calendario').style.top = Math.round((innerWidth <= 640 || innerHeight <= 520 ? $('hud') : $('blocoMissao')).getBoundingClientRect().bottom + 8) + 'px';
   medeArea(); marcaRolagem();
   const alvoY = S.y - 18 - (centroLivre() / esc - vh / 2), alvoX = S.x + (innerWidth / 2 - area.meio) / esc;
   cam.x += (alvoX - cam.x) * .12; cam.y += (alvoY - cam.y) * .12;
@@ -897,6 +1006,7 @@ function pinta() {
     const mx = x - ox, my = y - oy, a = (NEBLINA - my + Math.sin(mx / 23 + relogio * .5) * 7 + Math.sin(mx / 9 - relogio * .3) * 3) / 46;
     if (a > .06) { ctx.fillStyle = `rgba(226,238,236,${Math.min(.97, Math.round(a * 9) / 9)})`; ctx.fillRect(x, y, 6, 2); }
   }
+  pintaClima(ox, oy);
   for (const p of particulas) { ctx.fillStyle = p.cor; ctx.fillRect(Math.round(p.x) + ox, Math.round(p.y) + oy, 2, 2); }
   const hx = Math.round(S.x) + ox, hy = Math.round(S.y) + oy;
 
@@ -913,7 +1023,9 @@ function pinta() {
   if (pose === 'pensar') for (let i = 0; i < 3; i++) { ctx.fillStyle = CONTORNO_CSS; ctx.fillRect(hx - 9 + i * 7, hy - 53 - (Math.floor(relogio * 5) % 3 === i ? 3 : 0), 5, 5); ctx.fillStyle = '#fff'; ctx.fillRect(hx - 8 + i * 7, hy - 52 - (Math.floor(relogio * 5) % 3 === i ? 3 : 0), 3, 3); }
   if (progresso !== null && !conversando) { ctx.fillStyle = CONTORNO_CSS; ctx.fillRect(hx - 13, hy - 48, 26, 5); ctx.fillStyle = '#ffd45c'; ctx.fillRect(hx - 12, hy - 47, Math.round(24 * Math.min(1, progresso)), 3); }
 
-  poeBalao($('balao'), hx * esc, (hy - 36) * esc);
+  heroi.sx = hx * esc; heroi.sy = hy * esc;
+  if (trofeu) pintaTrofeu(hx, hy);
+  poeBalao($('balao'), hx * esc, (hy - (trofeu ? 72 : 36)) * esc);
   poeBalao($('vozceu'), hx * esc, (hy - 36) * esc);
   ctx.font = 'bold 9px Verdana, sans-serif';
   for (const l of letreiros) {
@@ -922,24 +1034,47 @@ function pinta() {
     [[-1, 0], [1, 0], [0, 1], [0, -1]].forEach(([a, b]) => ctx.fillText(l.txt, x + 2 + a, y + b)); ctx.fillStyle = '#fff'; ctx.fillText(l.txt, x + 2, y);
   }
 }
+const sombraNoite = criaTela(1, 1), sn = sombraNoite.getContext('2d');
+function pintaClima(ox, oy) {
+  const E = estacao(), a = escuro(), h = hora();
+  if (E.cor) { ctx.fillStyle = E.cor; ctx.fillRect(0, 0, vw, vh); }
+  if (!calmo.matches) for (let i = 0; i < E.q; i++) {
+    ctx.fillStyle = E.cai[i % E.cai.length];
+    ctx.fillRect(Math.round((hash(i, 1) * vw + Math.sin(relogio + i) * 8 - relogio * 6 % vw + vw) % vw), Math.round((hash(i, 2) * vh + relogio * (10 + hash(i, 3) * 12)) % vh), i % 3 ? 2 : 1, 2);
+  }
+  if (h > 5 && h < 7.5 || h > 16.5 && h < 20) { ctx.fillStyle = `rgba(255,120,60,${.2 * Math.sin((h < 12 ? (h - 5) / 2.5 : (h - 16.5) / 3.5) * Math.PI)})`; ctx.fillRect(0, 0, vw, vh); }
+  if (!a) return;
+  // Noite com buracos de luz: ele, o fogo e a casa.
+  sombraNoite.width = vw; sombraNoite.height = vh;
+  sn.fillStyle = `rgba(12,20,56,${.62 * a})`; sn.fillRect(0, 0, vw, vh); sn.globalCompositeOperation = 'destination-out';
+  const treme = calmo.matches ? 0 : Math.sin(relogio * 9) * 2, luzes = [[S.x, S.y - 18, 46, .55]];
+  if (S.tem.fogueira) luzes.push([LUGAR.fogueira.x, LUGAR.fogueira.y - 8, 84 + treme, 1]);
+  if (S.tem.fornalha) luzes.push([LUGAR.fornalha.x, LUGAR.fornalha.y - 10, 50 + treme, .9]);
+  if (S.tem.cabana) luzes.push([LUGAR.cabana.x, LUGAR.cabana.y - 10, 44, .7]);
+  for (const [x, y, r, f] of luzes) { const g = sn.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); g.addColorStop(0, `rgba(0,0,0,${f})`); g.addColorStop(1, 'rgba(0,0,0,0)'); sn.fillStyle = g; sn.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); }
+  ctx.drawImage(sombraNoite, 0, 0);
+}
 const CONTORNO_CSS = `rgb(${CONTORNO})`;
 
-let invPintado = '';
+let invPintado = '', invAntes = {};
 function pintaPainel() {
   // Se o objetivo está só esperando (horta crescendo), mostra o que dá pra tocar enquanto isso.
   const m = OBJETIVOS.find(o => !S.feitas[o.id] && o.passo()) || objetivoAtual(), p = m && m.prog && m.prog();
   $('missao').textContent = m ? m.txt + (p ? ` (${Math.min(p[0], p[1])}/${p[1]})` : '') : 'Tudo cumprido!';
   $('nivel').textContent = S.nivel;
+  $('calTxt').textContent = `Dia ${dia()}, ${Math.floor(hora())}h`; $('calEstacao').textContent = estacao().n;
+  const astro = noite() ? 'lua' : 'sol';
+  if ($('calIcone').dataset.k !== astro) { $('calIcone').dataset.k = astro; $('calIcone').replaceChildren(icone(astro)); }
   $('bXp').style.width = S.xp / xpDoNivel(S.nivel) * 100 + '%'; $('bFome').style.width = S.fome + '%'; $('bEnergia').style.width = S.energia + '%'; $('bFeliz').style.width = S.feliz + '%'; $('bFeliz').parentNode.classList.toggle('baixa', S.feliz < 25);
   $('bFome').parentNode.classList.toggle('baixa', S.fome < 25); $('bEnergia').parentNode.classList.toggle('baixa', S.energia < 25);
   const chave = JSON.stringify([S.inv, S.tem]);
   if (chave !== invPintado) {
     invPintado = chave;
     const itens = Object.entries(S.inv).filter(([r, n]) => n || ['fruta', 'madeira', 'pedra'].includes(r)).map(([r, n]) => {
-      const e = document.createElement('li'); e.title = NOMES[r][1]; e.append(icone(r), String(n)); return e;
+      const e = document.createElement('li'); e.title = NOMES[r][1]; e.dataset.r = r; if (n > (invAntes[r] ?? n)) e.className = 'pulo'; e.append(icone(r), String(n)); return e;
     });
     ['machado', 'picareta'].map(melhor).filter(Boolean).forEach(f => { const e = document.createElement('li'); e.title = RECEITAS[f].n; e.className = 'ferramenta'; e.append(icone(f)); itens.push(e); });
-    $('mochila').replaceChildren(...itens);
+    $('mochila').replaceChildren(...itens); invAntes = { ...S.inv };
   }
   pintaMenu();
 }
@@ -980,12 +1115,14 @@ async function intro() {
   comecaJogo('O que você quer que eu faça primeiro?');
 }
 function comecaJogo(texto) {
-  emIntro = false; heroi.pose = 'parado'; $('painel').hidden = false; $('hud').hidden = false;
+  emIntro = false; heroi.pose = 'parado'; $('painel').hidden = false; $('hud').hidden = false; $('calendario').hidden = false;
   abreMenu('raiz'); pintaPainel(); salva();
   conversa(() => fala('heroi', texto));
 }
 function inicia(continuar) {
   audio = new (window.AudioContext || window.webkitAudioContext)();
+  // O celular só libera a voz se a primeira fala sair do toque no botão.
+  if (narra && window.speechSynthesis) { achaVoz(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); }
   $('inicio').hidden = true;
   if (continuar) { S = Object.assign(novoEstado(), JSON.parse(localStorage.getItem('ilha'))); if (S.mapa) nos.splice(0, nos.length, ...S.mapa.map(([tipo, x, y, q, volta]) => ({ tipo, x, y, q, volta, treme: 0 }))); cam = { x: S.x, y: S.y }; comecaJogo('Voz do céu! Você voltou! O que eu faço?'); }
   else intro();
@@ -997,6 +1134,7 @@ $('continuar').hidden = !localStorage.getItem('ilha');
 $('pular').onclick = pulaIntro;
 $('recolhe').onclick = () => { aberto = !aberto; if (!aberto) menuAtual = MENUS.raiz; pintaMenu(); };
 $('parar').onclick = mandaParar;
+$('cartaoOk').onclick = () => fechaCartao && fechaCartao();
 document.querySelectorAll('#quanto button').forEach(b => b.onclick = () => {
   quanto = b.value === 'sempre' ? 'sempre' : +b.value;
   document.querySelectorAll('#quanto button').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -1004,12 +1142,37 @@ document.querySelectorAll('#quanto button').forEach(b => b.onclick = () => {
 });
 function abreDiario() {
   const li = (l, el) => el.replaceChildren(...l.map(([a, b]) => { const e = document.createElement('li'); if (b) { const s = document.createElement('strong'); s.textContent = a; e.append(s, b); } else e.textContent = a; return e; }));
+  $('diarioTempo').textContent = tempoAqui();
   li(S.achados.length ? S.achados.map(i => [ACHADOS[i].n, ACHADOS[i].txt]) : [['Nenhuma pista ainda. Mande procurar uma!']], $('pistas'));
   li([['O que aconteceu com ele?'], ['Por que ele veio parar aqui?'], ...PERGUNTAS_ABERTAS.filter(([, i]) => achou(i))].map(([a]) => [a]), $('perguntas'));
   $('diario').showModal();
 }
 $('fechaDiario').onclick = () => $('diario').close();
-function trocaSom() { vozLigada = !vozLigada; if (!vozLigada && window.speechSynthesis) speechSynthesis.cancel(); pintaMenu(); }
+function trocaSom() { vozLigada = !vozLigada; localStorage.setItem('ilhaSom', vozLigada ? 'sim' : 'nao'); pintaMenu(); }
+let auto = localStorage.getItem('ilhaAuto') === 'sim', esperaAuto = 0;
+function trocaAuto() {
+  auto = !auto; localStorage.setItem('ilhaAuto', auto ? 'sim' : 'nao'); esperaAuto = 0;
+  if (auto) abreMenu('raiz'); else pintaMenu();
+}
+$('autoPara').onclick = trocaAuto;
+// Faz o que um jogador faria: resolve a ficha aberta ou toca na primeira sugestão, com pausa pra dar tempo de ver.
+function jogaSozinho(dt) {
+  if (!auto || $('diario').open || $('galeria').open) return;
+  if (fechaCartao) { if ((esperaAuto += dt) > 5) { esperaAuto = 0; fechaCartao(); } return; }
+  if (fila.length || conversando || pendente || quemFala) { esperaAuto = 0; return; }
+  if ((esperaAuto += dt) < 1.4) return;
+  esperaAuto = 0;
+  const b = S.alvo && [$('fichaVai'), ...$('fichaLista').querySelectorAll('button')].find(x => !x.hidden && !x.disabled);
+  if (b) return b.click();
+  if (S.alvo) fechaFicha();
+  escolhe(sugestao());
+}
+function trocaNarra() {
+  narra = !narra; localStorage.setItem('ilhaNarra', narra ? 'sim' : 'nao');
+  if (!narra && window.speechSynthesis) speechSynthesis.cancel();
+  pintaMenu();
+  if (narra) conversa(() => fala('heroi', 'Bip bop! Agora eu falo.'));
+}
 $('verSprites2').onclick = abreGaleria;
 $('comRoupa').onchange = abreGaleria;
 $('fechaGaleria').onclick = () => $('galeria').close();
@@ -1028,6 +1191,7 @@ let antes = performance.now(), contaPainel = 0, contaSalva = 0;
 requestAnimationFrame(function quadro(agora) {
   const dt = Math.min(.05, (agora - antes) / 1000); antes = agora;
   atualiza(dt); pinta();
+  if (!emIntro) jogaSozinho(dt);
   if ((contaSalva += dt) > 3 && !emIntro) { contaSalva = 0; salva(); }
   if ((contaPainel += dt) > .25 && !emIntro) { contaPainel = 0; pintaPainel(); }
   requestAnimationFrame(quadro);
