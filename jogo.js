@@ -2350,6 +2350,13 @@ function pintaMapinha() {
   if (!longe()) ponto(S.x, S.y, Math.floor(relogio * 2) % 2 && !calmo.matches ? 8 : 6, '#ff5a4d');
 }
 $('mapinha').onclick = () => { $('mapinha').classList.toggle('grande'); };
+// As barras mudam um tiquinho quatro vezes por segundo. Com a transição do CSS ligada o tempo todo, o navegador
+// refazia a página inteira a cada quadro; agora passo miúdo vai direto e só o pulo grande (comer, beber) desliza.
+const largura = {};
+function larga(id, v) {
+  const t = Math.round(v * 2) / 2, antes = largura[id]; if (t === antes) return;
+  const e = $(id); largura[id] = t; e.style.transition = antes === undefined || Math.abs(t - antes) > 2 ? '' : 'none'; e.style.width = t + '%';
+}
 function pintaPainel() {
   $('mapinha').hidden = $('calendario').hidden; { // celular deitado: embaixo do dia não cabe, então ele vai pro lado do objetivo
     const cal = $('calendario').getBoundingClientRect(), mis = $('blocoMissao').getBoundingClientRect(), lado = innerHeight < 480 && innerWidth > innerHeight;
@@ -2363,9 +2370,9 @@ function pintaPainel() {
   $('calTxt').textContent = `Dia ${dia()}, ${Math.floor(hora())}h`; $('calEstacao').textContent = S.estacaoVista > Math.floor((dia() - 1) / DIAS_ESTACAO) * 2 ? estacao().n : '';
   const astro = noite() ? 'lua' : 'sol';
   if ($('calIcone').dataset.k !== astro) { $('calIcone').dataset.k = astro; $('calIcone').replaceChildren(icone(astro)); }
-  $('bXp').style.width = S.xp / xpDoNivel(S.nivel) * 100 + '%'; $('bFome').style.width = S.fome + '%'; $('bSede').style.width = S.sede + '%'; $('bSede').parentNode.classList.toggle('baixa', S.sede < 25); $('bEnergia').style.width = S.energia + '%'; $('bFeliz').style.width = S.feliz + '%'; $('bFeliz').parentNode.classList.toggle('baixa', S.feliz < 25);
+  larga('bXp', S.xp / xpDoNivel(S.nivel) * 100); larga('bFome', S.fome); larga('bSede', S.sede); $('bSede').parentNode.classList.toggle('baixa', S.sede < 25); larga('bEnergia', S.energia); larga('bFeliz', S.feliz); $('bFeliz').parentNode.classList.toggle('baixa', S.feliz < 25);
   $('bFome').parentNode.classList.toggle('baixa', S.fome < 25); $('bEnergia').parentNode.classList.toggle('baixa', S.energia < 25);
-  acertaBau(); $('bVida').style.width = S.vida + '%'; $('bVida').parentNode.classList.toggle('baixa', S.vida < 40); $('bVida').parentNode.classList.toggle('caindo', !emIntro && fraqueza() > 0 && S.vida > 0);
+  acertaBau(); larga('bVida', S.vida); $('bVida').parentNode.classList.toggle('baixa', S.vida < 40); $('bVida').parentNode.classList.toggle('caindo', !emIntro && fraqueza() > 0 && S.vida > 0);
   const chave = JSON.stringify([S.inv, S.tem, S.bau, S.uso]);
   if (chave !== invPintado) {
     invPintado = chave;
