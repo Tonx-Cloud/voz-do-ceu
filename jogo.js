@@ -160,7 +160,7 @@ const LUGAR = {
   galpaoChao: { x: 494, y: 352 }, galpaoEsteio: { x: 494, y: 352 }, galpao: { x: 494, y: 352 },
 };
 const novoEstado = () => ({
-  nome: '', inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, argila: 0, cobre: 0, estanho: 0, couro: 0, pele: 0, couroC: 0, lasca: 0, corda: 0, carvao: 0, cobreB: 0, bronze: 0, caldo: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, carneD: 0, mariscada: 0, sal: 0, elixir: 0, soro: 0, algodao: 0, pano: 0, mandioca: 0, pao: 0, bambu: 0, tabua: 0, farinha: 0, farofa: 0 }, roda: 0, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
+  nome: '', broto: null, inv: { fruta: 0, madeira: 0, pedra: 0, fibra: 0, minerio: 0, argila: 0, cobre: 0, estanho: 0, couro: 0, pele: 0, couroC: 0, lasca: 0, corda: 0, carvao: 0, cobreB: 0, bronze: 0, caldo: 0, assado: 0, agua: 0, peixe: 0, carne: 0, peixeA: 0, carneA: 0, carneD: 0, mariscada: 0, sal: 0, elixir: 0, soro: 0, algodao: 0, pano: 0, mandioca: 0, pao: 0, bambu: 0, tabua: 0, farinha: 0, farofa: 0 }, roda: 0, bau: {}, uso: {}, vida: 100, limpas: [], colhido: {},
   tem: {}, gente: {}, viu: {}, estrago: {}, vezCena: {}, pediu2: {}, am: null, fez: {}, viagens: {}, sabe: { bancada: true, machado: true, lanca: true, lasca: true, corda: true, fogueira: true, abrigo: true }, nivel: 1, xp: 0, pontos: 6,
   fome: 60, sede: 62, dele: { fome: 70, sede: 70 }, agua: 0, avisouAgua: false, achouRio: false, cru: 0, diaCru: null, idasRio: 0, ditas: {}, visto: Array(20).fill(0), incuba: 0, ferido: 0, virose: 0, viroses: 0, enjoo: 0, moita: 0, refeicoes: 0, cacadas: 0, covo: { t: 0, n: 0 }, energia: 90, feliz: 45, ultimaDanca: '', feitas: {}, achados: [], reliquias: {}, horta: { t: -1, regada: false }, colheitas: 0, x: 384, y: 404, alvo: null, tempo: 80, sonhos: 0, ultimoSonho: 0, viuPreguica: false, estacaoVista: 0, aulas: {}, pediu: '', durDia: DIA,
 });
@@ -541,9 +541,9 @@ const fina = n => n.tipo === 'arvore' && (n.x * 7 + n.y * 13) % 3 === 0;
 const sobraFina = (n, g) => fina(n) && ajuda() && viu('vara_cai') ? Math.floor(g / 2) + (g & n.q & 1) : 0;
 // O lugar mais perto onde nada tampa ele: nem copa de árvore, nem parede, nem moita.
 // largo: quanto espaço livre ele precisa à direita. desde: a que distância começa a procurar.
-function lugarAberto(largo = 0, desde = 0) {
-  const coisas = [...nos.filter(existe).map(n => [n.x, n.y, OBJ[n.tipo]]), ...Object.keys(LUGAR).filter(k => (S.tem[k] || k === 'varal' && S.varal || k === 'tanque' && S.tanque) && !(k === 'abrigo' && S.tem.cabana)).map(k => [LUGAR[k].x, LUGAR[k].y, [].concat(OBJ[k] || PORTE_RODA)[0]])];
-  const livre = (x, y) => altura(x, y) > .08 && !noRio(x, y, 34) && coisas.every(([cx, cy, im]) => Math.abs(cx - x) > im.width / 2 + 26 || cy < y - 16 || cy - im.height > y + 14), aberto = (x, y) => livre(x, y) && (!largo || livre(x + largo / 2, y) && livre(x + largo, y));
+function lugarAberto(largo = 0, desde = 0, chao = .08) {
+  const coisas = [...nos.filter(n => existe(n) && !(largo && (NOS[n.tipo].solto || n.tipo === 'capim'))).map(n => [n.x, n.y, OBJ[n.tipo]]), ...Object.keys(LUGAR).filter(k => (S.tem[k] || k === 'varal' && S.varal || k === 'tanque' && S.tanque) && !(k === 'abrigo' && S.tem.cabana)).map(k => [LUGAR[k].x, LUGAR[k].y, [].concat(OBJ[k] || PORTE_RODA)[0]])];
+  const livre = (x, y) => altura(x, y) > chao && !noRio(x, y, 34) && coisas.every(([cx, cy, im]) => Math.abs(cx - x) > im.width / 2 + 26 || cy < y - 16 || cy - im.height > y + 14), aberto = (x, y) => livre(x, y) && (!largo || livre(x + largo / 2, y) && livre(x + largo, y));
   for (let d = desde; d < 420; d += 14) for (let i = 0; i < 16; i++) {
     const g = i * Math.PI / 8, x = Math.round(S.x + Math.cos(g) * d), y = Math.round(S.y + Math.sin(g) * d * .8);
     if (x > 50 && x < L - 50 && y > NEBLINA + 60 && y < A - 40 && aberto(x, y)) return [x, y];

@@ -317,6 +317,7 @@ function poeNaCena(cena, sombra, ox, oy) {
   // A pegada do gato, maior e mais funda, em cima da pegada deles.
   if (viu('sabre_segue') || fila[0] && fila[0].id === 'sabre_segue') if (!viu('sabre_luta')) cena.push({ y: -1e3, f: () => { const [x, y] = [SAIDA_MATA[0] + ox, SAIDA_MATA[1] + oy], c = (a, b, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a), Math.round(y + b), w, h); }; for (let i = 0; i < 5; i++) { c(-22 + i * 14, -17 + i % 2 * 6, 4, 6, '#c9a870'); c(-24 + i * 15, -16 + i % 2 * 7, 7, 5, '#8a6a45'); for (const d of [0, 3, 6]) c(-25 + i * 15 + d, -19 + i % 2 * 7, 2, 2, '#8a6a45'); } } });
   if (S.presa === 2) cena.push({ y: LUGAR.cabana.y + .07, f: () => ctx.drawImage(OBJ.presa, LUGAR.cabana.x + 12 + ox, LUGAR.cabana.y - 33 + oy, 11, 15) });
+  if (S.broto && S.tempo - S.broto.t > DIA) cena.push({ y: S.broto.y, f: () => ctx.drawImage(OBJ.broto[S.tempo - S.broto.t > 3 * DIA ? 1 : 0], S.broto.x - 10 + ox, S.broto.y - 24 + oy) });
   if (fila[0] && fila[0].coisas) for (const o of Object.values(fila[0].coisas)) { if (!o) continue; if (o.mexe) o.mexe(); cena.push({ y: o.y, f: () => ctx.drawImage(o.im, Math.round(o.x - o.im.width / 2) + ox, Math.round(o.y - o.im.height + 2 - (o.alto || 0)) + oy) }); }
   if (!temAmigo() || amigo.some) return;
   if (fila[0] && fila[0].dentro) return; // já está desenhado na cama, dentro da cabana
@@ -384,6 +385,15 @@ OBJ.lajota = [0, 1].map(furo => desenho(30, 11, ({ r, bola }) => { bola(14, 6, 1
 OBJ.seixoEmPe = desenho(11, 14, ({ r, bola }) => { bola(5, 6, 3, 5, PEDRA); r(4, 3, 1, 3, '#e9eeee'); });
 OBJ.seixoAberto = desenho(20, 12, ({ r }) => { r(2, 3, 5, 7, '#647178'); r(4, 3, 3, 7, '#e9eeee'); r(6, 4, 1, 6, '#c3cbc9'); r(11, 3, 5, 7, '#647178'); r(11, 3, 3, 7, '#e9eeee'); r(8, 8, 2, 2, '#dfe5e3'); r(17, 8, 1, 2, '#dfe5e3'); });
 OBJ.folhinha = [0, 1].map(cortada => desenho(16, 9, ({ r }) => { const d = cortada ? 2 : 0; r(3 - d, 3, 5, 3, '#5d9a40'); r(4 - d, 2, 4, 1, '#8cc152'); r(8 + d, 3, 4, 3, '#5d9a40'); r(8 + d, 2, 3, 1, '#8cc152'); r(12 + d, 4, 1, 1, '#7b4f30'); }));
+const cutiaViva = b => b.k === 'cutia' && !b.some && !b.caido && !(b.volta > 0);
+OBJ.cutia = Object.fromEntries([['dir', 0, 0], ['esq', 1, 0], ['dirCheia', 0, 1], ['esqCheia', 1, 1], ['cava', 0, 2]].map(([k, vira, modo]) => [k, desenho(24, 17, ({ r: R, bola: B }) => {
+  const r = (x, y, w, h, c) => R(vira ? 24 - x - w : x, y, w, h, c), b = modo === 2 ? 3 : 0;
+  B(vira ? 14 : 9, 8, 7, 5, ['#c98550', '#a8622f', '#7b4320']); r(14, 4 + b, 7, 7, '#a8622f'); r(14, 4 + b, 7, 2, '#c98550'); r(15, 1 + b, 3, 3, '#7b4320'); r(18, 6 + b, 1, 2, '#1d1418'); r(20, 7 + b, 2, 2, '#5a3018');
+  r(5, 12, 3, 4, '#5a3018'); r(13, 12, 3, 4, '#5a3018'); r(1, 8, 2, 2, '#7b4320'); if (modo === 1) { r(15, 8, 5, 4, '#c98550'); r(20, 8, 3, 3, '#d8344a'); r(20, 8, 1, 1, '#ff9aa6'); } if (modo === 2) r(17, 13, 4, 3, '#5a3018');
+})]));
+OBJ.lanche = desenho(18, 9, ({ r }) => { [[2, 3], [7, 2], [12, 3]].forEach(([x, y]) => { r(x, y, 4, 4, '#d8344a'); r(x, y, 2, 1, '#ff9aa6'); r(x + 1, y - 1, 1, 1, '#5d9a40'); }); });
+OBJ.buraco = [0, 1, 2].map(k => desenho(26, 12, ({ r, bola }) => { if (k === 1) { r(3, 5, 20, 5, '#8a6238'); r(6, 6, 14, 3, '#3b2430'); } else { bola(13, 8, 9, 3, ['#a87a48', '#8a6238', '#6b4a2c']); r(8, 5, 2, 1, '#6b4a2c'); r(15, 6, 3, 1, '#6b4a2c'); if (k === 2) { r(11, 4, 5, 3, '#6d4229'); r(12, 4, 2, 1, '#a06f45'); } } }));
+OBJ.broto = [0, 1].map(k => desenho(20, 26, ({ r, bola }) => { bola(10, 23, 6, 2, ['#a87a48', '#8a6238', '#6b4a2c']); if (!k) { r(9, 18, 2, 4, '#5d9a40'); r(6, 16, 3, 2, '#8cc152'); r(11, 15, 3, 2, '#8cc152'); } else { r(9, 9, 2, 13, '#7b4f30'); bola(6, 11, 4, 3, FOLHA); bola(14, 9, 4, 3, FOLHA); bola(10, 5, 4, 4, FOLHA); r(9, 3, 2, 1, '#b4dc72'); } }));
 // Do vergão pra esquerda (0) até puxada no chão (7). No 3 ela está em pé, e é assim que aparece no mapa.
 OBJ.vara = [-26, -16, -7, 0, 9, 19, 29, 40].map((d, i) => desenho(112, 70, ({ r, bola }) => {
   const h = [40, 46, 49, 50, 48, 43, 36, 22][i], X = q => 56 + d * q * q, Y = q => 66 - h * (q + (1 - q) * q * .35 * Math.min(1, Math.abs(d) / 20));
@@ -445,6 +455,24 @@ const MISSOES = [
       faz(tf => { tf.dele = null; amigo.ir = { x: x + 78, y: y + 4 }; poe(7); SOM.rosna(); }), { espera: .35 }, faz(tf => { SOM.bate(); folhas(40, 12); lascas(x + 44, y - 4, FOLHA, 12); tf.coisas = { toco: { im: OBJ.tocoFino, x, y: y + 1 }, caida: { im: OBJ.varaCaida, x: x + 32, y: y + 2 } }; }), { espera: .5 }, faz(() => { heroi.dir = 'dir'; }),
       diz('vara_cai'), faz(tf => { const g = { B: 4, P: 3 }[melhor('machado').slice(-1)] || 2, q = Math.ceil(g * 4.5); n.q = 0; n.volta = NOS.arvore.volta; S.inv.madeira += q; S.colhido.madeira = (S.colhido.madeira || 0) + q; solta(`+${q}`, 'madeira'); SOM.pega('madeira'); S.viu.vara_solta = S.viu.vara_cai = S.tempo; })];
   } },
+  // Ela enterra pra depois e esquece uma parte. Quem ganha com o esquecimento é a árvore, e ele descobre isso sozinho.
+  { id: 'cutia_furto', ok: () => S.nivel >= 3 && S.tempo > DIA && S.inv.fruta >= 3 && hora() > 6 && hora() < 12 && S.fome > 30 && S.sede > 35 && bichos.some(cutiaViva), passos: () => {
+    const [x, y] = lugarAberto(130, 0, .26), P = x + 22, T = x + 116, c = { im: OBJ.cutia.esq, x: x + 190, y: y + 3 }, anda = (de, ate, p) => { c.x = de + (ate - de) * p; c.alto = Math.abs(Math.sin(p * Math.abs(ate - de) / 7)) * 3; };
+    const cava = p => { c.im = OBJ.cutia.cava; c.alto = Math.abs(Math.sin(p * 24)) * 2; if (Math.random() < .25) lascas(T + 6, y, ['#6b4a2c', '#8a6238'], 2); }, buraco = (tf, k) => { tf.coisas.buraco = { im: OBJ.buraco[k], x: T + 12, y: y + 1 }; };
+    const abre = q => [faz(tf => { c.im = OBJ.cutia.esq; tf.coisas.fuga = null; const de = c.x; c.mexe = null; tf.foge = de; }), anima(1.1, (p, tf) => { anda(tf.foge, T + 58, p); c.im = OBJ.cutia.dir; heroi.dir = 'dir'; }, () => { c.im = OBJ.cutia.esq; c.alto = 0; }), sozinho(T - 8, y), { trab: [2.2, 'pegar', null, 'dir'] }, faz(tf => { buraco(tf, q ? 2 : 1); S.inv.fruta += q ? 3 : 6; solta(`+${q ? 3 : 6}`, 'fruta'); SOM.pega(); lascas(T + 12, y - 3, ['#6b4a2c', '#8a6238', '#d8344a'], 12); })];
+    return [
+      faz(tf => { tf.coisas = { laje: { im: OBJ.lajota[0], x: P, y: y + 1 } }; }), sozinho(x, y), { trab: [.8, 'pegar', null, 'dir'] }, faz(tf => { S.inv.fruta -= 3; tf.coisas.lanche = { im: OBJ.lanche, x: P, y: y + 1.1, alto: 6 }; SOM.pega(); }),
+      sozinho(x - 34, y + 2), faz(tf => { bichos.filter(b => cutiaViva(b) && (naTela(b) || Math.abs(b.x - x) < 260)).forEach(b => { b.volta = 60; }); tf.coisas.cutia = c; }),
+      anima(1.9, p => { Object.assign(heroi, { pose: 'pegar', dir: 'esq' }); c.im = OBJ.cutia.esq; anda(x + 190, P + 17, p); }), faz(tf => { tf.coisas.lanche = null; c.im = OBJ.cutia.esqCheia; c.alto = 0; SOM.morde(); }), anima(.5, () => { Object.assign(heroi, { pose: 'pegar', dir: 'esq' }); }),
+      anima(1.2, p => { Object.assign(heroi, { pose: 'pegar', dir: 'esq' }); c.im = OBJ.cutia.dirCheia; anda(P + 17, x + 92, p); }), faz(() => { c.im = OBJ.cutia.esqCheia; c.alto = 0; }),
+      sozinho(x, y), diz('cutia_furto', 0, 1), faz(() => { heroi.dir = 'dir'; }), diz('cutia_furto', 1, 2), anima(2, p => { Object.assign(heroi, { pose: 'andar', dir: 'dir' }); S.x = x + 52 * p; c.im = OBJ.cutia.dirCheia; anda(x + 92, T, Math.min(1, p * 1.7)); if (p > .6) cava(p); }),
+      anima(1.8, p => { heroi.dir = 'dir'; cava(p); }), faz(tf => { buraco(tf, 0); c.im = OBJ.cutia.esq; c.alto = 0; c.x = T; }), diz('cutia_furto', 2), faz(() => focaEm(() => ({ x: x + 80, y: y + 4 }), 5)), { espera: .8 },
+      { decide: 'E o cofre dela?', opcoes: [
+        ['Cavar tudo', 'mais frutinha agora', .4, () => [...abre(0), diz('cutia_tudo'), faz(() => { S.viu.cutia_tudo = S.tempo; })]],
+        ['Deixar metade', 'metade fica pra ela', .6, () => [...abre(1), diz('cutia_metade'), faz(() => { S.viu.cutia_metade = S.tempo; S.broto = { x: T + 12, y: y + 1, t: S.tempo }; })]]] }];
+  } },
+  { id: 'cutia_broto', ok: () => !!S.broto && S.tempo - S.broto.t > 3 * DIA && claro() && !tardeAgora() && S.sede > 35, passos: () => { const { x, y } = S.broto; return [sozinho(x - 30, y + 3), faz(() => { heroi.dir = 'dir'; }), diz('cutia_broto'),
+    faz(() => { S.broto = null; nos.push({ tipo: 'arbusto', x: Math.round(x), y: Math.round(y), q: 0, volta: DIA, treme: 0 }); lascas(x, y - 14, FOLHA, 14); SOM.viva(); })]; } },
 ];
 const HISTORIA = [
   ...MISSOES,
@@ -570,6 +598,10 @@ function encena(tf, dt) {
     if (!ele) Object.assign(amigo, amigo.ir); if (amigo.ir || tf.id === 'amigo_grito') heroi.dir = amigo.x > S.x ? 'dir' : 'esq'; tf.onde = null; tf.anda = 0;
   } else if (p.diz) { // a conversa começa um instante depois: sem esperar, o passo seguinte passava na frente
     if (!tf.fala) { tf.fala = 1; conversa(() => cenaGente(...p.diz)).then(() => { tf.fala = 2; }); }
+    if (tf.fala < 2) return false; tf.fala = 0;
+  }
+  else if (p.decide) {
+    if (!tf.fala) { tf.fala = 1; conversa(() => decide(p.decide, p.opcoes).then(i => { tf.passos.splice(tf.i + 1, 0, ...p.opcoes[i][3]()); tf.fala = 2; })); }
     if (tf.fala < 2) return false; tf.fala = 0;
   }
   else if (p.faz) p.faz(tf);
