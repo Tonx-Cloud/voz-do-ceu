@@ -169,10 +169,10 @@ function colheAmigo(r, dt) {
   const dura = tipo ? (r === 'fibra' || r === 'fruta' || unha ? 1 : 1.3) : tem ? 5 : 9; amigo.trab = (amigo.trab || 0) + dt * (S.tem.camaA ? 1.25 : 1);
   amigo.pose = tem ? !tipo && amigo.trab > dura - .7 ? 'fincar' : pose : 'pegar'; amigo.ferr = tem ? ferr : null;
   if (amigo.trab < dura) return 0;
-  amigo.trab = 0;
+  amigo.trab = 0; const mais = tem && tipo ? sobraFina(amigo.no, 2) : 0;
   if (unha) { nos.splice(nos.indexOf(amigo.no), 1); amigo.no.q = 0; }
   else if (tipo) { amigo.no.treme = .2; amigo.no.q--; if (!amigo.no.q) amigo.no.volta = NOS[amigo.no.tipo].volta; }
-  return tem && tipo ? 2 : 1;
+  return (tem && tipo ? 2 : 1) + mais;
 }
 const guardaDele = (r, n) => { S.inv[r] += n; if (S.tem.bau) S.bau[r] = (S.bau[r] || 0) + n; letreiros.push({ txt: `+${n}`, ic: r, x: amigo.x, y: amigo.y - 44, v: 1.6 }); };
 // A ordem do jogador é dos dois: com dois itens na lista, cada um pega um; com um só, os dois vão nele.
@@ -247,7 +247,7 @@ const AFAZERES = {
   rega: [() => S.tem.horta && S.tem.cabaca && S.horta.t >= 0 && S.horta.t < 34 && !S.horta.regada, 'horta', 2, 'regar', null, () => { S.horta.regada = true; }],
   assa: [() => S.tem.fogueira && !quebrou('fogueira') && S.inv.peixe > 0 && S.inv.peixeA < 4, 'fogueira', 4, 'assar', 'peixeA', () => { S.inv.peixe--; guardaDele('peixeA', 1); }],
   corda: [() => S.tem.bancada && !quebrou('bancada') && S.inv.fibra >= 14 && S.inv.corda < 4, 'bancada', 4, 'tecer', null, () => { S.inv.fibra -= 3; guardaDele('corda', 1); }],
-  lasca: [() => S.tem.bancada && !quebrou('bancada') && S.inv.pedra >= 14 && S.inv.lasca < 4, 'bancada', 4, 'martelar', 'martelo', () => { S.inv.pedra--; guardaDele('lasca', 1); }],
+  lasca: [() => S.tem.bancada && !quebrou('bancada') && S.inv.pedra >= 14 && S.inv.lasca < 4, 'bancada', 4, 'martelar', 'martelo', () => { S.inv.pedra--; guardaDele('lasca', rende('lasca')); }],
 };
 function fazAfazer(dt) {
   const f = fila[0], ocupado = k => f && (f.t === k || f.t === 'covo');
@@ -273,9 +273,10 @@ function mexeAmigo(dt) {
   amigo.t += dt; amigo.some = false;
   if (!temAmigo()) return;
   if (fila[0] && (fila[0].palco || fila[0].longe && fila[0].dois)) return;
-  if (cenaAtiva && conversando) { amigo.pose = 'parado'; amigo.ferr = null; if (Math.abs(S.x - amigo.x) > 14) amigo.dir = S.x > amigo.x ? 'dir' : 'esq'; else amigo.dir = 'baixo'; return; }
+  const D = fila[0] && fila[0].dele; // o que ele faz com as mãos enquanto o outro fala
+  if (cenaAtiva && conversando) { amigo.pose = 'parado'; amigo.ferr = null; if (D && D.pose) Object.assign(amigo, { pose: D.pose, dir: D.dir, ferr: D.ferr || null }); else if (Math.abs(S.x - amigo.x) > 14) amigo.dir = S.x > amigo.x ? 'dir' : 'esq'; else amigo.dir = 'baixo'; return; }
   amigo.ferr = null; amigo.mao = false; amigo.quadro = null;
-  if (amigo.ir) { if (levando) { amigo.pose = 'andar'; amigo.dir = 'esq'; return; } if (andaAmigo(amigo.ir.x, amigo.ir.y, dt, fila[0] && fila[0].corre ? 104 : 74)) { amigo.pose = 'parado'; amigo.dir = 'baixo'; } return; }
+  if (amigo.ir) { if (levando) { amigo.pose = 'andar'; amigo.dir = 'esq'; return; } if (andaAmigo(amigo.ir.x, amigo.ir.y, dt, fila[0] && fila[0].corre ? 104 : 74)) { amigo.pose = D && D.pose || 'parado'; amigo.dir = D && D.dir || 'baixo'; amigo.ferr = D && D.ferr || null; } return; }
   if (!S.gente.felicio) { amigo.pose = 'pensar'; return; }
   const h = hora();
   if (S.tem.cabana && S.viu.amigo_noite && (h >= 20.4 || h < 5.4)) { if (andaAmigo(LUGAR.cabana.x + 6, LUGAR.cabana.y + 6, dt)) amigo.some = true; return; }
@@ -316,9 +317,11 @@ function poeNaCena(cena, sombra, ox, oy) {
   // A pegada do gato, maior e mais funda, em cima da pegada deles.
   if (viu('sabre_segue') || fila[0] && fila[0].id === 'sabre_segue') if (!viu('sabre_luta')) cena.push({ y: -1e3, f: () => { const [x, y] = [SAIDA_MATA[0] + ox, SAIDA_MATA[1] + oy], c = (a, b, w, h, k) => { ctx.fillStyle = k; ctx.fillRect(Math.round(x + a), Math.round(y + b), w, h); }; for (let i = 0; i < 5; i++) { c(-22 + i * 14, -17 + i % 2 * 6, 4, 6, '#c9a870'); c(-24 + i * 15, -16 + i % 2 * 7, 7, 5, '#8a6a45'); for (const d of [0, 3, 6]) c(-25 + i * 15 + d, -19 + i % 2 * 7, 2, 2, '#8a6a45'); } } });
   if (S.presa === 2) cena.push({ y: LUGAR.cabana.y + .07, f: () => ctx.drawImage(OBJ.presa, LUGAR.cabana.x + 12 + ox, LUGAR.cabana.y - 33 + oy, 11, 15) });
+  if (S.broto && S.tempo - S.broto.t > DIA) cena.push({ y: S.broto.y, f: () => ctx.drawImage(OBJ.broto[S.tempo - S.broto.t > 3 * DIA ? 1 : 0], S.broto.x - 10 + ox, S.broto.y - 24 + oy) });
+  if (fila[0] && fila[0].coisas) for (const o of Object.values(fila[0].coisas)) { if (!o) continue; if (o.mexe) o.mexe(); cena.push({ y: o.y, f: () => ctx.drawImage(o.im, Math.round(o.x - o.im.width / 2) + ox, Math.round(o.y - o.im.height + 2 - (o.alto || 0)) + oy) }); }
   if (!temAmigo() || amigo.some) return;
   if (fila[0] && fila[0].dentro) return; // já está desenhado na cama, dentro da cabana
-  const p = poseBoca(poseAmigo && cenaAtiva ? poseAmigo : amigo.pose, 'outro'), P = POSES[p], q = quadroAmigo(p, amigo.quadro ?? quadroBoca(p, 'outro', Math.floor(amigo.t * P.v) % P.q), amigo.dir, amigo.ferr);
+  const D = fila[0] && fila[0].dele, p = poseBoca(poseAmigo && cenaAtiva && !(D && D.pose && (D.firme || poseAmigo === 'parado')) ? poseAmigo : amigo.pose, 'outro'), P = POSES[p], q = quadroAmigo(p, amigo.quadro ?? quadroBoca(p, 'outro', Math.floor(amigo.t * P.v) % P.q), amigo.dir, amigo.ferr);
   cena.push({ y: amigo.y, f: () => {
     sombra(amigo.x, amigo.y, 16); ctx.drawImage(q, Math.round(amigo.x - q.width / 2) + ox, Math.round(amigo.y - 48) + oy);
     if (amigo.leva) { const x = Math.round(amigo.x) + ox, y = Math.round(amigo.y) - 54 + oy; if (amigo.leva === 'tronco') { ctx.fillStyle = CONTORNO_CSS; ctx.fillRect(x - 23, y - 1, 46, 11); ctx.fillStyle = '#7b4f30'; ctx.fillRect(x - 22, y, 44, 9); ctx.fillStyle = '#a06f45'; ctx.fillRect(x - 22, y, 44, 3); ctx.fillStyle = '#dba869'; ctx.fillRect(x + 17, y + 1, 5, 7); } else ctx.drawImage(ICONES[amigo.leva], x - 7, y - 4, 14, 14); }
@@ -363,7 +366,142 @@ function lugarDaDona(x, y) {
 }
 const donaPerto = () => faz(() => { const o = lugarDaDona(S.x, S.y), p = aPreguica(); if (o) { Object.assign(p, o, { x0: o.x, y0: o.y, some: false, anda: true, t: 60 }); S.viuPreguica = true; ronda = 45; fogeDela = relogio + 60; } });
 const olhaDona = () => { const p = aPreguica(); heroi.dir = p.x > S.x ? 'dir' : 'esq'; };
+
+/* ---------- MISSÕES: ELE APRENDE PORQUE PRECISOU ---------- */
+// Um passo animado: f recebe de 0 a 1. Sem isto, só dava pra repetir um gesto parado.
+const anima = (dura, f, fim) => ({ anima: dura, f, fim });
+// Cena só dele: o Felício segue no serviço em vez de vir assistir calado.
+const sozinho = (x, y) => ({ ...vai(typeof x === 'function' ? x : () => [x, y]), so: true });
+// Cada batida acerta de verdade: o som e as lascas saem no quadro em que a mão desce.
+const golpes = (n, bateu, pose = 'martelar', ferr = 'martelo') => (p, tf) => {
+  const k = Math.min(n - .001, p * n), i = Math.floor(k), q = k % 1, vez = `${tf.i}:${i}`;
+  Object.assign(heroi, { pose, dir: 'dir', ferramenta: typeof ferr === 'function' ? ferr() : ferr, quadro: q < .4 ? 0 : q < .5 ? 1 : 2 });
+  if (q >= .5 && tf.golpe !== vez) { tf.golpe = vez; SOM.bate(); bateu(tf, i, n); }
+};
+// Voa em arco até o lugar. Anda pelo relógio do desenho, pra continuar no ar enquanto ele fala.
+const arco = (o, x, y, alto, dura, fim) => { const de = { ...o }, t0 = relogio; o.mexe = () => { const p = Math.min(1, (relogio - t0) / dura); Object.assign(o, { x: de.x + (x - de.x) * p, y: de.y + (y - de.y) * p, alto: (de.alto || 0) * (1 - p) + Math.sin(p * Math.PI) * alto }); if (p === 1) { o.mexe = null; if (fim) fim(); } }; };
+const CACO = ['#c3cbc9', '#8f9c9f', '#fff'], FAISCA = ['#ffd45c', '#fff', '#c3cbc9'];
+OBJ.lajota = [0, 1].map(furo => desenho(30, 11, ({ r, bola }) => { bola(14, 6, 13, 4, PEDRA); r(4, 3, 20, 1, '#dfe5e3'); if (furo) { r(11, 4, 6, 2, '#4a5056'); r(12, 5, 4, 1, '#2f3436'); r(9, 3, 3, 1, '#fff'); r(18, 4, 3, 1, '#fff'); } }));
+OBJ.seixoEmPe = desenho(11, 14, ({ r, bola }) => { bola(5, 6, 3, 5, PEDRA); r(4, 3, 1, 3, '#e9eeee'); });
+OBJ.seixoAberto = desenho(20, 12, ({ r }) => { r(2, 3, 5, 7, '#647178'); r(4, 3, 3, 7, '#e9eeee'); r(6, 4, 1, 6, '#c3cbc9'); r(11, 3, 5, 7, '#647178'); r(11, 3, 3, 7, '#e9eeee'); r(8, 8, 2, 2, '#dfe5e3'); r(17, 8, 1, 2, '#dfe5e3'); });
+OBJ.folhinha = [0, 1].map(cortada => desenho(16, 9, ({ r }) => { const d = cortada ? 2 : 0; r(3 - d, 3, 5, 3, '#5d9a40'); r(4 - d, 2, 4, 1, '#8cc152'); r(8 + d, 3, 4, 3, '#5d9a40'); r(8 + d, 2, 3, 1, '#8cc152'); r(12 + d, 4, 1, 1, '#7b4f30'); }));
+// Os dois vão juntos, ele um pouco atrás. dx: a que distância o Felício para.
+const sozinhos = (x, y, dx) => vai(x, y, dx, 2);
+OBJ.ica = [0, 1].map(k => desenho(13, 10, ({ r }) => { r(1, 5, 5, 4, '#7a4322'); r(1, 5, 5, 1, '#b8703a'); r(6, 6, 2, 2, '#4f2a16'); r(8, 5, 3, 3, '#5f3219'); r(k ? 3 : 4, k ? 1 : 3, 5, 2, '#e8f4f4'); r(k ? 5 : 6, k ? 3 : 4, 2, 1, '#bcd6da'); }));
+OBJ.olheiro = desenho(34, 13, ({ r, bola }) => { bola(16, 8, 13, 4, ['#a87a48', '#8a6238', '#6b4a2c']); r(12, 5, 8, 3, '#3b2430'); r(6, 7, 2, 1, '#6b4a2c'); r(24, 8, 3, 1, '#6b4a2c'); });
+OBJ.furos = desenho(70, 16, ({ r }) => { [[4, 4], [20, 10], [38, 11], [54, 5], [62, 10]].forEach(([x, y]) => { r(x, y, 6, 3, '#a87a48'); r(x + 1, y, 4, 2, '#3b2430'); }); });
+OBJ.icasNaPedra = desenho(22, 8, ({ r }) => { [[1, 3], [6, 1], [11, 3], [16, 2]].forEach(([x, y]) => { r(x, y, 4, 4, '#7a4322'); r(x, y, 4, 1, '#b8703a'); r(x + 1, y, 1, 1, '#f0b878'); }); });
+ICONES.ica = desenho(14, 14, ({ r }) => { [[1, 7], [7, 7], [4, 2]].forEach(([x, y]) => { r(x, y, 5, 4, '#7a4322'); r(x, y, 5, 1, '#b8703a'); r(x + 1, y, 1, 1, '#f0b878'); }); });
+// O arbusto fica pra sempre: não pode nascer onde a horta ou a casa ainda vão ser feitas.
+const longeDaObra = (x, y) => !Object.values(LUGAR).some(o => Math.abs(o.x - x) < 44 && y > o.y - 46 && y < o.y + 28);
+const cutiaViva = b => b.k === 'cutia' && !b.some && !b.caido && !(b.volta > 0);
+OBJ.cutia = Object.fromEntries([['dir', 0, 0], ['esq', 1, 0], ['dirCheia', 0, 1], ['esqCheia', 1, 1], ['cava', 0, 2]].map(([k, vira, modo]) => [k, desenho(24, 17, ({ r: R, bola: B }) => {
+  const r = (x, y, w, h, c) => R(vira ? 24 - x - w : x, y, w, h, c), b = modo === 2 ? 3 : 0;
+  B(vira ? 14 : 9, 8, 7, 5, ['#c98550', '#a8622f', '#7b4320']); r(14, 4 + b, 7, 7, '#a8622f'); r(14, 4 + b, 7, 2, '#c98550'); r(15, 1 + b, 3, 3, '#7b4320'); r(18, 6 + b, 1, 2, '#1d1418'); r(20, 7 + b, 2, 2, '#5a3018');
+  r(5, 12, 3, 4, '#5a3018'); r(13, 12, 3, 4, '#5a3018'); r(1, 8, 2, 2, '#7b4320'); if (modo === 1) { r(15, 8, 5, 4, '#c98550'); r(20, 8, 3, 3, '#d8344a'); r(20, 8, 1, 1, '#ff9aa6'); } if (modo === 2) r(17, 13, 4, 3, '#5a3018');
+})]));
+OBJ.lanche = desenho(18, 9, ({ r }) => { [[2, 3], [7, 2], [12, 3]].forEach(([x, y]) => { r(x, y, 4, 4, '#d8344a'); r(x, y, 2, 1, '#ff9aa6'); r(x + 1, y - 1, 1, 1, '#5d9a40'); }); });
+OBJ.buraco = [0, 1, 2].map(k => desenho(26, 12, ({ r, bola }) => { if (k === 1) { r(3, 5, 20, 5, '#8a6238'); r(6, 6, 14, 3, '#3b2430'); } else { bola(13, 8, 9, 3, ['#a87a48', '#8a6238', '#6b4a2c']); r(8, 5, 2, 1, '#6b4a2c'); r(15, 6, 3, 1, '#6b4a2c'); if (k === 2) { r(11, 4, 5, 3, '#6d4229'); r(12, 4, 2, 1, '#a06f45'); } } }));
+OBJ.broto = [0, 1].map(k => desenho(20, 26, ({ r, bola }) => { bola(10, 23, 6, 2, ['#a87a48', '#8a6238', '#6b4a2c']); if (!k) { r(9, 18, 2, 4, '#5d9a40'); r(6, 16, 3, 2, '#8cc152'); r(11, 15, 3, 2, '#8cc152'); } else { r(9, 9, 2, 13, '#7b4f30'); bola(6, 11, 4, 3, FOLHA); bola(14, 9, 4, 3, FOLHA); bola(10, 5, 4, 4, FOLHA); r(9, 3, 2, 1, '#b4dc72'); } }));
+// Do vergão pra esquerda (0) até puxada no chão (7). No 3 ela está em pé, e é assim que aparece no mapa.
+OBJ.vara = [-26, -16, -7, 0, 9, 19, 29, 40].map((d, i) => desenho(112, 70, ({ r, bola }) => {
+  const h = [40, 46, 49, 50, 48, 43, 36, 22][i], X = q => 56 + d * q * q, Y = q => 66 - h * (q + (1 - q) * q * .35 * Math.min(1, Math.abs(d) / 20));
+  for (let j = 0; j <= 60; j++) { const q = j / 60; r(X(q) - 1, Y(q), 4, 2, '#7b4f30'); r(X(q) - 1, Y(q), 1, 2, d > 15 ? '#f0c98a' : '#a06f45'); r(X(q) + 2, Y(q), 1, 2, '#553421'); }
+  r(54, 65, 2, 2, '#7b4f30'); r(59, 65, 2, 2, '#553421');
+  const x = X(1), y = Y(1), p = Math.max(-4, Math.min(5, d / 6)); bola(x - 5, y + 5, 6, 5, FOLHA); bola(x + 7, y + 5, 6, 5, FOLHA); bola(x + 1 + p, y - 2, 8, 8, FOLHA); r(x - 3 + p, y - 6, 3, 1, '#b4dc72'); r(x + 4 + p, y, 3, 1, '#b4dc72');
+}));
+OBJ.tocoFino = desenho(16, 12, ({ r }) => { r(6, 5, 4, 6, '#7b4f30'); r(6, 5, 1, 6, '#a06f45'); r(5, 4, 6, 2, '#d9a86c'); r(4, 10, 2, 1, '#7b4f30'); r(10, 10, 2, 1, '#553421'); });
+OBJ.varaCaida = desenho(66, 22, ({ r, bola }) => { r(4, 14, 40, 4, '#7b4f30'); r(4, 14, 40, 1, '#a06f45'); r(2, 14, 3, 4, '#d9a86c'); bola(44, 15, 7, 5, FOLHA); bola(54, 11, 8, 8, FOLHA); bola(56, 17, 6, 3, FOLHA); r(52, 7, 3, 1, '#b4dc72'); r(43, 12, 3, 1, '#b4dc72'); });
+// Só serve a que tem chão livre dos dois lados: um corta, o outro puxa, e ela cai.
+const varaChao = n => [-24, 30, 60, 84].every(d => altura(n.x + d, n.y) > .08 && !noRio(n.x + d, n.y, 24)) && !Object.keys(LUGAR).some(k => S.tem[k] && LUGAR[k].y > n.y - 24 && LUGAR[k].y < n.y + 60 && LUGAR[k].x > n.x - 60 && LUGAR[k].x < n.x + 120);
+const varaTampa = n => nos.filter(o => { const h = o.tipo === 'arvore' || o.tipo === 'palmeira' ? 60 : 14; return o !== n && existe(o) && o.tipo !== 'capim' && !NOS[o.tipo].solto && o.y > n.y - 8 && o.y < n.y + h && o.x > n.x - 48 && o.x < n.x + 106; });
+let semVara = 0;
+function varaBoa() {
+  const dista = n => Math.hypot(n.x - S.x, n.y - S.y), l = nos.filter(n => fina(n) && n.q && dista(n) < 420 && varaChao(n)).map(n => [n, varaTampa(n)]).sort((a, b) => a[1].length - b[1].length || dista(a[0]) - dista(b[0]));
+  if (l[0] && !l[0][1].length) return l[0][0];
+  // Mata fechada: longe da vista, o que ia tampar a cena some e renasce noutro canto, como se já tivesse sido cortado.
+  const c = l.find(([n, t]) => !naTela(n) && !t.some(o => naTela(o) || !TERRENO[o.tipo])); if (!c) return null;
+  c[1].forEach(o => { o.q = 0; o.volta = 40; }); return c[0];
+}
+// O que ele poliu na areia certa sai mais depressa da bancada.
+const POLIDAS = new Set(['machadoP', 'picaretaP']);
+OBJ.polida = desenho(30, 15, ({ r }) => { r(3, 8, 24, 5, '#8f9c9f'); r(3, 8, 24, 1, '#c3cbc9'); r(3, 12, 24, 1, '#647178'); r(9, 3, 10, 5, '#5f6f6a'); r(9, 3, 10, 1, '#93a59c'); r(18, 4, 2, 4, '#f1f6f0'); });
+const polindo = (dura, de, ate, ferr) => anima(dura, (p, tf) => { tf.coisas = null; Object.assign(heroi, { pose: 'raspar', dir: 'dir', ferramenta: ferr }); progresso = de + (ate - de) * p; if (Math.random() < .12) lascas(S.x + 14, S.y - 4, ferr === 'polirMar' ? ['#f0d9a0', '#fff8e6'] : ['#9fe0f0', '#fff'], 2); }, tf => { tf.coisas = { polida: { im: OBJ.polida, x: S.x + 21, y: S.y + 1 } }; });
+// Missão que nasce no meio de um serviço: começa na hora em que ele ia fazer, e o serviço espera.
+function comecaMissao(id) {
+  if (!id || viu(id) || hora() < 5 || hora() > SOSSEGO || tardeAgora() || S.virose || S.enjoo > 0) return false;
+  fila.unshift({ t: 'encena', id, i: 0, auto: true }); return true;
+}
+const MISSOES = [
+  { id: 'pedra_teimosa', ok: () => false, passos: () => { const [x, y] = lugarAberto(72), L = x + 62; return [
+    faz(tf => { tf.coisas = { laje: { im: OBJ.lajota[0], x: L, y: y + 1 } }; }), sozinho(x, y), { trab: [.9, 'pegar', null, 'dir'] }, faz(tf => { tf.coisas.seixo = { im: OBJ.seixo, x: x + 17, y: y + 2 }; SOM.pega('pedra'); }),
+    anima(2.7, golpes(3, (tf, i) => { const o = tf.coisas.seixo; lascas(o.x, o.y - 8, FAISCA, 5); arco(o, x + 17 + (i % 2 ? 0 : 9), y + 2, 9, .35); })),
+    diz('pedra_teimosa', 0, 2, i => { if (i === 1) { const c = fila[0].coisas; c.seixo.alto = 24; arco(c.seixo, L, y + 1.2, 46, 1, () => { c.seixo = { im: OBJ.seixoAberto, x: L, y: y + 1.2, alto: 4 }; SOM.bate(); lascas(L, y - 8, CACO, 14); }); } }), { espera: .3 },
+    sozinho(L - 24, y), faz(() => { heroi.dir = 'dir'; }), diz('pedra_teimosa', 2, 4),
+    { trab: [1, 'pegar', null, 'dir'] }, faz(tf => { tf.coisas.seixo = { im: OBJ.seixoEmPe, x: L - 5, y: y + 1.2, alto: 4 }; SOM.pega('pedra'); }),
+    anima(2.7, golpes(3, (tf, i, n) => { lascas(L - 5, y - 10, CACO, i === n - 1 ? 16 : 5); if (i === n - 1) tf.coisas.seixo = { im: OBJ.seixoAberto, x: L, y: y + 1.2, alto: 4 }; })), diz('pedra_teimosa', 4)]; } },
+  { id: 'pedra_buraco', ok: () => false, passos: () => { const [x, y] = lugarAberto(34), L = x + 22, poe = (tf, dx) => { tf.coisas.seixo = { im: OBJ.seixoEmPe, x: L - 5 + dx, y: y + 1.2, alto: 4 }; }; return [
+    faz(tf => { tf.coisas = { laje: { im: OBJ.lajota[0], x: L, y: y + 1 } }; }), sozinho(x, y), { trab: [.8, 'pegar', null, 'dir'] }, faz(tf => poe(tf, 2)),
+    anima(3.6, golpes(4, (tf, i) => { lascas(L - 3, y - 6, CACO, 4 - i); tf.coisas.laje.im = OBJ.lajota[i > 0 ? 1 : 0]; })), diz('pedra_buraco', 0, 1),
+    { trab: [.9, 'pegar', null, 'dir'] }, faz(tf => poe(tf, -4)), anima(1, golpes(1, tf => { lascas(L - 8, y - 10, CACO, 18); tf.coisas.seixo = { im: OBJ.seixoAberto, x: L - 5, y: y + 1.2, alto: 4 }; })), diz('pedra_buraco', 1)]; } },
+  { id: 'areia_mar', ok: () => false, passos: () => [
+    sozinho(LUGAR_AMIGO.x, LUGAR_AMIGO.y + 3), { trab: [1, 'pegar', null, 'dir'] }, polindo(4.5, .02, .1, 'polirMar'), diz('areia_mar'), faz(tf => { tf.coisas = null; }),
+    sozinho(() => { const y = beiraLivre(330); return [rioX(y) - 30, y]; }), { trab: [1.2, 'pegar', null, 'dir'] }, faz(() => { SOM.gole(); lascas(S.x + 14, S.y - 2, ['#9fe0f0', '#c2a070'], 10); }),
+    polindo(2.2, .1, .7, 'polirRio'), diz('areia_riacho', 0, 2), polindo(1.6, .7, 1, 'polirRio'),
+    faz(tf => { const o = { im: OBJ.folhinha[0], x: S.x + 4, y: S.y + 2, alto: 58 }; tf.coisas = { folha: o }; SOM.pronto(); }),
+    anima(1.3, (p, tf) => { const o = tf.coisas.folha; Object.assign(heroi, { pose: 'raspar', dir: 'dir', ferramenta: 'polirRio', quadro: 2 }); o.x = S.x + 14 + Math.sin(p * 9) * 7 * (1 - p); o.alto = 58 - 47 * p; }, tf => { const o = tf.coisas.folha; o.im = OBJ.folhinha[1]; SOM.pega(); arco(o, o.x + 4, o.y + 1, 6, .5); tf.coisas.polida = { im: OBJ.polida, x: S.x + 21, y: S.y + 1 }; }),
+    diz('areia_riacho', 2), faz(() => { S.viu.areia_riacho = S.tempo; })] },
+  // Ele bate do lado de fora da curva; o Felício segura a copa do outro lado. Solta cedo, e ela volta com tudo.
+  { id: 'vara_quica', ok: () => viu('ferr_machado') && desde('ferr_machado') > 90 && ajuda() && !ferido() && claro() && !tardeAgora() && S.sede > 40 && S.fome > 25 && S.energia > 25 && !!melhor('machado') && relogio > semVara && (!!varaBoa() || (semVara = relogio + 30, false)), passos: () => {
+    const n = varaBoa() || nos.find(fina), x = n.x, y = n.y, vara = { im: OBJ.vara[3], x, y: y + 1, k: 3 }, poe = k => { vara.k = k; vara.im = OBJ.vara[Math.max(0, Math.min(7, Math.round(k)))]; }, segura = { pose: 'pegar', dir: 'esq', firme: true };
+    const balanca = (forca, t0 = relogio) => { vara.mexe = () => { const t = relogio - t0, a = forca * Math.exp(-t * 1.6); poe(3 + Math.sin(t * 17) * a); if (a < .3) { vara.mexe = null; poe(3); } }; };
+    const puxa = ate => { let de; return anima(.9, p => { if (de === undefined) { de = vara.k; vara.mexe = null; } poe(de + (ate - de) * p); heroi.dir = 'dir'; }); }, folhas = (a, q) => lascas(x + a, y - 34, FOLHA, q), corta = (q, bateu) => anima(q * .62, golpes(q, bateu, 'cortar', () => melhor('machado')));
+    return [
+      faz(tf => { tf.esconde = n; tf.coisas = { vara }; }), vai(x - 17, y + 2, 53, 2), corta(3, () => { balanca(2.6); folhas(0, 4); }), diz('vara_quica', 0, 1, () => balanca(2.6)), diz('vara_quica', 1, 2),
+      faz(tf => { tf.dele = segura; }), puxa(5), diz('vara_quica', 2, 3, () => { const t0 = relogio; vara.mexe = () => { const q = Math.min(1, (relogio - t0) / .8); poe(5 + q); if (q === 1) vara.mexe = null; }; }),
+      corta(2, () => lascas(x - 2, y - 7, ['#dba869', '#fdf6e0'], 5)), diz('vara_solta', 0, 2), faz(tf => { tf.dele = null; balanca(4.4); SOM.bate(); folhas(-14, 14); }), anima(.9, () => { heroi.pose = 'susto'; heroi.dir = 'baixo'; }), diz('vara_solta', 2, 4),
+      faz(tf => { tf.dele = segura; }), puxa(6), corta(4, () => lascas(x - 2, y - 7, ['#dba869', '#fdf6e0'], 6)),
+      faz(tf => { tf.dele = null; amigo.ir = { x: x + 78, y: y + 4 }; poe(7); SOM.rosna(); }), { espera: .35 }, faz(tf => { SOM.bate(); folhas(40, 12); lascas(x + 44, y - 4, FOLHA, 12); tf.coisas = { toco: { im: OBJ.tocoFino, x, y: y + 1 }, caida: { im: OBJ.varaCaida, x: x + 32, y: y + 2 } }; }), { espera: .5 }, faz(() => { heroi.dir = 'dir'; }),
+      diz('vara_cai'), faz(tf => { const g = { B: 4, P: 3 }[melhor('machado').slice(-1)] || 2, q = Math.ceil(g * 4.5); n.q = 0; n.volta = NOS.arvore.volta; S.inv.madeira += q; S.colhido.madeira = (S.colhido.madeira || 0) + q; solta(`+${q}`, 'madeira'); SOM.pega('madeira'); S.viu.vara_solta = S.viu.vara_cai = S.tempo; })];
+  } },
+  // Ela enterra pra depois e esquece uma parte. Quem ganha com o esquecimento é a árvore, e ele descobre isso sozinho.
+  { id: 'cutia_furto', ok: () => S.nivel >= 3 && S.tempo > DIA && S.inv.fruta >= 3 && hora() > 6 && hora() < 13 && S.fome > 30 && S.sede > 35 && bichos.some(cutiaViva), passos: () => {
+    const [x, y] = lugarAberto(130, 0, .26), P = x + 22, T = x + 116, c = { im: OBJ.cutia.esq, x: x + 190, y: y + 3 }, anda = (de, ate, p) => { c.x = de + (ate - de) * p; c.alto = Math.abs(Math.sin(p * Math.abs(ate - de) / 7)) * 3; };
+    const cava = p => { c.im = OBJ.cutia.cava; c.alto = Math.abs(Math.sin(p * 24)) * 2; if (Math.random() < .25) lascas(T + 6, y, ['#6b4a2c', '#8a6238'], 2); }, buraco = (tf, k) => { tf.coisas.buraco = { im: OBJ.buraco[k], x: T + 12, y: y + 1 }; };
+    const abre = q => [faz(tf => { c.im = OBJ.cutia.esq; tf.coisas.fuga = null; const de = c.x; c.mexe = null; tf.foge = de; }), anima(1.1, (p, tf) => { anda(tf.foge, T + 58, p); c.im = OBJ.cutia.dir; heroi.dir = 'dir'; }, () => { c.im = OBJ.cutia.esq; c.alto = 0; }), sozinho(T - 8, y), { trab: [2.2, 'pegar', null, 'dir'] }, faz(tf => { buraco(tf, q ? 2 : 1); S.inv.fruta += q ? 3 : 6; solta(`+${q ? 3 : 6}`, 'fruta'); SOM.pega(); lascas(T + 12, y - 3, ['#6b4a2c', '#8a6238', '#d8344a'], 12); })];
+    return [
+      faz(tf => { tf.coisas = { laje: { im: OBJ.lajota[0], x: P, y: y + 1 } }; }), sozinho(x, y), { trab: [.8, 'pegar', null, 'dir'] }, faz(tf => { S.inv.fruta -= 3; tf.coisas.lanche = { im: OBJ.lanche, x: P, y: y + 1.1, alto: 6 }; SOM.pega(); }),
+      sozinho(x - 34, y + 2), faz(tf => { bichos.filter(b => cutiaViva(b) && (naTela(b) || Math.abs(b.x - x) < 260)).forEach(b => { b.volta = 60; }); tf.coisas.cutia = c; }),
+      anima(1.9, p => { Object.assign(heroi, { pose: 'pegar', dir: 'esq' }); c.im = OBJ.cutia.esq; anda(x + 190, P + 17, p); }), faz(tf => { tf.coisas.lanche = null; c.im = OBJ.cutia.esqCheia; c.alto = 0; SOM.morde(); }), anima(.5, () => { Object.assign(heroi, { pose: 'pegar', dir: 'esq' }); }),
+      anima(1.2, p => { Object.assign(heroi, { pose: 'pegar', dir: 'esq' }); c.im = OBJ.cutia.dirCheia; anda(P + 17, x + 92, p); }), faz(() => { c.im = OBJ.cutia.esqCheia; c.alto = 0; }),
+      sozinho(x, y), diz('cutia_furto', 0, 1), faz(() => { heroi.dir = 'dir'; }), diz('cutia_furto', 1, 2), anima(2, p => { Object.assign(heroi, { pose: 'andar', dir: 'dir' }); S.x = x + 52 * p; c.im = OBJ.cutia.dirCheia; anda(x + 92, T, Math.min(1, p * 1.7)); if (p > .6) cava(p); }),
+      anima(1.8, p => { heroi.dir = 'dir'; cava(p); }), faz(tf => { buraco(tf, 0); c.im = OBJ.cutia.esq; c.alto = 0; c.x = T; }), diz('cutia_furto', 2), faz(() => focaEm(() => ({ x: x + 80, y: y + 4 }), 5)), { espera: .8 },
+      { decide: 'E o cofre dela?', opcoes: [
+        ['Cavar tudo', 'mais frutinha agora', .4, () => [...abre(0), diz('cutia_tudo'), faz(() => { S.viu.cutia_tudo = S.tempo; })]],
+        ['Deixar metade', 'metade fica pra ela', .6, () => [...abre(1), diz('cutia_metade'), faz(() => { S.viu.cutia_metade = S.tempo; S.broto = { x: T + 12, y: y + 1, t: S.tempo }; })]]] }];
+  } },
+  { id: 'cutia_broto', ok: () => !!S.broto && S.tempo - S.broto.t > 3 * DIA && claro() && !tardeAgora() && S.sede > 35, passos: () => { const { x, y } = S.broto, fica = longeDaObra(x, y), [a, b] = fica ? [x, y] : lugarAberto(0, 30, .26, longeDaObra); return [sozinho(x - 30, y + 3), faz(() => { heroi.dir = 'dir'; }), diz('cutia_broto'),
+    // No meio do caminho da base ele não deixa: arranca com a terra e leva pra um canto livre.
+    ...(fica ? [] : [{ trab: [1.6, 'pegar', null, 'dir'] }, faz(tf => { S.broto = { x: a, y: b, t: S.tempo }; const o = { im: OBJ.broto[1], x, y }; o.mexe = () => Object.assign(o, { x: S.x, y: S.y + 1, alto: 44 }); tf.coisas = { muda: o }; SOM.pega(); }), sozinho(a - 28, b + 3), faz(tf => { Object.assign(tf.coisas.muda, { mexe: null, x: a, y: b, alto: 0 }); }), { trab: [1.4, 'pegar', null, 'dir'] }]),
+    faz(tf => { tf.coisas = null; S.broto = null; nos.push({ tipo: 'arbusto', x: Math.round(a), y: Math.round(b), q: 0, volta: DIA, treme: 0 }); lascas(a, b - 14, FOLHA, 14); SOM.viva(); })]; } },
+  // Uma vez por ano, e não espera: quem deixa pra depois encontra o chão vazio. Perdeu, tem de novo na outra primavera.
+  { id: 'ica_sai', denovo: () => !viu('ica_come') && desde('ica_sai') > 2 * DIAS_ESTACAO * DIA, ok: () => outroDia('chuva_chega') && viu('chuva_passa') && ajuda() && estacao() === ESTACOES[0] && !temporal.alvo && hora() > 12 && hora() < 14.5 && !quebrou('fogueira') && S.sede > 45 && S.fome > 25 && S.energia > 20, passos: () => {
+    const [x, y] = lugarAberto(96, 0, .2), X = x + 38, Y = y + 6, some = tf => Object.keys(tf.coisas).filter(k => k[0] === 'i'), cata = { pose: 'pegar', dir: 'esq', firme: true };
+    const nasce = (tf, n) => { for (let k = some(tf).length; k < n; k++) { const voa = k % 3 === 0, o = { x: X, y: Y, a: k * 2.4, r: 10 + k * 7 % 30 }; o.mexe = () => { o.im = OBJ.ica[Math.floor(relogio * (voa ? 16 : 5) + k) % 2]; o.x = X + Math.cos(o.a + relogio * (voa ? 1.5 : .5)) * o.r; o.y = Y + Math.sin(o.a + relogio * (voa ? 1.5 : .5)) * o.r * .34; o.alto = voa ? 12 + Math.abs(Math.sin(relogio * 1.7 + k)) * 26 : 0; }; o.mexe(); tf.coisas['i' + k] = o; } };
+    const tira = (tf, sobram) => { const l = some(tf); while (l.length > Math.max(0, sobram)) delete tf.coisas[l.pop()]; };
+    const pega = [faz(tf => { tf.dele = cata; }), anima(5.5, (p, tf) => { Object.assign(heroi, { pose: 'pegar', dir: 'dir' }); progresso = p; const n = Math.ceil(16 * (1 - p)); if (some(tf).length > n) { tira(tf, n); SOM.pega(); lascas(X + (n % 2 ? 14 : -14), Y - 6, ['#7a4322', '#e8f4f4'], 3); } }), faz(tf => { tf.dele = null; tf.coisas = null; }),
+      vai(() => [LUGAR.fogueira.x - 34, LUGAR.fogueira.y + 5], 0, 74, 0), faz(tf => { tf.coisas = { laje: { im: OBJ.lajota[0], x: LUGAR.fogueira.x - 13, y: LUGAR.fogueira.y + 9 }, torra: { im: OBJ.icasNaPedra, x: LUGAR.fogueira.x - 13, y: LUGAR.fogueira.y + 9.1, alto: 6 } }; SOM.pega(); }),
+      anima(3.4, p => { Object.assign(heroi, { pose: 'pegar', dir: 'dir' }); progresso = p; if (Math.random() < .2) lascas(LUGAR.fogueira.x - 13, LUGAR.fogueira.y, ['#fff', '#dff3f5'], 1); }), faz(() => { heroi.dir = 'baixo'; }),
+      diz('ica_come', 0, 1), { come: 'ica' }, faz(tf => { S.fome = Math.min(100, S.fome + PRATOS.ica); }), diz('ica_come', 1, 2), diz('ica_come', 2), faz(tf => { tf.dele = { pose: 'comer', dir: 'baixo', ferr: 'ica', firme: true }; }), { espera: 2.6 },
+      faz(tf => { tf.dele = null; S.dele.fome = Math.min(100, S.dele.fome + PRATOS.ica); alegra(14); S.inv.ica += 8; solta('+8', 'ica'); SOM.viva(); S.viu.ica_come = S.tempo; })];
+    const perde = [sozinhos(x - 62, y + 2, 34), faz(tf => { tf.dele = { pose: 'pegar', dir: 'dir', firme: true }; }), anima(3.2, (p, tf) => { Object.assign(heroi, { pose: 'pegar', dir: 'esq' }); progresso = p; if (p > .25) tira(tf, Math.ceil(16 * (1 - (p - .25) / .6))); }), faz(tf => { tf.dele = null; tira(tf, 0); const k = Object.keys(S.estrago)[0]; if (k) delete S.estrago[k]; SOM.pronto(); tf.coisas.furos = { im: OBJ.furos, x: X, y: Y + 4 }; }),
+      vai(x, y, 80, 2), diz('ica_perdeu'), faz(() => { S.viu.ica_perdeu = S.tempo; })];
+    return [vai(x, y, 80, 2), faz(tf => { tf.coisas = { olho: { im: OBJ.olheiro, x: X, y: Y } }; }), ...(S.horta.t < 40 && desde('chuva_chega') < 4 * DIA ? [diz('ica_sai', 0, 1)] : []), faz(tf => nasce(tf, 7)), { espera: .8 }, faz(tf => { nasce(tf, 16); heroi.dir = 'dir'; }), diz('ica_sai', 1),
+      { decide: 'Elas tão saindo todas de uma vez!', opcoes: [['Catar agora', 'os dois juntos, no pulo', .75, () => pega], ['Arrumar a casa antes', 'depois a gente volta', .25, () => perde]] }];
+  } },
+];
 const HISTORIA = [
+  ...MISSOES,
   { id: 'lerdeza_arbusto', ok: () => S.nivel >= 3 && dia() > 1 && claro() && !viu('lerdeza_horta') && !!arbustoDela(), passos: () => { const n = arbustoDela(), nova = !S.viuPreguica; return [
     faz(() => { n.q = 0; n.volta = 60; n.chato = true; }), vai(() => [n.x - 24, n.y + 5], 0, 30, 10), donaPerto(), faz(() => { heroi.dir = 'dir'; }), diz('lerdeza_arbusto', 0, 2), faz(() => { olhaDona(); if (nova) conversa(() => fala('heroi', VIU_ELA, 'susto')); }), diz('lerdeza_arbusto', 2)]; } },
   { id: 'lerdeza_noite', ok: () => S.nivel >= 5 && conheceu() && S.tem.cabana && S.tem.fogueira && hora() >= 19.3 && hora() < 21 && !viu('lerdeza_golpe'), passos: () => [vai(naCabana), donaPerto(), faz(olhaDona), diz('lerdeza_noite')] },
@@ -470,7 +608,7 @@ const mudaPalco = f => { fila[0].palco = f; fila[0].quando = relogio; };
 function passoHistoria() {
   if (emIntro || conversando || pendente || quemFala || fechaCartao || onca || longe() || S.virose || relogio - ultimaHistoria < 22 || heroi.pose === 'dormir' || $('batismo').open) return;
   const f = fila[0]; if (f && (f.dentro || ['encena', 'dormir', 'fugir', 'moita', 'fazer', 'arrumar', 'comer', 'soro', 'curar'].includes(f.t))) return;
-  const h = HISTORIA.find(h => !viu(h.id) && (!ehNoite() || DE_NOITE.has(h.id)) && h.ok()); if (!h) return;
+  const h = HISTORIA.find(h => (!viu(h.id) || h.denovo && h.denovo()) && (!ehNoite() || DE_NOITE.has(h.id)) && h.ok()); if (!h) return;
   fila.unshift({ t: 'encena', id: h.id, i: 0, auto: true });
 }
 function encena(tf, dt) {
@@ -479,7 +617,7 @@ function encena(tf, dt) {
   const p = tf.passos[tf.i];
   if (!p) { amigo.ir = null; S.viu[tf.id] = S.tempo; ultimaHistoria = ultimoPapo = relogio; alegra(5); salva(); return { diz: '' }; }
   if (p.vai) {
-    tf.onde = tf.onde || p.vai(); const o = tf.onde; if (temAmigo() && tf.id !== 'amigo_grito') amigo.ir = { x: o.x + o.ax, y: o.y + o.ay };
+    tf.onde = tf.onde || p.vai(); const o = tf.onde; if (temAmigo() && !p.so && tf.id !== 'amigo_grito') amigo.ir = { x: o.x + o.ax, y: o.y + o.ay };
     tf.anda = (tf.anda || 0) + dt; const cheguei = andaAte(tf, o.x, o.y, dt), ele = !amigo.ir || Math.hypot(amigo.x - amigo.ir.x, amigo.y - amigo.ir.y) < 5;
     if (cheguei) { heroi.pose = 'parado'; heroi.dir = 'baixo'; }
     if ((!cheguei || !ele) && tf.anda < 14) return false;
@@ -488,7 +626,12 @@ function encena(tf, dt) {
     if (!tf.fala) { tf.fala = 1; conversa(() => cenaGente(...p.diz)).then(() => { tf.fala = 2; }); }
     if (tf.fala < 2) return false; tf.fala = 0;
   }
+  else if (p.decide) {
+    if (!tf.fala) { tf.fala = 1; conversa(() => decide(p.decide, p.opcoes).then(i => { tf.passos.splice(tf.i + 1, 0, ...p.opcoes[i][3]()); tf.fala = 2; })); }
+    if (tf.fala < 2) return false; tf.fala = 0;
+  }
   else if (p.faz) p.faz(tf);
+  else if (p.anima) { tf.q = (tf.q || 0) + dt; p.f(Math.min(1, tf.q / p.anima), tf, dt); if (tf.q < p.anima) return false; tf.q = 0; heroi.quadro = null; if (p.fim) p.fim(tf); }
   else if (p.corre) tf.corre = true;
   else if (p.estraga) { if (!estraga(tf, p.estraga, dt)) return false; }
   else if (p.carrega) { if (!carrega(tf, p.carrega, dt)) return false; }

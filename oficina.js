@@ -217,7 +217,7 @@ const Oficina = (() => {
   let mostra = 0, atual = null;
   return {
     OBRAS,
-    dura: (k, repetida) => OBRAS[k] ? 17 : RECEITAS[k].repete ? (repetida ? 2 : 3.4) : 6, modo, gesto: k => GESTO[modo(k)],
+    dura: (k, repetida) => OBRAS[k] ? 17 : RECEITAS[k].repete ? (repetida ? 2 : 3.4) : POLIDAS.has(k) && viu('areia_riacho') ? 3.6 : 6, modo, gesto: k => GESTO[modo(k)],
     get aberto() { return mostra; },
     // tf = tarefa em andamento (ou nada, e a câmera volta). Devolve quanto da tela o close ocupa.
     pinta(dt, trabalho, w, h, hx, hy, cyLivre) {
