@@ -1129,7 +1129,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 42;
+const VERSAO = 43;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -1869,7 +1869,7 @@ function atualiza(dt) {
   if (heroi.pose !== 'dormir') { S.energia = Math.max(0, S.energia - dt * (S.reliquias[2] ? 100 : 120) / DIA); alegra(-dt * (.02 + .14 * S.feliz / 100 + (S.fome < 25 ? .15 : 0) + (S.sede < 25 ? .15 : 0) + (S.energia < 20 ? .1 : 0) + (S.virose ? 1 : 0))); }
   passoDoDia();
   passoHistoria(); cobraVoz(dt); vontadePropria(dt);
-  if (conversando) return;
+  if (conversando) { if (heroi.dir === 'cima') heroi.dir = 'baixo'; return; } // ninguém conversa de costas
   // Acabou a conversa, acabou a pose dela: senão ele trabalha pulando de alegria ou mexendo a boca.
   if (!emIntro) poseConversa = null;
   progresso = null; heroi.ferramenta = null; heroi.quadro = null;

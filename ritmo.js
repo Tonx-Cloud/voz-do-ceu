@@ -57,8 +57,10 @@ function passoDoDia() {
     return void conversa(() => fala('voce', varia('vtarde', VOZ_RITMO.tarde)));
   }
   if (auto && tardeAgora() && h > 17.3 && h < FIM_DO_DIA && pesado) return adia();
+  // Ninguém deita com a vida escorrendo: primeiro bebe e come o que tiver.
+  if (auto && horaDaCama() && !f && fraqueza() > 0) { const cura = [S.sede < FRACO && 'beber', S.fome < FRACO && comida() && 'comer'].filter(Boolean).map(t => ({ t, auto: true })); if (cura.length) return void fila.push(...cura); }
   // No automático a voz encerra o dia. Com alguém jogando, ele aguenta até o corpo pedir.
-  if (horaDaCama() && (auto || (h > 20.2 || h < 4.5) && S.energia < (f ? 4 : 30)) && !(f && urgente(f) && h > 19 && h < 21)) return auto ? boaNoite() : void (fila.unshift({ t: 'dormir', auto: true }), conversa(async () => { fala('heroi', varia('capota', ['Chega. Meus olhos já foram dormir, eu só vou atrás.', 'Uaaah... Boa noite, voz. O resto fica pra amanhã.', 'Acabou a luz, acabou o Tico. Fui!']).replace('Tico', () => S.nome)); }));
+  if (horaDaCama() && !(f && ['beber', 'comer'].includes(f.t)) && (auto || (h > 20.2 || h < 4.5) && S.energia < (f ? 4 : 30)) && !(f && urgente(f) && h > 19 && h < 21)) return auto ? boaNoite() : void (fila.unshift({ t: 'dormir', auto: true }), conversa(async () => { fala('heroi', varia('capota', ['Chega. Meus olhos já foram dormir, eu só vou atrás.', 'Uaaah... Boa noite, voz. O resto fica pra amanhã.', 'Acabou a luz, acabou o Tico. Fui!']).replace('Tico', () => S.nome)); }));
 }
 // Serviço pesado que ficou pela metade espera a manhã, com tudo que já foi feito nele.
 function adia() {
