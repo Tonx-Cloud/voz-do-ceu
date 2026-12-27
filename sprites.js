@@ -106,6 +106,7 @@ function naMao({ r, linha }, k, x, y, mordida, vira) {
   if (k === 'peixeA') { linha(x - 9, y + 1, x + 9, y + 1, 1, '#8a5a33'); if (mordida) { r(x - 5, y, 5, 1, '#fdf6e0'); r(x - 4, y - 1, 1, 3, '#fdf6e0'); r(x - 2, y - 1, 1, 3, '#fdf6e0'); } const a = mordida ? 0 : -5; r(x + a, y - 2, 5 - a, 5, '#b8702c'); r(x + a, y - 2, 5 - a, 1, '#f0b060'); r(x + 5, y - 3, 2, 7, '#7c4320'); }
   else if (k === 'carneA') { r(x + 3, y + 1, 6, 2, '#fdf6e0'); r(x + 8, y, 2, 4, '#fdf6e0'); const a = mordida ? 0 : -5; r(x + a, y - 3, 5 - a, 7, '#9a5528'); r(x + a, y - 3, 5 - a, 2, '#d08a4a'); if (mordida) r(x, y - 1, 1, 4, '#e8a08a'); }
   else if (k === 'mariscada') { r(x - 6, y - 1, 13, 2, '#e8d2a0'); r(x - 6, y + 1, 13, 5, '#b8683f'); r(x - 6, y + 1, 13, 1, '#e0976a'); (mordida ? [3] : [-4, 0, 4]).forEach(a => { r(x + a - 1, y - 3, 3, 3, '#39434f'); r(x + a - 1, y - 3, 2, 1, '#e8a05a'); }); }
+  else if (k === 'ica') { const w = mordida ? 3 : 6; r(x - 3, y - 2, w, 5, '#7a4322'); r(x - 3, y - 2, w, 2, '#b8703a'); r(x - 2, y - 2, 1, 1, '#f0b878'); if (!mordida) r(x + 3, y, 2, 2, '#4f2a16'); }
   else if (k === 'assado') { linha(x - 8, y, x + 8, y, 1, '#8a5a33'); (mordida ? [2, 6] : [-6, -2, 2, 6]).forEach(a => { r(x + a - 1, y - 2, 3, 4, '#b8582c'); r(x + a - 1, y - 2, 2, 1, '#f0a050'); }); }
   else if (k === 'agua') { r(x - 3, y - 1, 7, 6, '#c98a3a'); r(x - 3, y - 1, 2, 5, '#f0c070'); r(x - 1, y - 4, 3, 3, '#8a5a24'); }
   else if (k === 'elixir') { r(x - 3, y - 1, 7, 5, '#e0456a'); r(x - 3, y - 1, 2, 3, '#ff9ab0'); r(x - 1, y - 4, 3, 3, '#cfe8ee'); }
