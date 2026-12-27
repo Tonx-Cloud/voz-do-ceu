@@ -1421,6 +1421,7 @@ const FAZ = {
     const campo = obraDe(tf.k), [ax, ay] = campo ? campo[0] : [l.x - (alvo === 'cabana' || alvo === 'horta' ? 40 : 30), l.y + 2];
     if (!andaAte(tf, ax, ay, dt)) return false;
     heroi.dir = campo ? campo[0][2] : 'dir'; if (campo) obraRoda(tf);
+    if (POLIDAS.has(tf.k) && comecaMissao(S.viu.areia_riacho === undefined && 'areia_mar')) return false;
     if (tf.k === 'lasca' && comecaMissao(!viu('pedra_teimosa') ? 'pedra_teimosa' : S.fez.lasca && 'pedra_buraco')) return false;
     if (!fabrica(tf, dt, campo ? DURA_CAMPO : Oficina.dura(tf.k, tf.resta < tf.n))) { if (campo) return false; closeDe = { k: tf.k, p: progresso, x: l.x, y: l.y }; return false; }
     }

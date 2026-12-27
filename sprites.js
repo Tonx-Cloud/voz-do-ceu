@@ -247,7 +247,10 @@ function quadroHeroi(pose, f, dir, vestido, ferramenta) {
     if (!vestido) { r(tx + 3, ny + 3, 1, 3, TANGA_S); r(tx + tw - 4, ny + 3, 1, 2, TANGA_S); }
 
     const maoNoRosto = pose === 'pensar' || pose === 'tocar' || refeicao;
-    if (pose === 'raspar') { r(22, 40, 20, 4, '#a06f45'); r(22, 40, 20, 1, '#dba869'); r(m[0][0] - 2, 36, 8, 4, '#8f9c9f'); r(m[0][0] - 2, 36, 8, 1, '#c3cbc9'); }
+    if (pose === 'raspar' && ferramenta) { // polindo: pedra chata, areia molhada em cima e a lâmina indo e voltando
+      const mar = ferramenta === 'polirMar', a = m[0][0]; r(20, 41, 24, 5, '#8f9c9f'); r(20, 41, 24, 1, '#c3cbc9'); r(20, 45, 24, 1, '#647178'); r(23, 40, 18, 2, mar ? '#f0d9a0' : '#c2a070'); for (let i = 0; i < 5; i++) r(24 + i * 3 + (f & 1), 40 + (i & 1), 1, 1, mar ? '#fff8e6' : '#9fe0f0');
+      r(a - 3, 35, 10, 5, '#5f6f6a'); r(a - 3, 35, 10, 1, '#93a59c'); r(a + 6, 36, 2, 4, mar ? '#5f6f6a' : '#f1f6f0');
+    } else if (pose === 'raspar') { r(22, 40, 20, 4, '#a06f45'); r(22, 40, 20, 1, '#dba869'); r(m[0][0] - 2, 36, 8, 4, '#8f9c9f'); r(m[0][0] - 2, 36, 8, 1, '#c3cbc9'); }
     if (pose === 'remar') { const [a, b] = m[0], [x, y] = m[1], ex = x + (x - a) * 1.5, ey = y + (y - b) * 1.6; linha(a, b, ex, ey, 2, '#a06f45'); linha(ex - 1, ey, ex + (x - a) * .5, ey + 5, 4, '#dba869'); }
     // O que ele segura enquanto trabalha.
     if (pose === 'assar') {

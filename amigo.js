@@ -369,7 +369,7 @@ const olhaDona = () => { const p = aPreguica(); heroi.dir = p.x > S.x ? 'dir' : 
 // Um passo animado: f recebe de 0 a 1. Sem isto, só dava pra repetir um gesto parado.
 const anima = (dura, f, fim) => ({ anima: dura, f, fim });
 // Cena só dele: o Felício segue no serviço em vez de vir assistir calado.
-const sozinho = (x, y) => ({ ...vai(x, y), so: true });
+const sozinho = (x, y) => ({ ...vai(typeof x === 'function' ? x : () => [x, y]), so: true });
 // Cada batida acerta de verdade: o som e as lascas saem no quadro em que a mão desce.
 const golpes = (n, bateu, pose = 'martelar', ferr = 'martelo') => (p, tf) => {
   const k = Math.min(n - .001, p * n), i = Math.floor(k), q = k % 1, vez = `${tf.i}:${i}`;
@@ -382,6 +382,11 @@ const CACO = ['#c3cbc9', '#8f9c9f', '#fff'], FAISCA = ['#ffd45c', '#fff', '#c3cb
 OBJ.lajota = [0, 1].map(furo => desenho(30, 11, ({ r, bola }) => { bola(14, 6, 13, 4, PEDRA); r(4, 3, 20, 1, '#dfe5e3'); if (furo) { r(11, 4, 6, 2, '#4a5056'); r(12, 5, 4, 1, '#2f3436'); r(9, 3, 3, 1, '#fff'); r(18, 4, 3, 1, '#fff'); } }));
 OBJ.seixoEmPe = desenho(11, 14, ({ r, bola }) => { bola(5, 6, 3, 5, PEDRA); r(4, 3, 1, 3, '#e9eeee'); });
 OBJ.seixoAberto = desenho(20, 12, ({ r }) => { r(2, 3, 5, 7, '#647178'); r(4, 3, 3, 7, '#e9eeee'); r(6, 4, 1, 6, '#c3cbc9'); r(11, 3, 5, 7, '#647178'); r(11, 3, 3, 7, '#e9eeee'); r(8, 8, 2, 2, '#dfe5e3'); r(17, 8, 1, 2, '#dfe5e3'); });
+OBJ.folhinha = [0, 1].map(cortada => desenho(16, 9, ({ r }) => { const d = cortada ? 2 : 0; r(3 - d, 3, 5, 3, '#5d9a40'); r(4 - d, 2, 4, 1, '#8cc152'); r(8 + d, 3, 4, 3, '#5d9a40'); r(8 + d, 2, 3, 1, '#8cc152'); r(12 + d, 4, 1, 1, '#7b4f30'); }));
+// O que ele poliu na areia certa sai mais depressa da bancada.
+const POLIDAS = new Set(['machadoP', 'picaretaP']);
+OBJ.polida = desenho(30, 15, ({ r }) => { r(3, 8, 24, 5, '#8f9c9f'); r(3, 8, 24, 1, '#c3cbc9'); r(3, 12, 24, 1, '#647178'); r(9, 3, 10, 5, '#5f6f6a'); r(9, 3, 10, 1, '#93a59c'); r(18, 4, 2, 4, '#f1f6f0'); });
+const polindo = (dura, de, ate, ferr) => anima(dura, (p, tf) => { tf.coisas = null; Object.assign(heroi, { pose: 'raspar', dir: 'dir', ferramenta: ferr }); progresso = de + (ate - de) * p; if (Math.random() < .12) lascas(S.x + 14, S.y - 4, ferr === 'polirMar' ? ['#f0d9a0', '#fff8e6'] : ['#9fe0f0', '#fff'], 2); }, tf => { tf.coisas = { polida: { im: OBJ.polida, x: S.x + 21, y: S.y + 1 } }; });
 // Missão que nasce no meio de um serviço: começa na hora em que ele ia fazer, e o serviço espera.
 function comecaMissao(id) {
   if (!id || viu(id) || hora() < 5 || hora() > SOSSEGO || S.virose || S.enjoo > 0) return false;
@@ -399,6 +404,13 @@ const MISSOES = [
     faz(tf => { tf.coisas = { laje: { im: OBJ.lajota[0], x: L, y: y + 1 } }; }), sozinho(x, y), { trab: [.8, 'pegar', null, 'dir'] }, faz(tf => poe(tf, 2)),
     anima(3.6, golpes(4, (tf, i) => { lascas(L - 3, y - 6, CACO, 4 - i); tf.coisas.laje.im = OBJ.lajota[i > 0 ? 1 : 0]; })), diz('pedra_buraco', 0, 1),
     { trab: [.9, 'pegar', null, 'dir'] }, faz(tf => poe(tf, -4)), anima(1, golpes(1, tf => { lascas(L - 8, y - 10, CACO, 18); tf.coisas.seixo = { im: OBJ.seixoAberto, x: L - 5, y: y + 1.2, alto: 4 }; })), diz('pedra_buraco', 1)]; } },
+  { id: 'areia_mar', ok: () => false, passos: () => [
+    sozinho(LUGAR_AMIGO.x, LUGAR_AMIGO.y + 3), { trab: [1, 'pegar', null, 'dir'] }, polindo(4.5, .02, .1, 'polirMar'), diz('areia_mar'), faz(tf => { tf.coisas = null; }),
+    sozinho(() => { const y = beiraLivre(330); return [rioX(y) - 30, y]; }), { trab: [1.2, 'pegar', null, 'dir'] }, faz(() => { SOM.gole(); lascas(S.x + 14, S.y - 2, ['#9fe0f0', '#c2a070'], 10); }),
+    polindo(2.2, .1, .7, 'polirRio'), diz('areia_riacho', 0, 2), polindo(1.6, .7, 1, 'polirRio'),
+    faz(tf => { const o = { im: OBJ.folhinha[0], x: S.x + 4, y: S.y + 2, alto: 58 }; tf.coisas = { folha: o }; SOM.pronto(); }),
+    anima(1.3, (p, tf) => { const o = tf.coisas.folha; Object.assign(heroi, { pose: 'raspar', dir: 'dir', ferramenta: 'polirRio', quadro: 2 }); o.x = S.x + 14 + Math.sin(p * 9) * 7 * (1 - p); o.alto = 58 - 47 * p; }, tf => { const o = tf.coisas.folha; o.im = OBJ.folhinha[1]; SOM.pega(); arco(o, o.x + 4, o.y + 1, 6, .5); tf.coisas.polida = { im: OBJ.polida, x: S.x + 21, y: S.y + 1 }; }),
+    diz('areia_riacho', 2), faz(() => { S.viu.areia_riacho = S.tempo; })] },
 ];
 const HISTORIA = [
   ...MISSOES,
