@@ -47,11 +47,11 @@ const CINE = (() => {
   const CINZA = c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), l = v[0] * .3 + v[1] * .59 + v[2] * .11; return l > 205 ? '#ffffff' : l > 140 ? '#d8d4cc' : l > 85 ? '#8d8984' : '#1b1420'; };
   const disco = (cx, cy, a, b, c) => { for (let y = -b; y < b; y++) { const w = Math.round(a * Math.sqrt(1 - ((y + .5) / b) ** 2)); r(cx - w, cy + y, w * 2, 1, c); } };
   // [pelo, sombra, luz, contorno do olho, íris, brilho da íris, pinta]
-  const BICHOS = { preguica: ['#85633f', '#634728', '#a8835a', '#4a3320', '#e89a2c', '#ffc95a'], sabre: ['#b67d45', '#7c4e28', '#dcab6c', '#5e3a1d', '#e0b02c', '#ffe27a', '#8f5c30'], jacare: ['#66753f', '#46532c', '#8a9a5a', '#2f3a1e', '#d8a72c', '#ffd45c', '#46532c'], onca: ['#d9973c', '#b0702a', '#f0bd62', '#5e3a1d', '#a9c04a', '#e2ee8c', '#2b1a22'] };
+  const BICHOS = { preguica: ['#85633f', '#634728', '#a8835a', '#4a3320', '#e89a2c', '#ffc95a'], sabre: ['#b67d45', '#7c4e28', '#dcab6c', '#5e3a1d', '#e0b02c', '#ffe27a', '#8f5c30'], jacare: ['#66753f', '#46532c', '#8a9a5a', '#2f3a1e', '#d8a72c', '#ffd45c', '#46532c'], queixada: ['#4a4149', '#332b33', '#6b6168', '#1f181f', '#8a4a2c', '#c97a4a'], mastodonte: ['#7d5c40', '#5b412c', '#a07a58', '#46301f', '#b8742c', '#e0a85a'], onca: ['#d9973c', '#b0702a', '#f0bd62', '#5e3a1d', '#a9c04a', '#e2ee8c', '#2b1a22'] };
   function closeBicho(x, y, w, h, P, t, k) {
     const [A, B, C, D, I, J, M] = BICHOS[k], cx = Math.round(x + w * .54), cy = Math.round(y + h * .5), o = calmo.matches ? 0 : Math.round(Math.sin(t * 40)), e = Math.min(1, w / 220); r(x, y, w, h, P(A));
     for (let i = 0; i < 200; i++) r(x + hash(i, 51) * w, y + hash(i, 52) * h, k === 'jacare' ? 5 : 2, k === 'jacare' ? 2 : 5 + hash(i, 53) * 9, P([B, C, A][i % 3])); if (M) for (let i = 0; i < 22; i++) { const X = x + hash(i, 54) * w, Z = y + hash(i, 55) * h; r(X, Z, 9, 6, P(M)); if (k === 'onca') r(X + 3, Z + 2, 3, 2, P(B)); }
-    disco(cx, cy, 44 * e, Math.round(24 * e), P(D)); disco(cx, cy + 1, 34 * e, Math.round(18 * e), P('#2b1a22')); disco(cx, cy + 1, 28 * e, Math.round(15 * e), P(I)); disco(cx, cy + 3, 22 * e, Math.round(10 * e), P(J)); disco(cx + o, cy + 1, (k === 'preguica' ? 8 : 4) * e, Math.round(13 * e), '#1b1420'); r(cx + 5 + o, cy - 8 * e, 6 * e, 5 * e, '#fff'); r(cx - 9 + o, cy + 6 * e, 3, 3, '#fff');
+    disco(cx, cy, 44 * e, Math.round(24 * e), P(D)); disco(cx, cy + 1, 34 * e, Math.round(18 * e), P('#2b1a22')); disco(cx, cy + 1, 28 * e, Math.round(15 * e), P(I)); disco(cx, cy + 3, 22 * e, Math.round(10 * e), P(J)); disco(cx + o, cy + 1, (['preguica', 'queixada', 'mastodonte'].includes(k) ? 8 : 4) * e, Math.round(13 * e), '#1b1420'); r(cx + 5 + o, cy - 8 * e, 6 * e, 5 * e, '#fff'); r(cx - 9 + o, cy + 6 * e, 3, 3, '#fff');
     for (let i = 0; i < 46; i++) r(cx + (-46 + i * 2) * e, cy + (-24 + Math.abs(i - 12) * .22) * e, 3, (9 + i * 5 % 6) * e, P(i % 2 ? D : B));
   }
   const PELES = { ele: ['#e2a273', '#c98658', '#5a3524'], outro: ['#8a5636', '#6f4229', '#241c28'] };
@@ -138,5 +138,5 @@ const CINE = (() => {
       if (t > .4) painel([[4, y + h + H * .03 + 5], [vw - 4, y + h - H * .06 + 5], [vw - 4, y + H], [4, y + H]], calmo.matches ? 0 : -vw * (1 - sai(q(t, .4, .65))), () => { const n = o.dois ? vw / 2 : vw + 6; const e = Math.min(1.1, H * .3 / 40, n / 130); closeGente(0, y + h - H * .06, n, H * .5, P, 'ele', 'brilho', t, e); if (o.dois) closeGente(vw / 2, y + h - H * .06, vw / 2 + 6, H * .5, P, 'outro', 'brilho', t, e); }); },
   };
   function pintaTomada(hx, hy) { if (!tomada) return; const T = tomada, t = relogio - T.t0; if (t >= T.dura || t < 0) { tomada = null; T.ok(); return; } TOMADAS[T.nome](hx, hy, t, T.o); }
-  return { PLANOS, TOMADAS, toma, pintaTomada, toca, pagina, contraluz, sombra, foco, poeira, folhas, veu, treme, impacto, gente, lanca, q, S1, sai, r, topo, get ativa() { return !!tomada; } };
+  return { PLANOS, TOMADAS, toma, pintaTomada, toca, pagina, contraluz, sombra, foco, poeira, folhas, veu, treme, impacto, gente, lanca, q, S1, sai, r, topo, som, get ativa() { return !!tomada; } };
 })();

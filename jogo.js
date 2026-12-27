@@ -172,7 +172,7 @@ const alegra = n => { S.feliz = Math.max(0, Math.min(100, S.feliz + n)); };
 // Peixe demais só apodrece: com 8 guardados, chega.
 const precisaPeixe = () => S.inv.peixe + S.inv.peixeA < 8, aguenta = () => 60 + (S.reliquias[1] ? 30 : 0) + (S.tem.mochila ? 30 : 0);
 // A horta dá mais coisa conforme ele aprende a cuidar dela.
-const daHorta = () => ({ fruta: S.tem.enxada ? 12 : 8, ...(S.tem.pilao ? { mandioca: 4 } : {}) });
+const daHorta = () => ({ fruta: (S.tem.enxada ? 12 : 8) + (S.trilha ? 2 : 0), ...(S.tem.pilao ? { mandioca: 4 } : {}) });
 // A carroça só anda em terra: na canoa ela não vai.
 const rendeViagem = E => E.q * (S.tem.carroca && !E.dois ? 2 : 1), passo = () => (S.tem.bota ? 1.2 : 1) * (ferido() ? .85 : 1);
 // Pedra em pé na pedra chata abre em duas; de lado, só solta um caco.
@@ -1142,7 +1142,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 49;
+const VERSAO = 50;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -1788,6 +1788,8 @@ function desmaia() {
 }
 // Falas em sequência, uma esperando a outra.
 // Viagem: sai pela beira do mapa, anda até lá, trabalha e volta. Na primeira vez a história acontece no caminho.
+// O caminho que a manada abriu encurta a Outra Margem.
+const daTrilha = tf => S.trilha && tf.k === 'margem' ? 4 / 3 : 1;
 const IDA = 9, VOLTA = 7, naAgua = tf => tf.dois && tf.anda * 64 < 344, longe = () => !!(fila[0] && fila[0].longe);
 FAZ.expedicao = (tf, dt) => {
   const E = EXPED[tf.k], nova = !S.viagens[tf.k], quanto = rendeViagem(E), conta = (qual, fn) => conversa(fn || (() => cena(CENAS[`${tf.k}_${qual}`])));
@@ -1816,9 +1818,11 @@ FAZ.expedicao = (tf, dt) => {
     if (fazPerigo(tf, dt)) return false;
     // Depois da luta ninguém segue viagem: os dois voltam do lugar onde estão.
     if (tf.corta) { tf.chegou = true; tf.feito = Infinity; tf.volta = VOLTA * (1 - tf.anda / IDA); return false; }
-    heroi.pose = 'andar'; heroi.dir = 'dir'; tf.anda += dt * (naAgua(tf) ? 1 : passo()); progresso = tf.anda / IDA;
+    // A fala pode esperar a vez: a canoa espera junto, senão eles conversam sobre o rio já em terra.
+    if (tf.papo) { heroi.dir = 'dir'; return false; }
+    heroi.pose = 'andar'; heroi.dir = 'dir'; tf.anda += dt * (naAgua(tf) ? 1 : passo()) * daTrilha(tf); progresso = tf.anda / IDA;
     // Na água, cada parte da conversa tem a sua hora.
-    if (tf.dois) for (const [m, quando, fala] of [[.7, nova, () => cenaGente('area_margem', 0, 2)], [2.6, nova, async () => { tf.enche = true; await cenaGente('exped_margem_aperto'); tf.enche = false; }], [2, S.viagens.margem === 1 && !viu('corpo_mar'), () => { S.viu.corpo_mar = S.tempo; return cenaGente('corpo_mar'); }]]) if (quando && tf.anda >= m && !(tf.parte || (tf.parte = {}))[m]) { tf.parte[m] = 1; conversa(fala); return false; }
+    if (tf.dois) for (const [m, quando, fala] of [[.7, nova, () => cenaGente('area_margem', 0, 2)], [2.6, nova, async () => { tf.enche = true; await cenaGente('exped_margem_aperto'); tf.enche = false; }], [2, S.viagens.margem === 1 && !viu('corpo_mar'), () => { S.viu.corpo_mar = S.tempo; return cenaGente('corpo_mar'); }]]) if (quando && tf.anda >= m && !(tf.parte || (tf.parte = {}))[m]) { tf.parte[m] = tf.papo = 1; conversa(fala).then(() => { tf.papo = 0; }); return false; }
     if (tf.anda < IDA) return false;
     tf.anda = IDA; tf.chegou = true; heroi.pose = 'parado';
     if (nova) conta('la', tf.k === 'gruta' ? async () => { await cena(CENAS.gruta_la.slice(0, 2)); tf.apagou = true; await cena(CENAS.gruta_la.slice(2)); tf.apagou = false; } : tf.dois ? () => cenaGente('area_margem', 2) : null);
@@ -1833,7 +1837,7 @@ FAZ.expedicao = (tf, dt) => {
     tf.feito += leva; S.inv[E.r] += leva; solta(`+${leva}`, E.r); SOM.pega('pedra'); ganhaXp(3);
     return false;
   }
-  heroi.pose = 'andar'; heroi.dir = 'esq'; tf.volta += dt * (tf.dois ? 1 : passo()); tf.anda = Math.max(0, IDA * (1 - tf.volta / VOLTA)); progresso = null;
+  heroi.pose = 'andar'; heroi.dir = 'esq'; tf.volta += dt * (tf.dois ? 1 : passo()) * daTrilha(tf); tf.anda = Math.max(0, IDA * (1 - tf.volta / VOLTA)); progresso = null;
   if (tf.volta < VOLTA) return false;
   if (junto) Object.assign(amigo, { x: S.x - 34, y: S.y + 3 });
   tf.longe = false; if (tf.corta) return { diz: '' };
@@ -2047,7 +2051,7 @@ function pinta() {
   const pose = poseBoca(poseConversa || heroi.pose, 'heroi'), P = POSES[pose];
   const q = quadroHeroi(pose, pose === heroi.pose && heroi.quadro != null ? heroi.quadro : quadroBoca(pose, 'heroi', Math.floor(heroi.t * P.v) % P.q), heroi.dir, vesteDele(), heroi.ferramenta);
   if (fila[0] && fila[0].leva) cena.push({ y: S.y + .2, f: () => { const im = [].concat(OBJ[fila[0].leva])[0], e = 30 / Math.max(im.width, im.height), w = Math.round(im.width * e), h = Math.round(im.height * e); ctx.drawImage(im, Math.round(S.x - w / 2) + ox, Math.round(S.y - 46 - h + Math.sin(relogio * 9)) + oy, w, h); } });
-  cena.push({ y: S.y + .1, f: () => { if (pose !== 'banho') sombra(S.x, S.y, pose === 'dormir' ? 34 : 16); ctx.drawImage(q, Math.round(S.x - q.width / 2) + ox, Math.round(S.y - (pose === 'dormir' ? 35 : 48)) + oy); if (ferido() && !['dormir', 'banho'].includes(pose)) pintaPano(Math.round(S.x) + ox, Math.round(S.y) + oy, (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }); if (relogio < empunha && S.tem.espada) ctx.drawImage(ICONES.espada, Math.round(S.x) + ox + 7, Math.round(S.y) + oy - 52, 24, 24); } });
+  cena.push({ y: S.y + .1, f: () => { if (pose !== 'banho') sombra(S.x, S.y, pose === 'dormir' ? 34 : 16); ctx.drawImage(q, Math.round(S.x - q.width / 2) + ox, Math.round(S.y - (pose === 'dormir' ? 35 : 48)) + oy); if (S.colar && ['parado', 'andar', 'falar', 'feliz', 'pensar', 'susto'].includes(pose) && heroi.dir !== 'cima') { const cx = Math.round(S.x) + ox + (heroi.dir === 'dir' ? 3 : heroi.dir === 'esq' ? -4 : -1), cy = Math.round(S.y) + oy - 15; ctx.fillStyle = '#8a5a33'; ctx.fillRect(cx - 3, cy, 9, 1); ctx.fillStyle = '#fff6e0'; ctx.fillRect(cx, cy + 1, 3, 4); ctx.fillStyle = '#d8ccb0'; ctx.fillRect(cx + 1, cy + 5, 1, 1); } if (ferido() && !['dormir', 'banho'].includes(pose)) pintaPano(Math.round(S.x) + ox, Math.round(S.y) + oy, (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }); if (relogio < empunha && S.tem.espada) ctx.drawImage(ICONES.espada, Math.round(S.x) + ox + 7, Math.round(S.y) + oy - 52, 24, 24); } });
   cena.sort((a, b) => a.y - b.y).forEach(o => o.f());
 
   // Neblina do norte: quanto mais pra cima, mais fechada.

@@ -303,6 +303,7 @@ function mexeAmigo(dt) {
 }
 function poeNaCena(cena, sombra, ox, oy) {
   // Com a casinha pronta, a fumaça sai pela palha dela. Antes disso, era num varal aberto.
+  if (S.tem.cercaE) for (const [dx, dy] of [[-36, 2], [36, 2], [-30, 14], [30, 14]]) cena.push({ y: LUGAR.defumador.y + dy, f: () => ctx.drawImage(OBJ.espinheiro, Math.round(LUGAR.defumador.x + dx - 11) + ox, Math.round(LUGAR.defumador.y + dy - 20) + oy, 22, 22) });
   if (S.tem.defumador) { if (S.varal === 1 || S.varal === 2 || fila[0] && fila[0].k === 'carneD') cena.push({ y: LUGAR.defumador.y + .1, f: () => { for (let i = 0; i < 7; i++) { const q = (relogio * .22 + i / 7) % 1; ctx.fillStyle = `rgba(226,230,230,${(.6 * (1 - q)).toFixed(2)})`; ctx.fillRect(Math.round(LUGAR.defumador.x - 14 + i * 5 + Math.sin(q * 7 + i) * 5) + ox, Math.round(LUGAR.defumador.y - 44 - q * 34) + oy, 5, 4); } } }); }
   else if (S.varal) cena.push({ y: LUGAR.varal.y, f: () => { const o = OBJ.varal[S.varal === 3 ? 0 : S.varal]; ctx.drawImage(o, LUGAR.varal.x - 22 + ox, LUGAR.varal.y - 32 + oy); if (S.varal < 3) for (let i = 0; i < 5; i++) { const q = (relogio * .3 + i / 5) % 1; ctx.fillStyle = `rgba(220,226,226,${(.6 * (1 - q)).toFixed(2)})`; ctx.fillRect(Math.round(LUGAR.varal.x - 12 + i * 6 + Math.sin(q * 8 + i) * 4) + ox, Math.round(LUGAR.varal.y - q * 46) + oy, 4, 4); } } });
   if (S.tanque) cena.push({ y: LUGAR.tanque.y - 8, f: () => ctx.drawImage(OBJ.tanque, LUGAR.tanque.x - 20 + ox, LUGAR.tanque.y - 14 + oy) });

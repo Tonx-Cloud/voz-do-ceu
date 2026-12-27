@@ -110,7 +110,7 @@ const Ambiente = (() => {
   const VOLUME = { normal: .8, baixo: .38, desligado: 0 };
   function onde() {
     const h = hora(), dentro = !!(fila[0] && fila[0].dentro), f = LUGAR.fogueira;
-    return { noite: h >= 19 || h < 4.8, manha: h >= 4.8 && h < 9, tarde: h >= 17.2 && h < 18.8, dentro, fala: !!quemFala, calada: naLuta(), quieto: dentro,
+    return { noite: h >= 19 || h < 4.8, manha: h >= 4.8 && h < 9, tarde: h >= 17.2 && h < 18.8, dentro, fala: !!quemFala, calada: naLuta() || !!(fila[0] && fila[0].B && fila[0].B.quieto), quieto: dentro,
       roda: S.roda ? limita(1 - Math.hypot(S.x - LUGAR.rodaE.x, S.y - LUGAR.rodaE.y) / 150) : 0,
       rio: limita(1 - Math.abs(S.x - rioX(S.y)) / 190, .06), mar: limita(1 - altura(S.x, S.y) / .5, .08), fogo: S.tem.fogueira && !quebrou('fogueira') ? limita(1 - Math.hypot(S.x - f.x, S.y - f.y) / 130) : 0 };
   }
