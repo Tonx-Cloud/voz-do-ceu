@@ -14,6 +14,9 @@ const maiuscula = t => t[0].toUpperCase() + t.slice(1);
 // Vontades do corpo, da mais urgente pra menos. Ele reclama; quem decide o que fazer é a voz.
 const VONTADES = [
   ['virose', () => S.virose, ['Ai, minha barriga... Tem um trovão morando aqui dentro.', 'Tô suando frio, voz. Isso não é normal.']],
+  ['fracoDois', () => S.sede < 15 && S.fome < 15, ['Seco por fora e oco por dentro! Voz, minha vida tá indo pro ralo!', 'Fome e sede ao mesmo tempo é covardia. Eu tô apagando!']],
+  ['fracoSede', () => S.sede < 15, ['Tô vendo tudo dobrado. Preciso de água AGORA!', 'Minhas pernas viraram areia. É sede, voz, e tá me derrubando!']],
+  ['fracoFome', () => S.fome < 15, ['Minha barriga desistiu de roncar. Isso é pior, né?', 'Tô fraco, voz. Até a tanguinha tá pesando.']],
   ['vida', () => S.vida < 45, ['Ai, tá doendo tudo. Isso aqui não era pra ser um jogo?', 'Tô todo arrebentado. Minha vida tá no vermelho, né?']],
   ['sede', () => S.sede < 35, ['Minha boca tá um deserto.', 'Que sede! Eu daria um dedo por um copo d’água.', 'Tô tão seco que nem cuspir eu consigo.']],
   ['fome', () => S.fome < 30, ['Nossa, que fome!', 'Ouviu esse barulho? Não era bicho, era minha barriga.', 'Tô com tanta fome que aquela pedra tá parecendo um pão.']],
@@ -257,7 +260,8 @@ const VOZ = {
   busca: ['Então vai buscar o que falta.', 'Traga tudo que falta. Eu espero.', 'O mundo é seu mercado. Pega o que falta!', 'Falta pouco. Junta o resto e volta.', 'Ainda não dá. Primeiro, os materiais.', 'Olha em volta. O que falta está por aí.'],
   comer: ['Então vai comer, meu amigo!', 'Para tudo e vai comer.', 'Hora do rango!'],
   beber: ['Então bebe água!', 'Vai beber água, antes que você seque.', 'Hidratação, meu herói!'],
-  dormir: ['Vai dormir. Eu fico de olho.', 'Cama! Amanhã tem mais.', 'Descansa, que o jogo não foge.'],
+  dormir: ['Vai dormir. Eu fico de olho.', 'Descansa um pouco, que o jogo não foge.'],
+  fogo: ['Fica um pouco perto do fogo. Nem toda hora precisa virar serviço.', 'O pesado já passou. Esquenta as mãos e deixa o corpo desacelerar.', 'Descansa aqui no quente. Quem para um pouco dorme melhor.'],
   madeira: ['A gente precisa de madeira. As árvores estão te esperando.', 'Traga madeira. Sem ela, nada fica de pé.', 'Mais madeira! E escolhe uma árvore grande.', 'A madeira está acabando. Vai atrás de mais.', 'Corta mais um pouco. Vai fazer falta.', 'Hoje o serviço é com as árvores.'],
   pedra: ['Agora, pedra. É ela que dá firmeza a tudo.', 'Traga pedra. Dobra o joelho, não a coluna!', 'Preciso que você junte pedra.', 'Falta pedra. Procure as que estão soltas no chão.', 'O trabalho vai exigir firmeza. Busque pedras lisas e pesadas.', 'Mais pedra. O que é firme dura mais.'],
   fibra: ['Está vendo aquele capim alto? Colhe umas fibras pra mim.', 'Fibra vira corda, e corda segura o mundo. Vai buscar!', 'Colha umas fibras pra mim.', 'Precisamos de fibra. O capim mais alto é o melhor.', 'Traga fibra. Quase tudo aqui se amarra com ela.', 'Corte o capim rente à base. Assim você aproveita a fibra toda.'],
@@ -322,6 +326,7 @@ function vozDiz(o) {
   const l = o.ordens || [o.ordem], d = l[l.length - 1], primeira = objetivoAtual() && objetivoAtual().id === 'junta' && l.length > 1;
   const k = primeira ? 'junta' : d.t === 'pegar' ? null : d.t === 'fazer' || d.t === 'aprender' && S.aulas.aprender ? (d.k === 'horta' ? 'horta_f' : d.k) : d.t;
   if (k && AULAS[k] && !S.aulas[k]) { S.aulas[k] = true; return [k === 'fogueira' && S.inv.peixe + S.inv.carne ? VOZ_FOGUEIRA[S.inv.peixe ? 'peixe' : 'carne'] : AULAS[k], true]; }
+  if (d.t === 'fazer' && tardeAgora() && S.leveDia !== dia()) { S.leveDia = dia(); return [varia('vleve', VOZ_RITMO.leve), false]; }
   const q = /^Buscar tudo/.test(o.txt) || l.length > 1 && d.t === 'pegar' ? 'busca' : d.t === 'pegar' ? d.r : d.t;
   if (naUnha(q)) return [varia('vsolto' + q, VOZ_SOLTO[q]), false];
   return [varia('v' + q, VOZ[q] || VOZ.fazer), false];
@@ -338,7 +343,8 @@ const REACAO = {
   cacar: ['Vou no modo silencioso. Shhh!', 'Desculpa, bichinho. É você ou minha barriga.', 'Hoje o jantar corre. Vamos ver quem corre mais.'],
   beber: ['Finalmente uma ordem que presta!', 'Já tô correndo!', 'Água! Sai da frente!'],
   comer: ['Não precisa falar duas vezes!', 'Opa, essa missão é a minha cara.', 'Enfim, o melhor momento do dia.'],
-  dormir: ['Boa noite, voz. Não fica me olhando dormir.', 'Cinco minutinhos só...', 'Aleluia!'],
+  dormir: ['Não fica me olhando dormir, hein?', 'Cinco minutinhos só...', 'Aleluia!'],
+  fogo: ['Ficar parado olhando o fogo? Nasci pra isso!', 'Opa! Serviço de esquentar a mão eu aceito.', 'Até que enfim uma ordem quentinha.'],
   fazer: ['Hora de mostrar meu talento.', 'Peraí que o artista vai trabalhar.', 'Se ficar torto, é estilo.', 'Segura essa!', 'Deixa comigo. Eu acho.', 'Dessa vez vai sair bonito.', 'Licença, que agora é trabalho sério.', 'Se der certo, fui eu. Se der errado, foi o vento.', 'Mãos, não me decepcionem.', 'Vamos lá, antes que eu esqueça como faz.'],
   reparar: ['Vamos dar um jeito nessa velharia.', 'Mais fácil consertar do que fazer outra, né?'],
   limpar: ['Vou passar o rodo nesse mato!', 'Faxina no meio da selva. Era só o que faltava.', 'Sai da frente que eu tô com vontade.'],
@@ -371,7 +377,7 @@ function reage(ordens, jaTinha) {
     if (S.fome < 30) return varia('comfome', ['Com essa fome? Tá bom, mas eu vou reclamando.', 'Eu vou. Mas se eu desmaiar de fome, a culpa é sua.']);
     if (S.sede < 30) return varia('comsede', ['Trabalhar com a boca seca desse jeito? Tá, eu vou.']);
     if (S.energia < 25) return varia('comsono', ['Eu tô um caco, mas tá bom...', 'Só mais essa, hein? Depois eu quero cama.']);
-    if (noite() && ['pegar', 'cacar', 'pescar', 'limpar', 'explorar'].includes(d.t) && Math.random() < .5) return varia('denoite', ['De noite? Com onça solta por aí? Fácil falar aí de cima!', 'Nesse escuro? Se eu pisar em alguma coisa mole, eu grito.']);
+    if (horaDeDormir() && PESADO.has(d.t)) return varia('teimoso', RITMO.teimoso);
   }
   const itens = ordens.filter(o => o.t === 'pegar');
   if (itens.length > 1 && ordens.length === itens.length) return varia('compras', ['Isso é uma missão ou uma lista de compras?', 'Tudo isso? Tá bom, chefe da lista.', 'Já entendi: sou o entregador oficial.']);
@@ -383,7 +389,7 @@ const NIVEIS = ['Senti um arrepio bom. Tô mais forte!', 'Olha o braço, voz. Ol
 const CUTUCA = ['Voz? Você ainda tá aí?', 'Alô? O céu caiu no sono?', 'Eu fico aqui parado, bonito, esperando. Sem problema.', 'Se demorar muito eu começo a conversar com a palmeira.', 'Você foi buscar um café e me largou aqui, foi?'];
 let paradoHa = 0, proximoCutuco = 40, olhaVontade = 0;
 function vontadePropria(dt) {
-  if (conversando || quemFala || pendente || fechaCartao || heroi.pose === 'dormir') return;
+  if (conversando || quemFala || pendente || fechaCartao || heroi.pose === 'dormir' || relogio - acordouEm < 5) return; // o bom dia vem antes de qualquer reclamação
   paradoHa = fila.length ? 0 : paradoHa + dt; if (fila.length) proximoCutuco = 40;
   if ((olhaVontade += dt) < 1) return;
   olhaVontade = 0;
@@ -394,6 +400,11 @@ function vontadePropria(dt) {
     S.pediu = v[0];
     // Se já está indo resolver, não precisa reclamar.
     const f = fila[0]; if (f && ['comer', 'beber', 'dormir', 'guardar', 'dancar', 'curar', 'soro', 'moita', 'fugir'].includes(f.t)) return;
+    if (/^fraco/.test(v[0]) && !longe()) {
+      // No automático ele larga o serviço e se cuida: ninguém trabalha com a vida escorrendo.
+      if (auto && !(f && f.t === 'encena')) { if (S.fome < 15 && comida()) fila.unshift({ t: 'comer', auto: true }); if (S.sede < 15) fila.unshift({ t: 'beber', auto: true }); }
+      if (!S.aulas.fraco) { S.aulas.fraco = true; return void conversa(async () => { await fala('heroi', varia(v[0], v[2]), 'susto'); await fala('voce', VOZ_FRACO); }); }
+    }
     fala('heroi', varia(v[0], v[2])); poseConversa = null;
     return;
   }
@@ -417,3 +428,19 @@ const SEM_SOLTO = { madeira: 'Já catei todo galho do chão. Pra cortar árvore,
 // O amanhecer de quem estava acordado: no primeiro dia ele acabou de chegar.
 const PRIMEIRO_SOL = ['Olha, o sol nascendo! Pelo menos isso aqui funciona igual.'];
 const VIROU_A_NOITE = ['Clareou, e eu ainda tô em pé! Bom dia, voz. Eu acho.', 'O sol chegou antes do meu sono. Bom dia, voz!', 'Virei a noite! Até a minha sombra tá com olheira.'];
+// O dia tem ritmo: a voz abre a manhã, chama de volta quando o sol baixa e encerra a noite.
+const VOZ_FRACO = 'Com fome ou com sede, sua vida vai caindo. A sede derruba mais rápido. Então bebe primeiro, e come depois.';
+const VOZ_RITMO = {
+  manha: ['Bom dia, herói. Tem bastante luz pela frente. Vamos usar bem.', 'O dia está inteiro na sua mão. Vou dizer o que eu faria com ele.', 'Estica as costas primeiro. Corpo frio se machuca à toa. Pronto? Então escuta.', 'De cabeça descansada a gente erra menos. Por isso o plano vem agora.', 'Levanta, que a manhã passa depressa. Já sei por onde a gente começa.', 'O ar ainda está fresco. É a melhor hora pra trabalhar.', 'Bom te ver de pé. Esfrega os olhos, que hoje tem o que fazer.', 'Já acordou? Já reclamou? Ótimo. Vamos ao que interessa.'],
+  retoma: ['Ficou coisa de ontem pra trás. Começa por ela, enquanto o braço está descansado.', 'O serviço de ontem não fugiu. Eu conferi.', 'Lembra do que a gente deixou pra hoje? Então. Hoje chegou.', 'Eu disse que dava pra esperar clarear. Clareou.', 'A noite não fez o trabalho por você. Vamos retomar.', 'Tarefa adiada pesa na cabeça o dia todo. Tira essa da frente logo cedo.'],
+  tarde: ['O sol está baixando. Larga o pesado e volta, que no escuro buraco não avisa.', 'Chega de ir longe por hoje. Vem enquanto ainda dá pra enxergar o chão.', 'Vem pra perto da fogueira. A onça sai pra caçar quando a luz vai embora.', 'Para com o que pesa. Braço cansado erra o golpe, e quem sofre é o pé.', 'Volta agora. Corpo suado, no vento da noite, esfria depressa.', 'As sombras já estão compridas. Com pouca luz, todo caminho parece o mesmo. Volta.', 'Recolhe suas coisas e vem. O que fica largado no chão, de noite, vira tropeço.', 'Hora de voltar pro fogo. Ele espanta bicho, mas só protege quem está do lado.'],
+  leve: ['Agora é serviço de mão. As pernas já trabalharam bastante.', 'Faz com calma. O dia está acabando, mas o capricho não.', 'Este cabe no restinho de luz, e dá pra fazer perto do fogo.', 'Tenho uma coisa mansa pra você. Não precisa correr atrás de nada.', 'Adianta isto hoje, e amanhã você já começa na frente.', 'Nada de carregar peso. Este se resolve com paciência.', 'Um trabalho tranquilo ajuda o corpo a entender que a noite vem.', 'Fica por aqui mesmo. Ainda dá tempo de deixar uma coisa pronta.'],
+  amanha: ['Isso fica pra amanhã. No escuro, você só acerta o próprio dedo.', 'Agora não. Quem trabalha com sono acaba fazendo tudo de novo.', 'Deixa pra quando clarear. Os bichos enxergam bem de noite. Você, não.', 'Sem ver onde pisa, você torce o tornozelo e perde a semana. Vai de manhã.', 'Longe da fogueira, a esta hora, o jantar é você. Espera o sol.', 'Amanhã. O corpo se conserta dormindo, e esse serviço pede ele inteiro.', 'De noite você gasta o dobro da força e faz metade. Com luz, rende.'],
+  noite: ['Deita. O que falta espera, e espera calado.', 'Boa noite, herói. Você rendeu mais do que reclamou. E olha que reclamou.', 'Por hoje chega. Dorme, antes que você invente mais serviço.', 'Vai descansar. Dormir também é trabalho, e esse ninguém faz no seu lugar.', 'O dia acabou e você continua aqui. Pra mim, foi um dia bom. Boa noite.', 'Chega de conversa. Quanto mais cedo você apaga, melhor você acorda.', 'Larga tudo aí e descansa. Amanhã a gente resolve. Boa noite.', 'Solta os ombros e respira devagar. O resto, o cansaço faz.', 'Dorme bem, herói. Quando clarear, eu te chamo.'],
+};
+const RITMO = {
+  noite: ['Boa noite, voz. Se a onça perguntar, eu me mudei.', 'Medo do escuro, eu? Eu só fecho o olho pra não ter que olhar. Boa noite!', 'Eu nem tô com sono. Só vou descansar a... a...', 'Fala alguma coisa de vez em quando, tá? É pra VOCÊ não se sentir só.', 'Boa noite. Só me acorda se aparecer um café.', 'Até amanhã, voz. Se eu roncar, finge que é o mar.', 'Tomara que eu sonhe com lasanha. Se acabar antes da sobremesa, eu vou reclamar.', 'Que estalo foi esse?! ... Ah. Foi meu joelho. Boa noite.', 'Hoje eu venci! Não sei bem o quê, mas venci. Boa noite, voz.', 'Dorme bem você também. Céu dorme? Amanhã você me conta.'],
+  amigo: ['Boa noite. Se chover em cima da gente, a culpa é minha.', 'Hoje acabou melhor do que eu tinha calculado. Vou refazer a conta deitado.', 'Dorme tranquilo. Eu já me preocupei pela gente.', 'Na moto, eu cochilava no sinal fechado. Aqui ninguém buzina. Estranho.', 'Pode fechar o olho. Se vier bicho, eu tô mais perto. Ele começa por mim.', 'Você fez muita coisa hoje. Eu reparei. Agora dorme.', 'Amanhã a gente continua. Se der. Acho que dá.'],
+  teimoso: ['Agora?! Até o sol já bateu o ponto, voz!', 'Tá bom, eu vou. Mas se eu abraçar uma árvore, foi por engano.', 'Nesse breu? Vou de mão esticada, que nem quem procura o banheiro.', 'Eu não tô com medo. Essa tremedeira é entusiasmo.', 'Você que manda. Mas quem vai acordar todo torto sou eu.', 'Vou, vou! Mas vou cantando bem alto, pra bicho nenhum chegar perto. Nenhum!'],
+  fogo: ['O fogo estala, e eu nem me assusto mais. Quase nem me assusto.', 'Se eu olhar bem, aquela labareda parece uma galinha.', 'Minha frente tá assando e minhas costas tão congelando. Equilíbrio!', 'Dava pra ficar aqui até... Uaaah... até sempre.', 'Ninguém me pediu nada por um minuto inteiro. Que chique.', 'Esse foguinho é a minha televisão. Só tem um canal, mas é bom.', 'Olha as faíscas subindo. Será que alguma chega aí em cima?'],
+};

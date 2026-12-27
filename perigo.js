@@ -88,8 +88,8 @@ function pintaVao(hx, hy, tf, r) {
 }
 function pintaPerigo(hx, hy, tf, r) {
   const D = perigo, cam = tf.anda * 64, X = w => hx + w - cam, bal = D.treme && !calmo.matches ? Math.round(Math.sin(relogio * 40)) : 0;
-  const fala1 = poseConversa && !D.preso && !D.fogo ? poseConversa : D.hp, fala2 = poseAmigo && poseAmigo !== 'parado' && !D.fogo ? poseAmigo : D.ap;
-  const quadro = (pose, fn, dir, ferr) => { const P = POSES[pose]; return fn(pose, Math.floor(relogio * P.v) % P.q, dir, ferr); };
+  const fala1 = poseConversa && !D.preso && !D.fogo ? poseBoca(poseConversa, 'heroi') : D.hp, fala2 = poseAmigo && poseAmigo !== 'parado' && !D.fogo ? poseBoca(poseAmigo, 'outro') : D.ap;
+  const quadro = (pose, fn, dir, ferr) => { const P = POSES[pose]; return fn(pose, quadroBoca(pose, boca, Math.floor(relogio * P.v) % P.q), dir, ferr); };
   const eu = quadro(fala1, (p, f, d, k) => quadroHeroi(p, f, d, vesteDele(), k), 'dir', D.hf), ele = quadro(fala2, quadroAmigo, D.ad, null);
   const por = (im, w, dy) => { if (!dy) r(X(w) - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(im, Math.round(X(w) - im.width / 2), hy - 48 + dy); };
   if (D.galho) for (const w of [D.a, MEIO + 34]) { ctx.drawImage(OBJ.arvore, Math.round(X(w) - 30) + bal, hy - 76, 60, 75); r(X(w) - 17, hy - 38, 34, 4, '#6d4229'); r(X(w) - 17, hy - 38, 34, 1, '#a5713f'); }

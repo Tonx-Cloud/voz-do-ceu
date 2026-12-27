@@ -32,6 +32,9 @@ button { cursor:pointer; border:0; }
 .barra i { display:block; height:100%; background:#8cc152; transition:width .3s; }
 .barra.vida i { background:#ee5d74; } .barra.agua i { background:#4aa8d8; } .barra.alegria i { background:#f39ac0; } .barra.energia i { background:#c9a6ee; } .barra.xp i { background:var(--sol); }
 .barra.baixa i { background:var(--coral); }
+.barra.caindo { animation:cai .8s ease-in-out infinite alternate; }
+@keyframes cai { to { box-shadow:0 0 0 2px var(--coral); } }
+@media (prefers-reduced-motion: reduce) { .barra.caindo { animation:none; box-shadow:0 0 0 2px var(--coral); } }
 #mochila { pointer-events:auto; cursor:pointer; list-style:none; padding:2px 0; margin-top:3px; border-top:1px solid #2a5562; font-size:14px; line-height:1.2; display:flex; gap:4px 16px; font-weight:bold; overflow-x:auto; scrollbar-width:none; }
 #mochila li { display:flex; align-items:center; gap:4px; flex:none; } #mochila img { width:20px; height:20px; }
 img { width:28px; height:28px; image-rendering:pixelated; }
@@ -234,6 +237,7 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
 <script src="conversas.js"></script>
 <script src="amigo.js"></script>
 <script src="roda.js"></script>
+<script src="ritmo.js"></script>
 <script src="jogo.js"></script>
 <script src="perigo.js"></script>
 <script src="ambiente.js"></script>

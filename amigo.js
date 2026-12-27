@@ -91,8 +91,8 @@ function pintaMargem(hx, hy, tf, X, r, objeto) {
 // Os dois na viagem: sentados na canoa enquanto tem rio, a pé depois.
 function pintaDupla(hx, hy, tf, q, r) {
   const agua = tf.k === 'margem' && naAgua(tf), anda = heroi.pose === 'andar', P = POSES, bal = agua && !calmo.matches ? Math.round(Math.sin(relogio * 2.2) * 1.4) : 0, esq = heroi.dir === 'esq';
-  const fx = hx + (tf.buraco ? 34 : esq ? 30 : -30), pz = poseAmigo && poseAmigo !== 'parado' ? poseAmigo : agua && (anda || tf.enche) ? 'remar' : anda ? 'andar' : tf.par && !poseConversa && heroi.pose !== 'parado' ? 'pegar' : 'parado', dirF = tf.buraco ? 'esq' : heroi.dir === 'esq' ? 'esq' : 'dir';
-  const f = quadroAmigo(pz, Math.floor(relogio * P[pz].v * (tf.enche ? 1.8 : 1)) % P[pz].q, dirF, null), eu = agua && !poseConversa ? quadroHeroi(anda ? 'remar' : 'parado', anda ? Math.floor(relogio * 4 + 2) % 4 : 0, heroi.dir, vesteDele(), null) : q;
+  const fx = hx + (tf.buraco ? 34 : esq ? 30 : -30), pz = poseAmigo && poseAmigo !== 'parado' ? poseBoca(poseAmigo, 'outro') : agua && (anda || tf.enche) ? 'remar' : anda ? 'andar' : tf.par && !poseConversa && heroi.pose !== 'parado' ? 'pegar' : 'parado', dirF = tf.buraco ? 'esq' : heroi.dir === 'esq' ? 'esq' : 'dir';
+  const f = quadroAmigo(pz, quadroBoca(pz, 'outro', Math.floor(relogio * P[pz].v * (tf.enche ? 1.8 : 1)) % P[pz].q), dirF, null), eu = agua && !poseConversa ? quadroHeroi(anda ? 'remar' : 'parado', anda ? Math.floor(relogio * 4 + 2) % 4 : 0, heroi.dir, vesteDele(), null) : q;
   amigo.tela = { x: fx, y: hy };
   if (agua) {
     const y = hy + bal, x0 = Math.round(hx - (esq ? -15 : 15)) - 44, dentro = (im, x) => { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, vw, y - 1); ctx.clip(); ctx.drawImage(im, Math.round(x - im.width / 2), y - 41); ctx.restore(); };
@@ -315,7 +315,7 @@ function poeNaCena(cena, sombra, ox, oy) {
   if (S.garra) cena.push({ y: LUGAR.cabana.y + .06, f: () => ctx.drawImage(OBJ.garra, LUGAR.cabana.x - 6 + ox, LUGAR.cabana.y - 31 + oy) });
   if (!temAmigo() || amigo.some) return;
   if (fila[0] && fila[0].dentro) return; // já está desenhado na cama, dentro da cabana
-  const p = poseAmigo && cenaAtiva ? poseAmigo : amigo.pose, P = POSES[p], q = quadroAmigo(p, amigo.quadro ?? Math.floor(amigo.t * P.v) % P.q, amigo.dir, amigo.ferr);
+  const p = poseBoca(poseAmigo && cenaAtiva ? poseAmigo : amigo.pose, 'outro'), P = POSES[p], q = quadroAmigo(p, amigo.quadro ?? quadroBoca(p, 'outro', Math.floor(amigo.t * P.v) % P.q), amigo.dir, amigo.ferr);
   cena.push({ y: amigo.y, f: () => {
     sombra(amigo.x, amigo.y, 16); ctx.drawImage(q, Math.round(amigo.x - q.width / 2) + ox, Math.round(amigo.y - 48) + oy);
     if (amigo.leva) { const x = Math.round(amigo.x) + ox, y = Math.round(amigo.y) - 54 + oy; if (amigo.leva === 'tronco') { ctx.fillStyle = CONTORNO_CSS; ctx.fillRect(x - 23, y - 1, 46, 11); ctx.fillStyle = '#7b4f30'; ctx.fillRect(x - 22, y, 44, 9); ctx.fillStyle = '#a06f45'; ctx.fillRect(x - 22, y, 44, 3); ctx.fillStyle = '#dba869'; ctx.fillRect(x + 17, y + 1, 5, 7); } else ctx.drawImage(ICONES[amigo.leva], x - 7, y - 4, 14, 14); }
@@ -462,7 +462,7 @@ const mudaPalco = f => { fila[0].palco = f; fila[0].quando = relogio; };
 function passoHistoria() {
   if (emIntro || conversando || pendente || quemFala || fechaCartao || onca || longe() || S.virose || relogio - ultimaHistoria < 22 || heroi.pose === 'dormir' || $('batismo').open) return;
   const f = fila[0]; if (f && (f.dentro || ['encena', 'dormir', 'fugir', 'moita', 'fazer', 'arrumar', 'comer', 'soro', 'curar'].includes(f.t))) return;
-  const h = HISTORIA.find(h => !viu(h.id) && h.ok()); if (!h) return;
+  const h = HISTORIA.find(h => !viu(h.id) && (!ehNoite() || DE_NOITE.has(h.id)) && h.ok()); if (!h) return;
   fila.unshift({ t: 'encena', id: h.id, i: 0, auto: true });
 }
 function encena(tf, dt) {
@@ -503,7 +503,7 @@ function pintaCaca(hx, hy, tf) {
   r(0, y - 9, vw, vh, calma ? '#8a9a4c' : '#78ad4e');
   const obj = (o, x, b, k = 1) => ctx.drawImage(o, Math.round(x - o.width * k / 2), Math.round(b - o.height * k), o.width * k, o.height * k);
   [-118, 84, 128].forEach(x => obj(OBJ.arvore, hx + x, y - 5));
-  const pose = poseConversa || (f === 'susto' ? 'susto' : 'parado'), P = POSES[pose], ele = (x, dir, pz, ferr) => { const p = poseAmigo && poseAmigo !== 'parado' ? poseAmigo : pz, Q = POSES[p], k = quadroAmigo(p, Math.floor(relogio * Q.v) % Q.q, dir, ferr); r(x - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(k, Math.round(x - k.width / 2), hy - 48); amigo.tela = { x, y: hy }; };
+  const pose = poseBoca(poseConversa || (f === 'susto' ? 'susto' : 'parado'), 'heroi'), P = POSES[pose], ele = (x, dir, pz, ferr) => { const p = poseBoca(poseAmigo && poseAmigo !== 'parado' ? poseAmigo : pz, 'outro'), Q = POSES[p], k = quadroAmigo(p, quadroBoca(p, 'outro', Math.floor(relogio * Q.v) % Q.q), dir, ferr); r(x - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(k, Math.round(x - k.width / 2), hy - 48); amigo.tela = { x, y: hy }; };
   const lanca = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) r(x0 + (x1 - x0) * i / n - 1, y0 + (y1 - y0) * i / n - 1, 3, 3, i > n - 9 ? '#c3cbc9' : i > n - 13 ? '#c98a4a' : '#8a5a33'); };
   if (f === 'rastro') {
     // A pegada é maior que ele. A casca lisa fica nas duas árvores.
@@ -709,7 +709,8 @@ function poeGalpao(cena, ox, oy) {
   // O telhado some quando alguém entra. O relógio é o de verdade, pra não emperrar com a aba escondida.
   const agora = performance.now(), dt = Math.min(.1, (agora - telhadoEm) / 1000); telhadoEm = agora;
   const F = foco && relogio < foco.ate && foco.onde(), fora = !longe() && !(fila[0] && fila[0].dentro);
-  const dentro = fora && noGalpao(S.x, S.y) || temAmigo() && !amigo.some && noGalpao(amigo.x, amigo.y) || F && noGalpao(F.x, F.y);
+  const some = (x, y) => noGalpao(x, y) || x > 398 && x < 592 && y > 186 && y < GALPAO.y0; // dentro, ou escondido atrás dele
+  const dentro = fora && some(S.x, S.y) || temAmigo() && !amigo.some && some(amigo.x, amigo.y) || F && noGalpao(F.x, F.y);
   telhado += ((dentro ? 0 : 1) - telhado) * (1 - Math.exp(-dt * 5)); if (Math.abs(telhado - (dentro ? 0 : 1)) < .01) telhado = dentro ? 0 : 1;
   parte('frente', GALPAO.y1 - .5);
   if (!S.tem.galpao) return void parte('vigas', GALPAO.y1);
