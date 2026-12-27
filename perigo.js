@@ -84,6 +84,7 @@ const ROTEIROS = {
     [5, 6]]; },
   sabre_caminho: D => { Object.assign(D, { bicho: MEIO + 150 }); return [
     { t: 1.1, f: p => { D.hp = 'parado'; D.cam = MEIO + 6 * suave(p); D.bicho = vaiDe(MEIO + 150, MEIO + 104, p); D.bAnda = 1; }, fim: () => { D.bAnda = 0; } },
+    { t: 2, f: p => { D.pagina = { bicho: 'sabre', quem: [['ele', 'medo'], ['outro', 'medo']], t: p * 2 }; }, fim: () => { D.pagina = null; } },
     [0, 3],
     { t: 1, f: p => { D.a = vaiDe(MEIO - 30, MEIO - 27, p); D.ap = 'susto'; D.hp = 'susto'; D.fogo = 1; D.bicho = vaiDe(MEIO + 104, MEIO + 72, p); D.bAnda = 1; }, fim: () => { D.bAnda = 0; SOM.rosna(); } },
     [3, 4],
@@ -104,7 +105,8 @@ const ROTEIROS = {
       { t: .8, f: p => { D.vara = 1; D.hp = 'andar'; D.h = vaiDe(MEIO, MEIO + 26, p); }, fim: () => { D.hp = 'susto'; } },
       { t: 1.6, f: (p, dt) => { D.vBate = Math.abs(Math.sin(p * Math.PI * 4)); D.jv = 1; if ((D.bate = (D.bate || 0) + dt) > .4) { D.bate = 0; SOM.bate(); poeira(26, 4); } }, fim: () => { SOM.rosna(); D.j0 = D.jac; } },
       ...(morde ? [
-        { t: .35, f: p => { D.jac = vaiDe(J, MEIO + 58, p * p); D.jv = 1; }, fim: () => { D.jv = 0; D.vara = 0; D.hp = 'susto'; fere(12); D.pano = 0; } },
+        { t: .35, f: p => { D.jac = vaiDe(J, MEIO + 58, p * p); D.jv = 1; }, fim: () => { D.jv = 0; D.vara = 0; D.hp = 'susto'; } },
+        { t: .5, f: p => { D.choque = { im: OBJ.jacare[2], t: p * .5 }; }, fim: () => { D.choque = null; fere(12); D.pano = 0; } },
         ['jacare_bote', 0, 1],
         { t: .5, f: p => { D.h = MEIO + 26 - 4 * p; } },
         ['jacare_bote', 1, 2],
@@ -119,7 +121,7 @@ const ROTEIROS = {
     return [
       ...(nova ? [['jacare_rastro']] : []),
       { t: 1.6, f: p => { D.cam = vaiDe(MEIO, FOCO, suave(p)); D.jac = vaiDe(J + 230, J, p); D.jAnda = p < 1; }, fim: () => { D.jv = 1; SOM.rosna(); } },
-      { t: .5, f: () => {}, fim: () => { D.jv = 0; } },
+      { t: nova ? 2 : .5, f: p => { if (nova) D.pagina = { bicho: 'jacare', quem: [['ele', 'medo'], ['outro', 'medo']], t: p * 2 }; }, fim: () => { D.jv = 0; D.pagina = null; } },
       [nova ? 'jacare_ninho' : 'jacare_de_novo'],
       { decide: ['A mãe jacaré não sai do ninho. E agora?', [['Dar a volta', 'Mais longe, sem susto', .7, volta], ['Bater a vara', 'Mais rápido, mas ela pode morder', .3, vara]]] }]; },
   sabre_luta: D => {
@@ -129,15 +131,16 @@ const ROTEIROS = {
     const fim = () => {
       const S0 = S.gatoFoge || 0, vence = Math.random() < [.25, .55, .8][certos] + .1 * S0, fereu = Math.random() < [.9, .7, .5][certos], dano = [45, 30, 15][certos], x0 = MEIO + 96;
       const antes = [
+        { t: 2.1, f: p => { D.pagina = { bicho: 'sabre', t: p * 2.1 }; }, fim: () => { D.pagina = null; } },
         { t: .9, f: p => { D.agacha = 1; D.bicho = x0 + Math.sin(p * 40) * .8; }, fim: () => { SOM.rosna(); } },
         // O bote, e o tempo quase para no meio do pulo.
         { t: .34, f: p => { D.agacha = 0; D.pula = 1; D.lanca = 1; D.fogo = 0; D.firme = 1; D.hp = D.ap = 'pegar'; D.a = D.h - 16; D.linhas = 1; D.bicho = vaiDe(x0, D.h + 54, p); D.by = Math.round(Math.sin(p * Math.PI * .6) * 34); } },
         { t: .6, f: p => { D.bicho = D.h + 54 - 5 * p; } },
         // Quadro de impacto, como em mangá: duas cores, só silhueta, e troca uma vez.
-        { t: .3, f: p => { D.impacto = p < .5 ? 1 : 2; D.tq = p; D.bicho = D.h + 44; D.by = 24; }, fim: () => { D.impacto = 0; D.breu = 1; SOM.bate(); } }];
+        { t: .6, f: p => { D.impacto = p * .6 + .001; D.bicho = D.h + 44; D.by = 24; }, fim: () => { D.impacto = 0; D.breu = 1; } }];
       if (vence) return [...antes,
         { t: 1.7, f: () => {}, fim: () => { Object.assign(D, { linhas: 0, pula: 0, by: 0, lanca: 0, bicho: null, deitado: D.h + 58, lancaChao: D.h + 24, firme: 0, hp: 'olhar', ap: 'parado', calmo: 1 }); if (fereu) D.pano = 1; } },
-        { t: 1.6, f: p => { D.breu = 1 - suave(p); }, fim: () => { D.breu = 0; if (fereu) fere(dano); } },
+        { t: 1.6, f: p => { D.breu = Math.max(0, 1 - p * 5); D.po = p * 1.6 / 2.4; D.poX = D.deitado; }, fim: () => { D.breu = D.po = 0; if (fereu) fere(dano); } },
         ['sabre_cai'],
         { t: 1.6, f: () => { D.hp = 'pegar'; }, fim: () => { D.hp = 'parado'; ganhaCoisa('couro', 3); S.presa = 1; D.xp = 60; } }];
       return [...antes,
@@ -240,15 +243,13 @@ function pintaPerigo(hx, hy, tf, r) {
   if (D.partida != null) { const x = X(D.partida); vara(x - 18, hy + 9, x + 4, hy + 11, 0); vara(x + 16, hy + 14, x + 36, hy + 8); }
   if (D.calmo) r(0, 0, vw, vh, 'rgba(240,170,90,.16)');
   if (D.linhas && !D.breu) { const cx = X(D.h) + 44, cy = hy - 34; ctx.fillStyle = 'rgba(255,250,235,.85)'; for (let i = 0; i < 34; i++) { const g = i / 34 * Math.PI * 2 + hash(i, 5) * .12, perto = 74 + hash(i + (calmo.matches ? 0 : Math.floor(relogio * 14)), 9) * 46, L = .012 + hash(i, 3) * .022; ctx.beginPath(); ctx.moveTo(cx + Math.cos(g) * perto, cy + Math.sin(g) * perto); ctx.lineTo(cx + Math.cos(g - L) * 700, cy + Math.sin(g - L) * 700); ctx.lineTo(cx + Math.cos(g + L) * 700, cy + Math.sin(g + L) * 700); ctx.fill(); } }
-  if (D.impacto) {
-    const inverte = D.impacto === 2 && !calmo.matches, tinta = inverte ? '#fff6e0' : '#1b1420', treme = calmo.matches ? 0 : Math.round(Math.sin(D.tq * 60) * 3 * (1 - D.tq)), cx = X(D.h) + 26, cy = hy - 30;
-    r(0, 0, vw, vh, inverte ? '#1b1420' : '#fff6e0'); ctx.fillStyle = tinta;
-    for (let i = 0; i < 22; i++) { const g = i / 22 * Math.PI * 2 + hash(i, 41) * .2, perto = 66 + hash(i, 42) * 40, L = .02 + hash(i, 43) * .05; ctx.beginPath(); ctx.moveTo(cx + Math.cos(g) * perto, cy + Math.sin(g) * perto); ctx.lineTo(cx + Math.cos(g - L) * 700, cy + Math.sin(g - L) * 700); ctx.lineTo(cx + Math.cos(g + L) * 700, cy + Math.sin(g + L) * 700); ctx.fill(); }
-    ctx.save(); ctx.translate(treme, 0); r(0, hy, vw, 3, tinta);
-    ctx.drawImage(silhueta(ele, tinta), Math.round(X(D.a) - ele.width / 2), hy - 48); ctx.drawImage(silhueta(eu, tinta), Math.round(X(D.h) - eu.width / 2), hy - 48);
-    const x = X(D.h), n = 52; ctx.fillStyle = '#e0433c'; for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x - 14 + 48 * i / n), Math.round(hy + 3 - 35 * i / n), 3, 3);
-    ctx.translate(Math.round(X(D.bicho)), hy + 1 - D.by); ctx.rotate(.22); ctx.scale(D.grande, D.grande); ctx.drawImage(silhueta(OBJ.sabre[0], tinta), -26, -32); ctx.restore();
-  }
+  if (D.po) CINE.poeira(X(D.poX), hy, D.po, 40, 70);
+  if (D.impacto) { CINE.toca(D, D.impacto, [[0, 'estala']]); CINE.impacto(hy, D.impacto, X(D.h) + 26, hy - 30, a => {
+    ctx.drawImage(silhueta(ele, a), Math.round(X(D.a) - ele.width / 2), hy - 48); ctx.drawImage(silhueta(eu, a), Math.round(X(D.h) - eu.width / 2), hy - 48);
+    const x = X(D.h); CINE.lanca(x - 14, hy + 3, x + 34, hy - 32, '#e0433c');
+    ctx.save(); ctx.translate(Math.round(X(D.bicho)), hy + 1 - D.by); ctx.rotate(.22); ctx.scale(D.grande, D.grande); ctx.drawImage(CINE.sombra(OBJ.sabre[0], a), -26, -32); ctx.restore(); }); }
   if (D.breu) r(0, 0, vw, vh, `rgba(20,14,22,${D.breu.toFixed(2)})`);
   if (D.bando != null) for (let i = 0; i < 11; i++) { const im = OBJ.queixada[Math.floor(relogio * 11 + i) % 2]; ctx.drawImage(im, Math.round(X(D.bando + i * 19)), hy - 19 + i * 5 % 13 - (Math.floor(relogio * 11 + i) % 2)); }
+  if (D.choque) CINE.TOMADAS.choque(X(D.h), hy, D.choque.t, { lado: 1, vira: -1, im: D.choque.im });
+  if (D.pagina) CINE.PLANOS.olhos(hy, D.pagina.t, D.pagina);
 }

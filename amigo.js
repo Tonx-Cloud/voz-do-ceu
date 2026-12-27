@@ -8,12 +8,6 @@ function quadroAmigo(pose, f, dir, ferramenta) {
   return quadrosAmigo.get(q);
 }
 const PELO = ['#a8835a', '#85633f', '#634728'], FOCINHO = ['#d0b184', '#b8956a', '#94744d'];
-// De pé ela passa de três vezes a altura deles. É por isso que ninguém ganha dela na força.
-const PREGUICA_EM_PE = desenho(48, 66, ({ r, bola }) => {
-  bola(20, 42, 17, 20, PELO); bola(23, 24, 12, 14, PELO); bola(28, 10, 8, 8, PELO); bola(33, 12, 6, 5, FOCINHO); r(32, 8, 2, 2, PRETO); r(37, 11, 2, 2, PRETO); r(33, 16, 5, 1, '#5a3a26');
-  r(8, 57, 10, 7, '#634728'); r(23, 57, 11, 7, '#634728'); r(30, 20, 11, 6, '#85633f'); r(38, 23, 6, 9, '#85633f'); [38, 41, 44].forEach(x => r(x, 32, 1, 5, '#fdf6e0')); r(11, 22, 6, 15, '#634728'); [11, 14].forEach(x => r(x, 37, 1, 4, '#fdf6e0'));
-  for (let i = 0; i < 40; i++) r(8 + i * 11 % 26, 18 + i * 7 % 40, 1, 4, i % 2 ? '#a8835a' : '#634728');
-});
 const PREGUICA_DORME = desenho(64, 34, ({ r, bola }) => {
   bola(26, 17, 22, 14, PELO); bola(49, 23, 8, 7, PELO); bola(54, 25, 6, 5, FOCINHO); r(51, 22, 4, 1, PRETO); r(12, 27, 14, 5, '#634728'); r(34, 27, 12, 5, '#634728');
   for (let i = 0; i < 26; i++) r(8 + i * 11 % 34, 8 + i * 7 % 16, 1, 4, i % 2 ? '#a8835a' : '#634728');
@@ -511,11 +505,11 @@ const HISTORIA = [
     vai(() => SAIDA_MATA, 0, 60, 6), faz(tf => { amigo.ir = null; Object.assign(tf, { k: 'altar', anda: 0 }); }), { palco: 'altar' }, { anda: .5 },
     faz(tf => { tf.chao = true; SOM.bate(); lascas(S.x + 14, S.y - 4, ['#c3cbc9', '#8cc152'], 10); }), diz('reliquia_1_acha'), faz(tf => { tf.chao = false; tf.leva = 'emburrado'; }), { anda: 1 },
     diz('reliquia_1_praia', 0, 1), { trab: [1.4, 'pegar', null, 'dir'] }, faz(tf => { tf.leva = null; S.reliquias[1] = 1; S.viu.reliquia_1_praia = S.tempo; SOM.bate(); lascas(S.x + 46, S.y + 14, ['#dfe5e3', '#ffe58a'], 14); }), diz('reliquia_1_praia', 1, sabia ? 2 : 99),
-    { cartao: () => ({ selo: 'Achado!', ic: 'emburrado', nome: 'O Emburrado', txt: 'Uma cabeça de pedra que acordou com o pé esquerdo.', efeitos: ['A mochila aguenta 90 kg em vez de 60', 'Lugar novo: a Clareira das Pedras'] }) }, { anda: 0 }, { palco: null }]; } },
+    { cine: () => ['revela', 3, { im: OBJ.emburrado }] }, { cartao: () => ({ selo: 'Achado!', ic: 'emburrado', nome: 'O Emburrado', txt: 'Uma cabeça de pedra que acordou com o pé esquerdo.', efeitos: ['A mochila aguenta 90 kg em vez de 60', 'Lugar novo: a Clareira das Pedras'] }) }, { anda: 0 }, { palco: null }]; } },
   // Ele chega.
   { id: 'amigo_grito', ok: () => S.nivel >= 10 && S.sonhos >= 6 && S.nome && S.tem.cabana && S.tem.fogueira && hora() > 5.6 && hora() < 14, passos: () => [
     faz(() => { S.gente.felicio = false; Object.assign(amigo, LUGAR_AMIGO, { ir: null }); }), diz('amigo_grito', 0, 3, i => i === 2 && focaEm(() => ({ x: amigo.x, y: amigo.y - 10 }), 6)), vai(LUGAR_AMIGO.x - 28, LUGAR_AMIGO.y, 28, 0), diz('amigo_grito', 3), diz('amigo_nome'), faz(() => { S.gente.felicio = true; S.viu.amigo_nome = S.tempo; }),
-    { cartao: () => ({ selo: 'Chegou gente!', ic: 'rosto', nome: 'Felício', txt: 'Acha que tudo vai dar errado. Até agora, nada deu.', efeitos: ['Traz madeira, pedra, fibra, fruta e peixe', 'Peça no menu: Falar com o Felício'] }) }] },
+    { cine: () => ['revela', 3, { im: quadroAmigo('feliz', 0, 'baixo', null) }] }, { cartao: () => ({ selo: 'Chegou gente!', ic: 'rosto', nome: 'Felício', txt: 'Acha que tudo vai dar errado. Até agora, nada deu.', efeitos: ['Traz madeira, pedra, fibra, fruta e peixe', 'Peça no menu: Falar com o Felício'] }) }] },
   { id: 'amigo_comida', ok: () => viu('amigo_grito'), passos: () => [vai(naFogueira, 0, 64, -4), diz('amigo_comida'), diz('amigo_tronco', 0, 3), faz(() => { amigo.leva = 'tronco'; }), diz('amigo_tronco', 3), faz(() => { amigo.leva = null; ganhaCoisa('madeira', 6); S.viu.amigo_tronco = S.tempo; })] },
   { id: 'agua_dois', ok: () => viu('ferr_ideia') && S.tem.fornoBarro && claro(), passos: () => [vai(() => [LUGAR.filtro.x + 26, LUGAR.filtro.y + 4], 0, -52, 4), diz('agua_dois')] },
   // O gato que o fogo espantou voltou, e agora segue os dois.
@@ -544,8 +538,8 @@ const HISTORIA = [
   { id: 'lerdeza_lanca_pronta', ok: () => S.tem.lancaG && viu('lerdeza_lanca'), passos: () => [diz('lerdeza_lanca_pronta'), diz('lerdeza_plano'), faz(() => { S.viu.lerdeza_plano = S.tempo; })] },
   { id: 'lerdeza_golpe', ok: () => outroDia('lerdeza_lanca_pronta') && viu('lerdeza_sal') && hora() > 5.8 && hora() < 13 && S.sede > 40 && S.fome > 30, passos: () => [
     vai(() => [aPreguica().x0 - 40, aPreguica().y + 10], 0, -24, 4),
-    { palco: 'rastro' }, diz('lerdeza_rastro'), { palco: 'isca' }, diz('lerdeza_isca', 0, 4, i => { if (i === 2) mudaPalco('segue'); }), { palco: 'afunda' }, diz('lerdeza_isca', 4), { palco: 'susto' }, diz('lerdeza_susto'),
-    { palco: 'golpe' }, diz('lerdeza_golpe', 0, 5), { palco: 'cai' }, { espera: 2.6 }, { palco: 'silencio' }, diz('lerdeza_silencio'), diz('lerdeza_respeito'), { palco: null },
+    { palco: 'rastro' }, diz('lerdeza_rastro'), { palco: 'isca' }, diz('lerdeza_isca', 0, 4, i => { if (i === 2) mudaPalco('segue'); }), { palco: 'afunda' }, diz('lerdeza_isca', 4), { palco: 'levanta' }, diz('lerdeza_susto', 0, 99, i => { if (i === 2) mudaPalco('olhos'); }),
+    { palco: 'levanta', ja: 2.4 }, diz('lerdeza_golpe', 0, 5, i => { if (i === 2) mudaPalco('corre'); else if (i === 3) mudaPalco('finca'); }), { palco: 'baixo' }, { espera: 1.1 }, { palco: 'cai' }, { espera: 4 }, diz('lerdeza_silencio'), diz('lerdeza_respeito'), { palco: null },
     faz(() => { const p = aPreguica(); if (p) p.volta = 1e9; S.viu.lerdeza_respeito = S.viu.lerdeza_golpe = S.tempo; ganhaCoisa('pele', 4); ganhaXp(40); S.x = LUGAR.fogueira.x - 28; S.y = LUGAR.fogueira.y + 14; Object.assign(amigo, { x: S.x + 64, y: S.y }); }),
     { cartao: () => ({ selo: 'Os dois conseguiram', ic: 'lancaG', nome: 'Adeus, Dona Lerdeza', txt: 'Ele ficou na frente. E nada dela vai ser jogado fora.', efeitos: ['Carne pra muitos dias', 'Pele pra duas roupas'] }) }] },
   { id: 'lerdeza_defuma', ok: () => viu('lerdeza_golpe') && viu('lerdeza_sal') && hora() < 20, passos: () => [vai(naFogueira, 0, 64, -4), diz('lerdeza_defuma', 0, 2), { trab: [2.6, 'mexer', null, 'dir'] }, faz(() => { S.inv.sal = Math.max(0, S.inv.sal - 2); lascas(S.x + 14, S.y - 10, ['#fff', '#dcecf4'], 12); }), diz('lerdeza_defuma', 2), faz(() => aprendeu('defumador'))] },
@@ -585,7 +579,7 @@ const HISTORIA = [
   { id: 'reliquia_2_acha', ok: () => S.nivel >= 15 && !!S.reliquias[1] && outroDia('amigo_corda') && viu('amigo_elogio') && podeSair(), passos: () => [...praMargem(), faz(tf => { tf.chao = true; SOM.achou(); lascas(S.x + 14, S.y - 4, ['#c3cbc9', '#8cc152'], 10); }), diz('reliquia_2_acha'), faz(tf => { tf.chao = false; tf.leva = 'bocejudo'; }), ...praCasa(),
     vai(() => SAIDA_MATA, 0, 26, 6), faz(tf => { amigo.ir = null; Object.assign(tf, { k: 'altar', anda: 0 }); }), { palco: 'viagem' }, { anda: 1 }, { trab: [1.4, 'pegar', null, 'dir'] },
     faz(tf => { tf.leva = null; S.reliquias[2] = 1; SOM.bate(); lascas(S.x + 20, S.y + 14, ['#dfe5e3', '#ffe58a'], 14); }),
-    { cartao: () => ({ selo: 'Achado!', ic: 'bocejudo', nome: 'O Bocejudo', txt: 'Cabeça de pedra bocejando. Dá sono só de olhar.', efeitos: ['Dormindo, a vida volta em dobro', 'O cansaço demora mais'] }) }, { anda: 0 }, { palco: null }] },
+    { cine: () => ['revela', 3, { im: OBJ.bocejudo, dois: 1 }] }, { cartao: () => ({ selo: 'Achado!', ic: 'bocejudo', nome: 'O Bocejudo', txt: 'Cabeça de pedra bocejando. Dá sono só de olhar.', efeitos: ['Dormindo, a vida volta em dobro', 'O cansaço demora mais'] }) }, { anda: 0 }, { palco: null }] },
   { id: 'reliquia_2_praia', ok: () => outroDia('reliquia_2_acha') && claro(), passos: () => [vai(naCabana), diz('reliquia_2_praia')] },
   { id: 'sinal_flauta', ok: () => S.tem.flauta && viu('amigo_elogio') && tardinha(), passos: () => [vai(naFogueira, 0, 64, -4), { trab: [3, 'tocar', null, 'baixo'] }, faz(() => { [659, 784, 880, 784].forEach((n, i) => bip([n, i * .3, .28, 'sine', .07])); }), diz('sinal_flauta', 0, 1), { espera: 1 }, faz(() => { [659, 784, 988, 880].forEach((n, i) => bip([n, i * .34, .3, 'sine', .025])); }), { espera: 1.4 }, diz('sinal_flauta', 1)] },
   { id: 'couro_noite', ok: () => viu('couro_roupa') && tardinha(), passos: () => [vai(naFogueira, 0, 64, -4), diz('couro_noite')] },
@@ -603,7 +597,7 @@ const HISTORIA = [
 const folga = () => relogio - ultimaHistoria > 170, podeSair = () => hora() > 5.8 && hora() < 13 && S.sede > 50 && S.fome > 40 && !(S.enjoo > 0);
 const praMargem = () => [vai(() => [EXPED.margem.x, EXPED.margem.y], 0, -26, 4), faz(tf => { amigo.ir = null; Object.assign(tf, { k: 'margem', anda: 0, dois: true, feito: 0 }); }), { palco: 'viagem' }, { anda: 1 }], praCasa = () => [{ anda: 0 }, { palco: null }, faz(() => Object.assign(amigo, { x: S.x - 26, y: S.y + 4 }))];
 const fumeiro = () => { const l = S.tem.defumador ? LUGAR.defumador : LUGAR.varal; return [l.x - 34, l.y + 6]; };
-const mudaPalco = f => { fila[0].palco = f; fila[0].quando = relogio; };
+const mudaPalco = (f, ja = 0) => { fila[0].palco = f; fila[0].quando = relogio - ja; };
 // A próxima cena espera um respiro: uma atrás da outra vira novela.
 function passoHistoria() {
   if (emIntro || conversando || pendente || quemFala || fechaCartao || onca || longe() || S.virose || relogio - ultimaHistoria < 22 || heroi.pose === 'dormir' || $('batismo').open) return;
@@ -640,22 +634,23 @@ function encena(tf, dt) {
   else if (p.trab) { const [dura, pose, ferr, lado] = p.trab; heroi.dir = lado; if (!trabalha(tf, dt, dura, pose, ferr)) return false; }
   else if (p.come) { heroi.dir = 'baixo'; if (!serve(tf, dt, 3.6, 'comer', p.come, 2)) return false; tf.perto = false; heroi.quadro = null; }
   else if (p.espera) { if ((tf.esp = (tf.esp || 0) + dt) < p.espera) return false; tf.esp = 0; }
-  else if ('palco' in p) { tf.palco = p.palco; tf.longe = !!p.palco; tf.quando = relogio; if (p.palco === 'cai') { SOM.rosna(); SOM.bate(); } }
+  else if ('palco' in p) { tf.palco = p.palco; tf.longe = !!p.palco; tf.quando = relogio - (p.ja || 0); }
+  else if (p.cine) { if (!tf.fala) { tf.fala = 1; CINE.toma(...p.cine()).then(() => { tf.fala = 2; }); } if (tf.fala < 2) return false; tf.fala = 0; }
   tf.i++;
   return false;
 }
 
 /* ---------- A CAÇADA, VISTA DE LADO ---------- */
 function pintaCaca(hx, hy, tf) {
-  const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h)); }, y = hy - 3, f = tf.palco, t = relogio - tf.quando, q = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), calma = f === 'silencio';
-  r(0, 0, vw, vh, calma ? '#e8b98a' : '#8fd0e6'); for (let i = 0; i < 4; i++) { const x = (i * 83 + relogio * 3) % (vw + 60) - 50; r(x, y - 170 + i * 19, 40, 7, calma ? '#f6d9b4' : '#fff'); }
-  for (let i = 0; i <= vw / 6; i++) { const T = 74 + Math.sin(i / 7) * 18 + Math.sin(i / 3) * 6; r(i * 6, y - T, 6, T, calma ? '#a58a72' : '#7fb3a0'); }
-  for (let i = 0; i <= vw / 5; i++) { const T = 36 + Math.sin(i / 5) * 9 + Math.sin(i / 1.7) * 4; r(i * 5, y - T, 5, T, calma ? '#5f7a4a' : '#4f8f5a'); }
-  r(0, y - 9, vw, vh, calma ? '#8a9a4c' : '#78ad4e');
+  if (CINE.PLANOS[tf.palco]) return CINE.PLANOS[tf.palco](hy, relogio - tf.quando);
+  const r = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.ceil(w), Math.ceil(h)); }, y = hy - 3, f = tf.palco, t = relogio - tf.quando, q = (a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+  r(0, 0, vw, vh, '#8fd0e6'); for (let i = 0; i < 4; i++) { const x = (i * 83 + relogio * 3) % (vw + 60) - 50; r(x, y - 170 + i * 19, 40, 7, '#fff'); }
+  for (let i = 0; i <= vw / 6; i++) { const T = 74 + Math.sin(i / 7) * 18 + Math.sin(i / 3) * 6; r(i * 6, y - T, 6, T, '#7fb3a0'); }
+  for (let i = 0; i <= vw / 5; i++) { const T = 36 + Math.sin(i / 5) * 9 + Math.sin(i / 1.7) * 4; r(i * 5, y - T, 5, T, '#4f8f5a'); }
+  r(0, y - 9, vw, vh, '#78ad4e');
   const obj = (o, x, b, k = 1) => ctx.drawImage(o, Math.round(x - o.width * k / 2), Math.round(b - o.height * k), o.width * k, o.height * k);
   [-118, 84, 128].forEach(x => obj(OBJ.arvore, hx + x, y - 5));
-  const pose = poseBoca(poseConversa || (f === 'susto' ? 'susto' : 'parado'), 'heroi'), P = POSES[pose], ele = (x, dir, pz, ferr) => { const p = poseBoca(poseAmigo && poseAmigo !== 'parado' ? poseAmigo : pz, 'outro'), Q = POSES[p], k = quadroAmigo(p, quadroBoca(p, 'outro', Math.floor(relogio * Q.v) % Q.q), dir, ferr); r(x - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(k, Math.round(x - k.width / 2), hy - 48); amigo.tela = { x, y: hy }; };
-  const lanca = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) r(x0 + (x1 - x0) * i / n - 1, y0 + (y1 - y0) * i / n - 1, 3, 3, i > n - 9 ? '#c3cbc9' : i > n - 13 ? '#c98a4a' : '#8a5a33'); };
+  const pose = poseBoca(poseConversa || 'parado', 'heroi'), P = POSES[pose], ele = (x, dir, pz, ferr) => { const p = poseBoca(poseAmigo && poseAmigo !== 'parado' ? poseAmigo : pz, 'outro'), Q = POSES[p], k = quadroAmigo(p, quadroBoca(p, 'outro', Math.floor(relogio * Q.v) % Q.q), dir, ferr); r(x - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(k, Math.round(x - k.width / 2), hy - 48); amigo.tela = { x, y: hy }; };
   if (f === 'rastro') {
     // A pegada é maior que ele. A casca lisa fica nas duas árvores.
     r(hx - 62, hy + 7, 54, 17, '#5f8a3c'); r(hx - 58, hy + 5, 44, 15, '#6b5334'); r(hx - 54, hy + 8, 36, 9, '#4f3c26'); [0, 12, 24].forEach(i => r(hx - 58 + i * 1.4, hy + 1, 5, 5, '#4f3c26'));
@@ -669,18 +664,10 @@ function pintaCaca(hx, hy, tf) {
       ctx.save(); ctx.beginPath(); ctx.rect(0, 0, vw, base); ctx.clip(); obj(BICHO.preguica, sx, base + (f === 'afunda' ? fundo : 0) - passo, 2); ctx.restore();
       const fx = f === 'isca' ? hx - 88 + 112 * q(0, 4) : hx + 30; ele(fx, f === 'isca' && t < 4 ? 'dir' : 'esq', f === 'isca' && t < 4 ? 'andar' : 'parado');
       r(fx - 9, hy - 28, 18, 6, '#5d9a40'); r(fx - 6, hy - 32, 12, 6, '#8cc152');
-    } else if (f === 'susto' || f === 'golpe' || f === 'cai') {
-      const sobe = f === 'susto' ? q(0, 1.4) : 1, tomba = f === 'cai' ? q(.2, 1.1) ** 2 : 0, base = y + 6;
-      if (tomba < 1) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, vw, base); ctx.clip(); ctx.translate(Math.round(hx - 74 + tomba * 22), base + 12); ctx.rotate(tomba * .5); ctx.drawImage(PREGUICA_EM_PE, -48, -132 * (.62 + .38 * sobe), 96, 132 * (.62 + .38 * sobe)); ctx.restore(); }
-      if (f === 'susto') { lanca(hx + 14, hy + 9, hx + 58, hy + 7); ele(hx + 40, 'esq', 'susto'); }
-      else { const anda = f === 'golpe' ? q(0, 1.2) : 1, x = hx + 40 - 62 * anda; ele(x, 'esq', anda < 1 ? 'andar' : 'parado'); lanca(x + 14, hy - 1, x - 26, hy - 44); }
-      r(hx - 12, hy - 5, 24, 6, '#4a3524'); // o pé dele preso
-      if (f === 'cai' && !calmo.matches && t > 1 && t < 1.25) r(0, 0, vw, vh, '#fff6e0');
-      if (f === 'cai' && t >= 1.25) { r(0, 0, vw, vh, `rgba(20,14,22,${(1 - q(1.6, 2.6) * .6).toFixed(2)})`); }
-    } else { obj(PREGUICA_DORME, hx - 78, y + 8, 2); r(hx - 142, y + 5, 126, 6, '#4a3524'); lanca(hx + 58, hy + 2, hx + 66, hy - 42); ele(hx + 32, 'esq', 'parado'); }
+    }
   }
-  if (f !== 'cai' || t < 1.25) { const k = quadroHeroi(pose, Math.floor(heroi.t * P.v) % P.q, 'esq', vesteDele(), null); r(hx - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(k, Math.round(hx - k.width / 2), hy - 48); if (f === 'susto' || f === 'golpe') r(hx - 11, hy - 4, 22, 6, '#4a3524'); }
-  if (f !== 'cai' || t < 1.25) for (let i = 0; i < vw / 40 + 1; i++) if (hash(i, 77) > .35) obj(OBJ.capim, i * 40 + hash(i, 78) * 20, y + 44);
+  { const k = quadroHeroi(pose, Math.floor(heroi.t * P.v) % P.q, 'esq', vesteDele(), null); r(hx - 8, hy - 2, 16, 3, 'rgba(25,45,35,.3)'); ctx.drawImage(k, Math.round(hx - k.width / 2), hy - 48); }
+  for (let i = 0; i < vw / 40 + 1; i++) if (hash(i, 77) > .35) obj(OBJ.capim, i * 40 + hash(i, 78) * 20, y + 44);
 }
 for (const [k, d] of [['machadoA', 'machado'], ['picaretaA', 'picareta'], ['lancaA', 'lanca']]) ICONES[k] = ICONES[d];
 

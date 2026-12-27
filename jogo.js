@@ -1142,7 +1142,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 48;
+const VERSAO = 49;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -1434,6 +1434,10 @@ const FAZ = {
       if (!tf.pronta) { tf.pronta = true; tf.andando = 0; SOM.pega(); }
       tf.alvo = tf.k; tf.leva = tf.k; if (!andaAte(tf, lugar.x - 26, lugar.y + 3, dt)) return false;
       tf.leva = null; heroi.dir = 'dir';
+    }
+    if (GRANDES.has(tf.k) && !S.fez[tf.k]) {
+      if (!tf.mostra) { tf.mostra = tf.pronta = true; CINE.toma('revela', 2.8, { im: [].concat(OBJ[tf.k] || ICONES[tf.k]).pop(), dois: temAmigo() }); }
+      if (CINE.ativa) return false; tf.pronta = false;
     }
     if (LUGAR[tf.k] && !calmo.matches) focaEm(() => lugar, 2.2);
     // Só gasta o material quando termina: se mandar parar no meio, não perde nada.
@@ -1855,13 +1859,15 @@ function adoece() {
 }
 let contaSolto = 0;
 // Com pouca comida ou pouca água a vida escorre: quanto mais vazia a barra, mais rápido. As duas juntas somam, e a sede pesa mais.
+// As primeiras vezes que mudam a vida deles ganham uma página só delas.
+const GRANDES = new Set(['fogueira', 'cabana', 'fornoMetal', 'bronze', 'roupaC', 'espada']);
 const FRACO = 25, fraqueza = () => Math.max(0, FRACO - S.sede) / FRACO * .45 + Math.max(0, FRACO - S.fome) / FRACO * .25;
 function atualiza(dt) {
   if (mare && !(fila[0] && (fila[0].k === 'mariscada' || /^mar_/.test(fila[0].id)) || naTela({ x: naPedra()[0], y: naPedra()[1] }))) mare = 0;
   if ((contaSolto -= dt) < 0) { contaSolto = 1; espalhaSoltos(); }
   closeDe = null;
   // Na luta grande a tela é deles: os quadrinhos somem e só fica a decisão.
-  if (!flores && typeof naLuta === 'function') document.body.classList.toggle('cenario', naLuta());
+  if (!flores && typeof naLuta === 'function') document.body.classList.toggle('cenario', naLuta() || CINE.ativa || !!(fila[0] && fila[0].palco && !fila[0].k || typeof perigo !== 'undefined' && perigo && (perigo.pagina || perigo.choque))); document.body.classList.toggle('pagina', CINE.ativa || !!(fila[0] && ['olhos', 'baixo', 'cai'].includes(fila[0].palco)) || !!(typeof perigo !== 'undefined' && perigo && perigo.pagina));
   heroi.t += dt; relogio += dt;
   if (trofeu && (trofeu.t += dt) > trofeu.dura) trofeu = null;
   for (const n of nos) { n.treme = Math.max(0, n.treme - dt); if (!n.q && (n.volta -= dt) <= 0) { if (n.tipo === 'arbusto') n.q = NOS.arbusto.max; else renasce(n); } }
@@ -2052,7 +2058,7 @@ function pinta() {
   if (!emIntro && !noite()) ctx.drawImage(BICHO.arara[Math.floor(relogio * 6) % 2], Math.round(voo + ox), Math.round(230 + Math.sin(relogio) * 12 + oy));
   pintaClima(ox, oy); if (temporal.forca) pintaTemporal(ox, oy);
   const naCasa = fila[0] && fila[0].dentro;
-  amigo.tela = null;
+  amigo.tela = heroi.tela = null;
   if (longe()) (fila[0].palco && !fila[0].k ? pintaCaca : pintaViagem)(Math.round(S.x) + ox, Math.round(S.y) + oy, fila[0]);
   if (naCasa) pintaQuarto(Math.round(S.x) + ox, Math.round(S.y) + oy, fila[0]);
   if (flores) pintaFlores(Math.round(S.x) + ox, Math.round(S.y) + oy);
@@ -2077,11 +2083,13 @@ function pinta() {
   const cy = (area.alto + (innerHeight - area.alto - $('rodape').offsetHeight) * .5) / esc, mx = area.meio / esc, my = centroLivre() / esc;
   let bx = hx, by = hy - 36;
   // Quando é o amigo que fala, o balão sai da boca dele.
-  if (quemFala === 'outro') { const p = amigo.tela || { x: Math.round(amigo.x) + ox, y: Math.round(amigo.y) + oy }; bx = p.x; by = p.y - 48; }
+  if (quemFala === 'outro') { const p = amigo.tela || { x: Math.round(amigo.x) + ox, y: Math.round(amigo.y) + oy }; bx = p.x; by = p.y - 48; } else if (quemFala && heroi.tela) { bx = heroi.tela.x; by = heroi.tela.y - 48; }
   const px = bx, py = by;
   if (aperto > 1) { aproxima(aperto, mx, my); bx = mx + (px - mx) * aperto; by = my + (py - my) * aperto; }
   const fechado = Oficina.pinta(Math.min(.05, relogio - antesClose), closeDe, vw, vh, hx, hy, cy); antesClose = relogio;
   if (fechado > .5) { bx = hx; by = cy - 62; }
+  // A página cobre tudo, até o close da mão trabalhando.
+  if (CINE.ativa) { heroi.tela = null; CINE.pintaTomada(hx, hy); if (heroi.tela) { bx = heroi.tela.x; by = heroi.tela.y - 48; } }
   heroi.sx = hx * esc; heroi.sy = hy * esc;
   // Olhando pra outra coisa, o balão fica embaixo da cena e sem a pontinha, que é de quem fala.
   const solto = !!F && !F.eu && aperto > 1.25; $('balao').classList.toggle('longe', solto); if (solto) { const b = $('balao').offsetHeight + 10; bx = mx; by = Math.min(innerHeight - $('rodape').offsetHeight - 14, (my + 56) * esc + b) / esc; }
@@ -2121,7 +2129,7 @@ function mexeOnca(dt) {
     onca = { x, y: S.y, lado: -lado, t: 0, testa: Math.random() < .25 }; SOM.rosna();
     if (!fila.some(f => f.t === 'fugir')) fila.unshift({ t: 'fugir', auto: true });
     if (pulaFala) pulaFala();
-    conversa(() => { if (!viu('onca_primeira')) { S.viu.onca_primeira = S.tempo; onca.testa = false; return cenaGente('onca_primeira'); } return fala('heroi', varia('onca', ['ONÇA! Não corre, não corre, não corre... Tô falando com a minha perna.', 'Boa noite, dona. Eu já tô de saída. De ré, mas de saída.', 'Eu sou ENORME! Olha o tamanho do meu braço! Não olha muito.', 'De novo você? Você fica aí, eu vou andando pra trás. Combinado.']), 'susto'); });
+    conversa(() => { if (!viu('onca_primeira')) { S.viu.onca_primeira = S.tempo; onca.testa = false; CINE.toma('pagina', 2.2, { bicho: 'onca', quem: [['ele', 'medo']] }); return cenaGente('onca_primeira'); } return fala('heroi', varia('onca', ['ONÇA! Não corre, não corre, não corre... Tô falando com a minha perna.', 'Boa noite, dona. Eu já tô de saída. De ré, mas de saída.', 'Eu sou ENORME! Olha o tamanho do meu braço! Não olha muito.', 'De novo você? Você fica aí, eu vou andando pra trás. Combinado.']), 'susto'); });
     return;
   }
   if (conversando) return;
@@ -2132,7 +2140,7 @@ function mexeOnca(dt) {
   const dx = S.x - onca.x, dy = S.y - onca.y, d = Math.hypot(dx, dy);
   onca.lado = Math.sign(dx) || 1; if (!encara || onca.testa || d > 56) { onca.x += dx / d * 72 * dt; onca.y += dy / d * 72 * dt; }
   if (d < 26 && inteira('espada')) { onca.vai = true; onca.lado *= -1; gasta('espada'); empunha = relogio + 4; SOM.bate(); lascas((S.x + onca.x) / 2, S.y - 20, ['#fff0a0', '#e6b52e'], 8); conversa(async () => { fala('heroi', varia('espada', ['Ela olhou a espada, olhou pra mim e foi embora. Pensa bem, moça!', 'Eu nem precisei usar! Só levantei a espada e fiz cara de bravo.', 'A onça bocejou e deu meia-volta. Vou fingir que foi medo.', 'Isso, vai pra casa! E avisa as suas amigas!', 'Meu joelho tremeu inteiro, mas a espada não. Boa, espada!', 'Ela viu o brilho e mudou de ideia. Bronze também espanta gato.']), 'feliz'); }); }
-  else if (d < 14) { onca.vai = true; onca.lado *= -1; S.vida = Math.max(0, S.vida - (S.tem.roupaC ? 17 : 35)); alegra(-15); lascas(S.x, S.y - 20, ['#e0433c'], 8); conversa(async () => { fala('heroi', 'AI! Ela me arranhou! Isso não é um jogo, voz, isso DÓI!', 'susto'); }); }
+  else if (d < 14) { onca.vai = true; onca.lado *= -1; S.vida = Math.max(0, S.vida - (S.tem.roupaC ? 17 : 35)); alegra(-15); CINE.toma('choque', .5, { lado: onca.x > S.x ? 1 : -1, im: BICHO.onca }); lascas(S.x, S.y - 20, ['#e0433c'], 8); conversa(async () => { fala('heroi', 'AI! Ela me arranhou! Isso não é um jogo, voz, isso DÓI!', 'susto'); }); }
 }
 // A preguiça-gigante mora longe: some no mato e só de vez em quando aparece numa ponta afastada de quem está trabalhando.
 const VIU_ELA = 'Aquilo é uma PREGUIÇA?! Do tamanho de um carro?! Isso não existe mais há muito tempo...';
