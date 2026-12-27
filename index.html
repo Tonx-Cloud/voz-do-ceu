@@ -90,6 +90,10 @@ img { width:28px; height:28px; image-rendering:pixelated; }
 .acao { min-height:52px; padding:0 20px; font-weight:bold; background:var(--papel); color:var(--borda); }
 #diario h3 { color:var(--sol); font-size:17px; margin:14px 0 8px; } #diario ul { padding-left:22px; } #diario li { margin-bottom:10px; } #diario li strong { display:block; }
 .miudos button { background:none; text-decoration:underline; text-underline-offset:3px; font-size:14px; padding:6px; min-height:44px; }
+#decide { position:fixed; z-index:6; left:50%; bottom:max(18px, env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(520px, 94vw); background:var(--papel); color:var(--borda); border:4px solid var(--borda); box-shadow:0 0 0 4px var(--sol); padding:12px; text-align:center; }
+#decide[hidden] { display:none; } #decidePergunta { margin:0 0 10px; font-weight:bold; font-size:17px; } #decideOpcoes { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#decide button { min-height:64px; padding:8px; font-weight:bold; font-size:17px; background:var(--sol); color:var(--borda); display:grid; gap:2px; align-content:center; } #decide small { font-weight:normal; font-size:14px; }
+#decide button:focus-visible { outline:3px solid var(--borda); outline-offset:2px; } #decide button.foi { background:var(--borda); color:var(--papel); }
 #pular { position:fixed; right:16px; bottom:16px; }
 
 #inicio { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:12px; padding:24px 20px max(6vh, 24px); text-align:center; background:linear-gradient(transparent 35%, rgba(20,51,61,.88) 68%); }
@@ -190,6 +194,8 @@ figure canvas { width:132px; image-rendering:pixelated; margin:8px 0; } figcapti
 <section id="cartao" role="status" hidden>
   <span id="cartaoSelo"></span><div id="cartaoIcone"></div><h2 id="cartaoNome"></h2><p id="cartaoTexto"></p><ul id="cartaoEfeitos"></ul><button id="cartaoOk">Continuar</button>
 </section>
+
+<section id="decide" aria-live="polite" hidden><p id="decidePergunta"></p><div id="decideOpcoes"></div></section>
 
 <button id="pular" class="acao" hidden>Pular abertura</button>
 
