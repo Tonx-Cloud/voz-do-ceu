@@ -403,6 +403,8 @@ function calculaSugestao() {
   if (S.tem.horta && S.horta.t >= 40) return { txt: 'Colher a horta', ordem: { t: 'horta' }, porque: 'já está madura' };
   const def = despensa() || doMar(); if (def) return def;
   if (!viu('jacare_caminho') && jacareNoCaminho() && podeSair() && ajuda()) return { txt: 'Viajar pro Barranco do Rio', ordem: { t: 'expedicao', k: 'barranco' }, porque: 'pra ter barro guardado' };
+  if (viu('sabre_plano') && !viu('sabre_luta') && S.tem.lancaG && !inteira('lancaG')) return irReparar('lancaG');
+  if (gatoNoCaminho() && podeSair() && ajuda()) return { txt: 'Enfrentar o gato velho', ordem: { t: 'expedicao', k: 'rioAcima' }, porque: 'ele já sabe onde vocês dormem' };
   for (const o of OBJETIVOS) { if (S.feitas[o.id] || !vale(o) || o.ok()) continue; const p = o.passo(); if (p) return p; }
   if (S.tem.horta && S.horta.t < 0 && S.inv.fruta) return { txt: 'Plantar na horta', ordem: { t: 'horta' }, porque: 'pra nunca faltar comida' };
   if (S.tem.fogueira && S.inv.carne + S.inv.peixe) return S.inv.carne ? S.tem.defumador ? rumoA('carneD', 'carneD', S.inv.carne) : rumoA('carneA', 'carneA', S.inv.carne) : S.tem.panelaB && S.inv.agua ? rumoA('caldo', 'caldo') : rumoA('peixeA', 'peixeA', S.inv.peixe);
@@ -1134,7 +1136,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 46;
+const VERSAO = 47;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -1316,7 +1318,7 @@ const COMENTA = {
   pedra: ['Ufa, como pesa!', 'Essa aqui tem cara de sapo.', 'Dura que nem minha cabeça.', 'Vitória! A pedra nem teve chance.', 'Escolhi as mais simpáticas.', 'Arranquei a pedra do chão. Peso de academia!', 'Olha o peso disso, voz!'], fibra: ['Dá pra trançar um monte de coisa.', 'Um belo maço de mato!', 'Cortei só dois dedos. Tô melhorando.', 'Tô com mato até na orelha.', 'Fibra da comprida, a boa!', 'Minhas mãos tão ardendo, mas veio bastante.'], minerio: ['Olha como brilha!', 'Isso vai virar ferro!'],
 };
 // Quantos golpes cada ferramenta aguenta. Quebrada, só volta a servir depois do conserto na estação.
-const RESISTE = { machado: 45, picareta: 45, machadoP: 70, picaretaP: 70, machadoB: 110, picaretaB: 110, lanca: 22, lancaB: 80, arco: 40, arpao: 60, espada: 90 };
+const RESISTE = { machado: 45, picareta: 45, machadoP: 70, picaretaP: 70, machadoB: 110, picaretaB: 110, lanca: 22, lancaB: 80, arco: 40, arpao: 60, espada: 90, lancaG: 12 };
 const estadoUso = k => S.uso[k] ?? 100, inteira = k => !!S.tem[k] && estadoUso(k) > 0;
 const degraus = f => [f + 'B', f + 'P', f], melhor = f => degraus(f).find(inteira) || null;
 const emUso = () => [...['machado', 'picareta'].map(f => degraus(f).find(k => S.tem[k])), aLanca(), 'arco', 'arpao', 'espada'].filter(k => k && S.tem[k]);
@@ -1800,6 +1802,8 @@ FAZ.expedicao = (tf, dt) => {
   }
   if (!tf.chegou) {
     if (fazPerigo(tf, dt)) return false;
+    // Depois da luta ninguém segue viagem: os dois voltam do lugar onde estão.
+    if (tf.corta) { tf.chegou = true; tf.feito = Infinity; tf.volta = VOLTA * (1 - tf.anda / IDA); return false; }
     heroi.pose = 'andar'; heroi.dir = 'dir'; tf.anda += dt * (naAgua(tf) ? 1 : passo()); progresso = tf.anda / IDA;
     // Na água, cada parte da conversa tem a sua hora.
     if (tf.dois) for (const [m, quando, fala] of [[.7, nova, () => cenaGente('area_margem', 0, 2)], [2.6, nova, async () => { tf.enche = true; await cenaGente('exped_margem_aperto'); tf.enche = false; }], [2, S.viagens.margem === 1 && !viu('corpo_mar'), () => { S.viu.corpo_mar = S.tempo; return cenaGente('corpo_mar'); }]]) if (quando && tf.anda >= m && !(tf.parte || (tf.parte = {}))[m]) { tf.parte[m] = 1; conversa(fala); return false; }
@@ -1820,7 +1824,8 @@ FAZ.expedicao = (tf, dt) => {
   heroi.pose = 'andar'; heroi.dir = 'esq'; tf.volta += dt * (tf.dois ? 1 : passo()); tf.anda = Math.max(0, IDA * (1 - tf.volta / VOLTA)); progresso = null;
   if (tf.volta < VOLTA) return false;
   if (junto) Object.assign(amigo, { x: S.x - 34, y: S.y + 3 });
-  tf.longe = false; S.viagens[tf.k] = (S.viagens[tf.k] || 0) + 1; alegra(8); ganhaXp(nova ? 12 : 4);
+  tf.longe = false; if (tf.corta) return { diz: '' };
+  S.viagens[tf.k] = (S.viagens[tf.k] || 0) + 1; alegra(8); ganhaXp(nova ? 12 : 4);
   return { diz: nova ? 'Casa! Nunca fiquei tão feliz de ver essa areia.' : varia('voltei', [`Cheguei! Trouxe ${qtd(E.r, quanto)}.`, `Voltei inteiro e com ${qtd(E.r, quanto)}. Pode contar.`, 'Voltei! A base ficou me esperando quietinha.', 'Cheguei com as pernas moles e as mãos cheias.', 'Já conheço cada pedra desse caminho. Umas duas até me cumprimentam.', 'Missão cumprida! Agora me deixa sentar um minutinho.']), pose: 'feliz', festa: E.r, cena: nova ? tf.dois ? CENAS_GENTE.exped_margem_volta[0] : CENAS[`${tf.k}_volta`] : null, cartao: nova && { selo: 'Lugar novo!', ic: E.r, nome: E.n, txt: E.txt, efeitos: [`Trouxe ${qtd(E.r, quanto)}`] } };
 };
 FAZ.encena = encena; FAZ.arrumar = arrumar;
@@ -1847,6 +1852,8 @@ function atualiza(dt) {
   if (mare && !(fila[0] && (fila[0].k === 'mariscada' || /^mar_/.test(fila[0].id)) || naTela({ x: naPedra()[0], y: naPedra()[1] }))) mare = 0;
   if ((contaSolto -= dt) < 0) { contaSolto = 1; espalhaSoltos(); }
   closeDe = null;
+  // Na luta grande a tela é deles: os quadrinhos somem e só fica a decisão.
+  if (!flores && typeof naLuta === 'function') document.body.classList.toggle('cenario', naLuta());
   heroi.t += dt; relogio += dt;
   if (trofeu && (trofeu.t += dt) > trofeu.dura) trofeu = null;
   for (const n of nos) { n.treme = Math.max(0, n.treme - dt); if (!n.q && (n.volta -= dt) <= 0) { if (n.tipo === 'arbusto') n.q = NOS.arbusto.max; else renasce(n); } }
@@ -1872,7 +1879,7 @@ function atualiza(dt) {
   if (S.tem.armadilha && S.covo.n < 3 && (S.covo.t += dt) > 70) S.covo = { t: 0, n: S.covo.n + 1 };
   if (tiro && (tiro.t += dt * 3.5) >= 1) { const f = tiro.fim; tiro = null; f(); }
   // O cansaço segue o sol: acorda inteiro e lá pelas 8 da noite já está caindo de sono.
-  if (heroi.pose !== 'dormir') { S.energia = Math.max(0, S.energia - dt * (S.reliquias[2] ? 100 : 120) / DIA); alegra(-dt * (.02 + .14 * S.feliz / 100 + (S.fome < 25 ? .15 : 0) + (S.sede < 25 ? .15 : 0) + (S.energia < 20 ? .1 : 0) + (S.virose ? 1 : 0))); }
+  if (heroi.pose !== 'dormir') { S.energia = Math.max(0, S.energia - dt * (S.reliquias[2] ? 100 : 120) / DIA); alegra(-dt * (S.presa ? .85 : 1) * (.02 + .14 * S.feliz / 100 + (S.fome < 25 ? .15 : 0) + (S.sede < 25 ? .15 : 0) + (S.energia < 20 ? .1 : 0) + (S.virose ? 1 : 0))); }
   passoDoDia();
   passoHistoria(); cobraVoz(dt); vontadePropria(dt);
   if (conversando) { if (heroi.dir === 'cima') heroi.dir = 'baixo'; return; } // ninguém conversa de costas
