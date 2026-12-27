@@ -33,10 +33,10 @@ const RECEITAS = {
   peixeA: { n: 'peixe assado', art: 'um', vem: 'fogueira', c: { peixe: 1 }, onde: 'fogueira', repete: 1 },
   carneA: { n: 'carne assada', art: 'uma', vem: 'fogueira', c: { carne: 1 }, onde: 'fogueira', repete: 1 },
   assado: { n: 'espetinho de fruta', art: 'um', vem: 'fogueira', c: { fruta: 2 }, onde: 'fogueira', repete: 1 },
-  soro: { n: 'soro', art: 'um', vem: 'fogueira', c: { fruta: 3 }, onde: 'fogueira', pede: 'panela', repete: 1, dica: 'cura a virose' },
-  filtro: { n: 'filtro de água', art: 'um', nv: 2, c: { fibra: 4, madeira: 3, pedra: 4 }, onde: 'bancada', pede: 'panela', dica: 'água limpa, sem virose' },
+  soro: { n: 'soro', art: 'um', so: () => S.tem.panela, vem: 'fogueira', c: { fruta: 3 }, onde: 'fogueira', pede: 'panela', repete: 1, dica: 'cura a virose' },
+  filtro: { n: 'filtro de água', art: 'um', nv: 2, so: () => S.tem.panela, c: { fibra: 4, madeira: 3, pedra: 4 }, onde: 'bancada', pede: 'panela', dica: 'água limpa, sem virose' },
   roupa: { n: 'roupa de fibra', art: 'uma', nv: 2, c: { fibra: 6 }, onde: 'bancada', dica: 'chega de tanguinha' },
-  cabaca: { n: 'cabaça', art: 'uma', nv: 2, c: { madeira: 2, fibra: 3 }, onde: 'bancada', dica: 'leva água junto' },
+  cabaca: { n: 'cabaça', art: 'uma', nv: 2, so: () => S.tem.cabaca || viu('cabaca_praia'), c: { lasca: 1, fibra: 1 }, onde: 'bancada', dica: 'leva água junto' },
   cabana: { n: 'cabana', art: 'a', nv: 5, so: () => S.tem.cabana || S.tempo > DIA * 6, c: { madeira: 12, pedra: 6, fibra: 8 }, dica: 'dorme na metade do tempo' },
   armadilha: { n: 'armadilha de peixe', art: 'a', nv: 3, c: { madeira: 5, fibra: 6 }, onde: 'bancada', dica: 'pesca sozinha' },
   cavadeira: { n: 'vara de cavar', art: 'uma', nv: 3, c: { madeira: 1, lasca: 1 }, onde: 'bancada', dica: 'tira barro do chão' },
@@ -64,7 +64,7 @@ const RECEITAS = {
   camaA: { n: 'cama do Felício', art: 'a', nv: 10, so: () => viu('cama_ideia'), c: { madeira: 6, corda: 3, fibra: 8 }, onde: 'bancada', dica: 'ele descansa e trabalha mais rápido' },
   lancaG: { n: 'lança grande', art: 'uma', nv: 10, so: () => S.sabe.lancaG, c: { madeira: 4, pedra: 3, couro: 2 }, onde: 'bancada', dica: 'vara grossa, ponta presa com couro' },
   // Sal vem do mar fervido: muita água pra pouco pó. A lenha é o preço.
-  sal: { n: 'sal', art: 'um', nv: 10, so: () => S.sabe.sal, c: { madeira: 1 }, onde: 'fogueira', pede: 'panela', repete: 1, rende: 3, dica: 'ferve a água do mar até secar' },
+  sal: { n: 'sal', art: 'um', nv: 10, so: () => S.sabe.sal, c: { madeira: 1 }, onde: 'fogueira', pede: 'panela', repete: 1, rende: 3, dica: 'ferve a água do mar até o sal descer' },
   defumador: { n: 'cabana de defumação', art: 'a', nv: 10, so: () => S.sabe.defumador, c: { madeira: 8, fibra: 6, argila: 3 }, dica: 'prende a fumaça e seca a carne' },
   mariscada: { n: 'panelada do mar', art: 'uma', nv: 10, so: () => S.sabe.mariscada, c: { peixe: 1 }, onde: 'fogueira', pede: 'panela', repete: 1, rende: 2, dica: 'marisco, alga e peixe: dá alegria e fôlego' },
   carneD: { n: 'carne defumada', art: 'uma', vem: 'defumador', so: () => S.sabe.defumador, c: { carne: 1, sal: 1 }, onde: 'defumador', repete: 1, dica: 'leve, salgada e não estraga' },
@@ -103,7 +103,7 @@ const EXPED = {
   barranco: { r: 'argila', q: 12, com: 'cavadeira', n: 'Barranco do Rio', pra: 'pro', txt: 'Um morro cortado, com listra de toda cor. O barro cinza guarda a marca do dedo.', x: 560, y: 112 },
   gruta: { r: 'cobre', q: 10, com: 'picareta', pede: 'tocha', n: 'Gruta do Eco', pra: 'pra', txt: 'Um buraco escuro atrás do morro, com a parede toda verde de cobre.', x: 300, y: 112 },
   rioAcima: { r: 'estanho', q: 6, n: 'Cabeceira do Rio', pra: 'pra', txt: 'Água rasa e fria. As pedras escuras do fundo são as mais pesadas.', x: 560, y: 112 },
-  margem: { r: 'bambu', q: 8, pede: 'canoa', dois: true, n: 'Outra Margem', pra: 'pra', txt: 'Um campo enorme do outro lado do rio, com bambu mais alto que as árvores.', x: 582, y: 214 },
+  margem: { r: 'bambu', q: 8, pede: 'canoa', dois: true, n: 'Outra Margem', pra: 'pra', txt: 'Um campo enorme do outro lado do rio, com taquara fechada dos dois lados.', x: 582, y: 214 },
 };
 const VEM_DE = Object.fromEntries(Object.entries(EXPED).map(([k, E]) => [E.r, k]));
 const xpDoNivel = n => 18 * n;
@@ -193,8 +193,8 @@ const rabugento = () => S.feliz < 35 || !!S.virose;
 const ESTACOES = [
   { n: 'Primavera', cor: null, cai: ['#f9b8d4', '#fff'], q: 12, vem: 'O frio tá indo embora, e tem broto em todo galho. Acho que a primavera tá chegando.', diz: 'Nossa, olha quantas flores! Deve ser a primavera.' },
   { n: 'Verão', cor: 'rgba(255,214,90,.10)', cai: [], q: 0, vem: 'Tá esquentando cada dia mais. Será que o verão tá chegando?', diz: 'Que calorão! Tô suando parado. Isso aqui é verão, com certeza.' },
-  { n: 'Outono', cor: 'rgba(226,120,34,.24)', cai: ['#d9772b', '#b9503a', '#e0a83a'], q: 20, vem: 'Caiu uma folha seca na minha cabeça. Parece que o outono vem aí.', diz: 'As folhas estão todas caindo. Então já é outono.' },
-  { n: 'Inverno', cor: 'rgba(226,240,252,.38)', cai: ['#fff'], q: 60, vem: 'Nossa, tá ficando muito frio. Acho que o inverno tá chegando.', diz: 'Brrr! Até meu pensamento congelou. É o inverno, não tem outra explicação.' },
+  { n: 'Outono', cor: 'rgba(96,140,150,.13)', cai: ['#7fae4a', '#a8b85a'], q: 9, vento: 26, vem: 'O vento virou e veio gelado lá do mar. Acho que o tempo quente tá de saída.', diz: 'Esfriou, e a mata nem ligou. Continua toda verde. Só quem arrepiou fui eu.' },
+  { n: 'Inverno', cor: 'rgba(140,166,196,.2)', cai: ['#c4dcec'], q: 46, garoa: true, vem: 'Nossa, tá ficando muito frio. Acho que o inverno tá chegando.', diz: 'Brrr! Até meu pensamento congelou. É o inverno, não tem outra explicação.' },
 ];
 const dia = () => Math.floor(S.tempo / DIA) + 1, hora = () => S.tempo % DIA / DIA * 24;
 const estacao = () => ESTACOES[Math.floor((dia() - 1) / DIAS_ESTACAO) % 4];
@@ -248,7 +248,7 @@ const OBJETIVOS = [
   { id: 'filtro', txt: 'Beber água limpa', ok: () => !!S.tem.filtro, passo: () => S.viroses && !S.virose ? rumoA('filtro', 'filtro') : null },
   construir('roupa', 'Arrumar uma roupa'), 
   // Só depois de ele cansar de ir e voltar do rio: aí a cabaça resolve um problema que ele já sentiu.
-  { ...construir('cabaca', 'Fazer uma cabaça pra água'), quando: () => S.tem.cabaca || S.idasRio >= 2 },
+  { ...construir('cabaca', 'Abrir a cabaça pra levar água'), quando: () => S.tem.cabaca || viu('cabaca_praia') },
   { id: 'cacada', txt: 'Caçar pela primeira vez', ok: () => S.cacadas > 0, passo: () => melhor('lanca') ? { txt: 'Caçar um bicho', ordem: { t: 'cacar', n: 1 }, porque: 'carne sustenta bem mais que fruta' } : rumoA('lanca', 'lanca') },
   construir('panela', 'Fazer uma panela de barro'), construir('armadilha', 'Montar uma armadilha de peixe'),
   construir('picareta', 'Fazer uma picareta'), construir('bau', 'Fazer um baú'),
@@ -1132,7 +1132,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 44;
+const VERSAO = 45;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -1199,7 +1199,7 @@ const CARTAO = {
   lanca: ['Madeira, pedra afiada e fibra trançada.', ['Pesca no riozinho', 'Caça cutia e capivara', 'Aguenta 22 golpes']],
   filtro: ['Pedrinha, areia e carvão num cone de fibra.', ['Tira a sujeira da água', 'Depois ferve na panela de barro', 'Água limpa não dá virose']],
   bau: ['Agora ele tem onde guardar.', ['Tira o peso das costas', 'O que está no baú também serve pra construir']],
-  cabaca: ['Um cantil feito pela natureza.', ['Leva 4 goles de água', 'Bebe em qualquer lugar']],
+  cabaca: ['Veio boiando no mar e virou cantil.', ['Leva 4 goles de água', 'Bebe em qualquer lugar']],
   armadilha: ['Um cesto que o peixe entra e não sai.', ['1 peixe a cada 70 segundos', 'Guarda até 3 peixes']],
   arco: ['Silencioso e certeiro.', ['Caça de longe', 'Acerta 85% das vezes, a lança acerta 60%']],
   cabana: ['Um teto só dele.', ['Dorme na metade do tempo']],
@@ -1998,6 +1998,7 @@ function pinta() {
   for (const k of ['tear', 'pilao', 'carroca']) if (S.tem[k] && !(k === 'carroca' && longe() && !fila[0].dois)) base(k, OBJ[k], OBJ[k].width - 6);
   poe(OBJ.sambaqui[S.sambaqui ? 1 : 0], LUGAR.sambaqui.x, LUGAR.sambaqui.y, 0);
   if (mare) poe(OBJ.pedraMar[mare - 1], naPedra()[0] + 24, naPedra()[1] + 1, 0);
+  if (fila[0] && fila[0].boia) poe(OBJ.cabacaMar, naPedra()[0] + 14, naPedra()[1] + 13 + Math.round(Math.sin(relogio * 2)), 0);
   if (S.tem.canoa) poe(OBJ.canoa, LUGAR.canoa.x, LUGAR.canoa.y + Math.round(Math.sin(relogio * 1.6)), 0);
   if (S.tem.bancada) base('bancada', OBJ.bancada, 40);
   if (S.tem.defumador) base('defumador', OBJ.defumador[S.varal === 1 || S.varal === 2 ? S.varal : S.inv.carneD ? 1 : 0], 40);
@@ -2277,9 +2278,11 @@ const sombraNoite = criaTela(1, 1), sn = sombraNoite.getContext('2d');
 function pintaClima(ox, oy) {
   const E = estacao(), a = escuro(), h = hora();
   if (E.cor) { ctx.fillStyle = E.cor; ctx.fillRect(0, 0, vw, vh); }
-  if (!calmo.matches) for (let i = 0; i < E.q; i++) {
+  // No litoral o inverno é garoa e vento, nunca neve. A garoa cai cedo e no fim da tarde, pra não chover o dia todo.
+  if (E.garoa) { if (!calmo.matches && (h < 9.5 || h > 16)) { ctx.fillStyle = E.cai[0]; for (let i = 0; i < E.q; i++) { const y = (hash(i, 2) * vh + relogio * (150 + hash(i, 3) * 60)) % vh, x = (hash(i, 1) * vw + vw - y * .25) % vw; ctx.fillRect(Math.round(x), Math.round(y), 1, 3); ctx.fillRect(Math.round(x) - 1, Math.round(y) + 3, 1, 2); } } }
+  else if (!calmo.matches) for (let i = 0; i < E.q; i++) {
     ctx.fillStyle = E.cai[i % E.cai.length];
-    ctx.fillRect(Math.round((hash(i, 1) * vw + Math.sin(relogio + i) * 8 - relogio * 6 % vw + vw) % vw), Math.round((hash(i, 2) * vh + relogio * (10 + hash(i, 3) * 12)) % vh), i % 3 ? 2 : 1, 2);
+    ctx.fillRect(Math.round((hash(i, 1) * vw + Math.sin(relogio + i) * 8 - relogio * (E.vento || 6) % vw + vw) % vw), Math.round((hash(i, 2) * vh + relogio * (10 + hash(i, 3) * 12)) % vh), i % 3 ? 2 : 1, 2);
   }
   if (h > 5 && h < 7.5 || h > 16.5 && h < 20) { ctx.fillStyle = `rgba(255,120,60,${.2 * Math.sin((h < 12 ? (h - 5) / 2.5 : (h - 16.5) / 3.5) * Math.PI)})`; ctx.fillRect(0, 0, vw, vh); }
   if (!a) return;
@@ -2580,7 +2583,7 @@ document.addEventListener('pointerdown', () => { acordaSom().catch(() => {}); })
 let antes = performance.now(), contaPainel = 0, contaSalva = 0;
 requestAnimationFrame(function quadro(agora) {
   requestAnimationFrame(quadro); // primeiro: se algo falhar aqui dentro, o jogo não congela
-  const dt = Math.min(.05, (agora - antes) / 1000); antes = agora;
+  const dt = Math.max(0, Math.min(.05, (agora - antes) / 1000)); antes = agora; // o primeiro quadro pode vir com hora de antes do carregamento
   if (!pausado) atualiza(dt);
   pinta();
   if (pausado) return;

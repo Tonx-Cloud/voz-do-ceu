@@ -444,15 +444,16 @@ const HISTORIA = [
   { id: 'reliquia_2_praia', ok: () => outroDia('reliquia_2_acha') && claro(), passos: () => [vai(naCabana), diz('reliquia_2_praia')] },
   { id: 'sinal_flauta', ok: () => S.tem.flauta && viu('amigo_elogio') && tardinha(), passos: () => [vai(naFogueira, 0, 64, -4), { trab: [3, 'tocar', null, 'baixo'] }, faz(() => { [659, 784, 880, 784].forEach((n, i) => bip([n, i * .3, .28, 'sine', .07])); }), diz('sinal_flauta', 0, 1), { espera: 1 }, faz(() => { [659, 784, 988, 880].forEach((n, i) => bip([n, i * .34, .3, 'sine', .025])); }), { espera: 1.4 }, diz('sinal_flauta', 1)] },
   { id: 'couro_noite', ok: () => viu('couro_roupa') && tardinha(), passos: () => [vai(naFogueira, 0, 64, -4), diz('couro_noite')] },
+  { id: 'cabaca_praia', ok: () => S.nivel >= 2 && S.idasRio >= 2 && S.tem.bancada && !S.tem.cabaca && claro() && !tardeAgora() && S.sede > 45 && S.fome > 25, passos: () => [
+    faz(tf => { tf.boia = 1; }), vai(naPedra, 0, 34, 1), faz(() => { heroi.dir = 'dir'; }), diz('cabaca_praia', 0, 2), { trab: [1.6, 'pegar', null, 'dir'] }, faz(tf => { tf.boia = 0; SOM.achou(); lascas(S.x + 20, S.y - 6, ['#9fe0f0', '#d9bd72'], 10); }), diz('cabaca_praia', 2)] },
   // A comida do mar, enquanto a pele descansa no molho: ninguém está doente, e é por isso que dá certo.
   { id: 'mar_mare', ok: () => viu('couro_molho') && S.tem.panela && S.tem.fogueira && !quebrou('fogueira') && hora() > 6 && hora() < 12.5 && S.sede > 45 && S.fome > 25, passos: () => [
     faz(() => { mare = 1; }), vai(naPedra, 0, 52, 1), faz(() => { heroi.dir = 'dir'; }), diz('mar_mare'), { trab: [3, 'pegar', null, 'dir'] }, faz(cataMarisco), faz(() => { heroi.dir = 'dir'; }), diz('mar_iodo'),
-    vai(() => [LUGAR.fogueira.x - 32, LUGAR.fogueira.y + 4], 0, 68, 2), { trab: [5, 'mexer', null, 'dir'] }, faz(() => { SOM.pronto(); lascas(LUGAR.fogueira.x - 14, LUGAR.fogueira.y - 12, ['#fff', '#e8a05a', '#39434f'], 12); }), diz('mar_panela', 0, 2), { come: 'mariscada' },
+    vai(() => [LUGAR.fogueira.x - 32, LUGAR.fogueira.y + 4], 0, 68, 2), { trab: [5, 'mexer', null, 'dir'] }, faz(() => { SOM.pronto(); lascas(LUGAR.fogueira.x - 14, LUGAR.fogueira.y - 12, ['#fff', '#e8a05a', '#39434f'], 12); }), diz('mar_panela', 0, 2), { trab: [4, 'mexer', null, 'dir'] }, { come: 'mariscada' },
     faz(() => { S.fome = Math.min(100, S.fome + PRATOS.mariscada); S.dele.fome = 100; bemDoMar(); S.viu.mar_iodo = S.viu.mar_panela = S.tempo; }), diz('mar_panela', 2), faz(() => aprendeu('mariscada'))] },
   { id: 'mar_morro', ok: () => outroDia('mar_mare') && hora() > 6 && hora() < 15 && S.sede > 45, passos: () => [
     vai(() => [LUGAR.sambaqui.x + 38, LUGAR.sambaqui.y + 8], 0, 30, 4), faz(() => { heroi.dir = 'esq'; }), diz('mar_morro', 0, 2), { trab: [2.6, 'pegar', null, 'esq'] },
-    faz(() => { S.sambaqui = 1; SOM.achou(); lascas(LUGAR.sambaqui.x + 12, LUGAR.sambaqui.y - 18, ['#5f8a34', '#8cc152', '#fff8e6'], 18); }), diz('mar_morro', 2), diz('mar_vizinhos'), faz(() => { S.viu.mar_vizinhos = S.tempo; }),
-    { cartao: () => ({ selo: 'Achado!', ic: 'sambaqui', nome: 'O sambaqui', txt: 'Um morro feito de concha, por gente que viveu aqui muito antes.', efeitos: ['Fica marcado na praia', 'Existem sambaquis de verdade no litoral do Brasil'] }) }] },
+    faz(() => { S.sambaqui = 1; SOM.achou(); lascas(LUGAR.sambaqui.x + 12, LUGAR.sambaqui.y - 18, ['#5f8a34', '#8cc152', '#fff8e6'], 18); }), diz('mar_morro', 2), diz('mar_vizinhos'), faz(() => { S.viu.mar_vizinhos = S.tempo; })] },
 ];
 const folga = () => relogio - ultimaHistoria > 170, podeSair = () => hora() > 5.8 && hora() < 13 && S.sede > 50 && S.fome > 40 && !(S.enjoo > 0);
 const praMargem = () => [vai(() => [EXPED.margem.x, EXPED.margem.y], 0, -26, 4), faz(tf => { amigo.ir = null; Object.assign(tf, { k: 'margem', anda: 0, dois: true, feito: 0 }); }), { palco: 'viagem' }, { anda: 1 }], praCasa = () => [{ anda: 0 }, { palco: null }, faz(() => Object.assign(amigo, { x: S.x - 26, y: S.y + 4 }))];

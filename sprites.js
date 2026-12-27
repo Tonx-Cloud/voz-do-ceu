@@ -383,7 +383,8 @@ const OBJ = {
         r(x - 1, y, 3, 4 - (i & 1) * 2 + (t < .7 ? 1 : 0), FOLHA[n % 2 ? 0 : 1]); r(x, y, 1, 1, '#b4dc72');
       }
     });
-    r(30, 21, 4, 4, '#6d4229'); r(35, 22, 4, 4, '#6d4229'); r(31, 21, 1, 1, '#a06f45');
+    // Jerivá: cacho laranja pendurado. Duas bolas marrons viram coqueiro, que ainda não tinha chegado.
+    r(35, 22, 1, 4, '#a06f45'); for (let i = 0; i < 6; i++) for (let j = 0; j < (i < 4 ? 3 : 2); j++) r(33 + j * 2 + (i & 1), 24 + i * 2, 2, 2, (i + j) % 3 ? '#e8932c' : '#f6bd5a');
   }),
   pedra: desenho(30, 24, ({ r, bola }) => {
     bola(10, 15, 8, 7, PEDRA); bola(18, 12, 9, 10, PEDRA); r(16, 8, 1, 4, '#647178'); r(17, 11, 3, 1, '#647178'); r(7, 13, 3, 1, '#647178');
@@ -458,6 +459,7 @@ OBJ.sambaqui = [0, 1].map(aberto => desenho(64, 42, ({ r, bola }) => {
   for (let i = 0; i < 70; i++) { const x = 6 + i * 23 % 53, y = 11 + i * 17 % 27, d = Math.abs(x - 31); if (y > 9 + d * .55) { r(x, y, 3, 2, i % 3 ? '#fff8e6' : '#bfae8e'); r(x, y + 1, 1, 1, '#8f8068'); } }
   bola(30, 12, 17, 7, FOLHA); bola(14, 25, 8, 5, FOLHA); if (!aberto) { bola(31, 24, 14, 9, FOLHA); bola(47, 27, 11, 7, FOLHA); bola(20, 33, 9, 5, FOLHA); r(38, 34, 5, 2, '#fff8e6'); r(9, 34, 4, 2, '#fff8e6'); }
 }));
+OBJ.cabacaMar = desenho(16, 14, ({ r, bola }) => { const V = ['#ecd08c', '#c2a052', '#8a6c30']; bola(6, 9, 4, 3, V); bola(12, 7, 2, 2, V); r(1, 12, 13, 1, '#bfeaf6'); });
 OBJ.pedraMar = [0, 1].map(colhida => desenho(34, 22, ({ r, bola }) => {
   bola(12, 14, 11, 7, PEDRA); bola(23, 15, 9, 6, PEDRA);
   if (!colhida) [[6, 11], [10, 8], [14, 11], [9, 14], [18, 9], [16, 15]].forEach(([x, y]) => { r(x, y, 3, 4, '#2c3440'); r(x, y, 1, 3, '#66788c'); });
