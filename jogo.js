@@ -1966,6 +1966,7 @@ function aproxima(z, x, y) {
   if (lente.width !== vw || lente.height !== vh) { lente.width = vw; lente.height = vh; }
   lente.getContext('2d').drawImage(tela, 0, 0); ctx.drawImage(lente, x - x / z, y - y / z, vw / z, vh / z, 0, 0, vw, vh);
 }
+const BRUMA = Array.from({ length: 10 }, (_, k) => `rgba(226,238,236,${Math.min(.97, k / 9)})`); let ondaA = new Float64Array(0), ondaB = ondaA;
 function pinta() {
   if (!$('hud').hidden) $('painel').style.setProperty('--topo', Math.round($('estado').getBoundingClientRect().bottom + 10) + 'px');
   $('painel').style.setProperty('--pe', Math.round(10 + $('rodape').offsetHeight) + 'px');
@@ -2050,9 +2051,20 @@ function pinta() {
   cena.sort((a, b) => a.y - b.y).forEach(o => o.f());
 
   // Neblina do norte: quanto mais pra cima, mais fechada.
-  for (let y = 0; y < Math.min(vh, NEBLINA + 14 + oy); y += 2) for (let x = 0; x < vw; x += 6) {
-    const mx = x - ox, my = y - oy, a = (NEBLINA - my + Math.sin(mx / 23 + relogio * .5) * 7 + Math.sin(mx / 9 - relogio * .3) * 3) / 46;
-    if (a > .06) { ctx.fillStyle = `rgba(226,238,236,${Math.min(.97, Math.round(a * 9) / 9)})`; ctx.fillRect(x, y, 6, 2); }
+  // A ondulação só depende da coluna: calcula uma vez por quadro. Vizinhos da mesma cor saem num retângulo só.
+  const fimNeblina = Math.min(vh, NEBLINA + 14 + oy);
+  if (fimNeblina > 0) {
+    const n = Math.ceil(vw / 6); if (ondaA.length < n) { ondaA = new Float64Array(n); ondaB = new Float64Array(n); }
+    for (let i = 0; i < n; i++) { const mx = i * 6 - ox; ondaA[i] = Math.sin(mx / 23 + relogio * .5) * 7; ondaB[i] = Math.sin(mx / 9 - relogio * .3) * 3; }
+    for (let y = 0; y < fimNeblina; y += 2) {
+      const my = y - oy; let cor = 0, de = 0;
+      for (let i = 0; i <= n; i++) {
+        const a = i < n ? (NEBLINA - my + ondaA[i] + ondaB[i]) / 46 : 0, k = a > .06 ? Math.min(9, Math.round(a * 9)) : 0;
+        if (k === cor) continue;
+        if (cor) { ctx.fillStyle = BRUMA[cor]; ctx.fillRect(de * 6, y, (i - de) * 6, 2); }
+        cor = k; de = i;
+      }
+    }
   }
   const voo = relogio % 26 * 60 - 60;
   if (!emIntro && !noite()) ctx.drawImage(BICHO.arara[Math.floor(relogio * 6) % 2], Math.round(voo + ox), Math.round(230 + Math.sin(relogio) * 12 + oy));
