@@ -140,7 +140,7 @@ const ROTEIROS = {
         { t: .6, f: p => { D.impacto = p * .6 + .001; D.bicho = D.h + 44; D.by = 24; }, fim: () => { D.impacto = 0; D.breu = 1; } }];
       if (vence) return [...antes,
         { t: 1.7, f: () => {}, fim: () => { Object.assign(D, { linhas: 0, pula: 0, by: 0, lanca: 0, bicho: null, deitado: D.h + 58, lancaChao: D.h + 24, firme: 0, hp: 'olhar', ap: 'parado', calmo: 1 }); if (fereu) D.pano = 1; } },
-        { t: 1.6, f: p => { D.breu = Math.max(0, 1 - p * 5); D.po = p * 1.6 / 2.4; D.poX = D.deitado; }, fim: () => { D.breu = D.po = 0; if (fereu) fere(dano); } },
+        { t: 1.6, f: p => { D.breu = Math.max(0, 1 - p * 5); D.po = p; D.poX = D.deitado; }, fim: () => { D.breu = D.po = 0; if (fereu) fere(dano); } },
         ['sabre_cai'],
         { t: 1.6, f: () => { D.hp = 'pegar'; }, fim: () => { D.hp = 'parado'; ganhaCoisa('couro', 3); S.presa = 1; D.xp = 60; } }];
       return [...antes,

@@ -1867,7 +1867,7 @@ function atualiza(dt) {
   if ((contaSolto -= dt) < 0) { contaSolto = 1; espalhaSoltos(); }
   closeDe = null;
   // Na luta grande a tela é deles: os quadrinhos somem e só fica a decisão.
-  if (!flores && typeof naLuta === 'function') document.body.classList.toggle('cenario', naLuta() || CINE.ativa || !!(fila[0] && fila[0].palco && !fila[0].k || typeof perigo !== 'undefined' && perigo && (perigo.pagina || perigo.choque))); document.body.classList.toggle('pagina', CINE.ativa || !!(fila[0] && ['olhos', 'baixo', 'cai'].includes(fila[0].palco)) || !!(typeof perigo !== 'undefined' && perigo && perigo.pagina));
+  if (!flores && typeof naLuta === 'function') document.body.classList.toggle('cenario', naLuta() || CINE.ativa || !!(fila[0] && fila[0].palco && !fila[0].k || typeof perigo !== 'undefined' && perigo && (perigo.pagina || perigo.choque))); document.body.classList.toggle('pagina', CINE.ativa || !!(fila[0] && ['olhos', 'baixo', 'cai'].includes(fila[0].palco)) || !!(typeof perigo !== 'undefined' && perigo && (perigo.pagina || perigo.impacto || perigo.choque || perigo.breu)));
   heroi.t += dt; relogio += dt;
   if (trofeu && (trofeu.t += dt) > trofeu.dura) trofeu = null;
   for (const n of nos) { n.treme = Math.max(0, n.treme - dt); if (!n.q && (n.volta -= dt) <= 0) { if (n.tipo === 'arbusto') n.q = NOS.arbusto.max; else renasce(n); } }

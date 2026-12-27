@@ -11,8 +11,7 @@ const CINE = (() => {
     for (let i = 0; i < 40; i++) r(8 + i * 11 % 26, 18 + i * 7 % 40, 1, 4, i % 2 ? '#a8835a' : '#634728');
   });
   const CALMA = corpo(0), BRAVA = corpo(1), BRACO = desenho(16, 36, ({ r, bola }) => { bola(8, 6, 6, 6, PELO); bola(8, 13, 5, 8, PELO); bola(8, 21, 6, 6, PELO); for (let i = 0; i < 12; i++) r(4 + i * 5 % 9, 3 + i * 7 % 20, 1, 3, i % 2 ? '#a8835a' : '#634728'); [3, 7, 11].forEach((x, i) => { r(x, 25, 2, 6 + (i === 1), '#fdf6e0'); r(x + 1, 30, 1, 3, '#d8ccb0'); }); });
-  // Cada silhueta é feita uma vez só e fica guardada.
-  const memo = new Map(), sombra = (im, c) => { let m = memo.get(im); if (!m) memo.set(im, m = {}); return m[c] ||= silhueta(im, c); };
+  const sombra = (im, c) => silhueta(im, c);
   function preguica(o) {
     const p = x => o.cor ? sombra(x, o.cor) : x; ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.y)); ctx.rotate(o.gira || 0); ctx.scale(2 / Math.sqrt(o.abre || 1), 2 * (o.abre || 1));
     ctx.drawImage(p(o.brava ? BRAVA : CALMA), -24, -66); ctx.translate(8, -44); ctx.rotate(o.arma ?? -.5); ctx.drawImage(p(BRACO), -8, -4); ctx.restore();
