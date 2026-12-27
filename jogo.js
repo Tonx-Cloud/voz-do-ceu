@@ -535,6 +535,10 @@ function espalhaSoltos() { for (const r in SOLTO) if (naUnha(r)) for (let f = fa
 // Faixa de altura do terreno e distância mínima dos vizinhos, por tipo.
 const TERRENO = { arvore: [.3, 2, 34], palmeira: [.08, .22, 40], pedra: [.1, 2, 30], ferro: [.3, 2, 30], capim: [.26, 2, 18] };
 const existe = n => n.q > 0 || n.tipo === 'arbusto';
+// Árvore fina sai do lugar onde nasceu, e não de um campo novo: assim todo jogo salvo já tem as dele.
+const fina = n => n.tipo === 'arvore' && (n.x * 7 + n.y * 13) % 3 === 0;
+// Com os dois sabendo cortar do lado que estica, ela rende metade a mais. Ganho ímpar alterna pra cima e pra baixo.
+const sobraFina = (n, g) => fina(n) && ajuda() && viu('vara_cai') ? Math.floor(g / 2) + (g & n.q & 1) : 0;
 // O lugar mais perto onde nada tampa ele: nem copa de árvore, nem parede, nem moita.
 // largo: quanto espaço livre ele precisa à direita. desde: a que distância começa a procurar.
 function lugarAberto(largo = 0, desde = 0) {
@@ -1391,7 +1395,7 @@ const FAZ = {
     tf.bate = (tf.bate || 0) + dt;
     if (tf.bate > .42) { tf.bate = 0; if (!chao) n.treme = .2; if (f) SOM.bate(); else bip([260 + Math.random() * 80, 0, .05, 'triangle', .035]); if (f) lascas(n.x, n.y - 10, tf.r === 'madeira' ? ['#a06f45', '#dba869'] : ['#8f9c9f', '#c3cbc9'], 4); }
     if (!trabalha(tf, dt, chao ? .55 : tf.r === 'fruta' || tf.r === 'fibra' ? .8 : 1.25, pose, f)) return false;
-    const ganho = f ? { B: 4, P: 3 }[f.slice(-1)] || 2 : 1;
+    const ganho = (f ? { B: 4, P: 3 }[f.slice(-1)] || 2 : 1) + (f ? sobraFina(n, { B: 4, P: 3 }[f.slice(-1)] || 2) : 0);
     gasta(f);
     if (tf.r !== 'algodao') n.q--; if (chao) nos.splice(nos.indexOf(n), 1); else if (!n.q) { n.volta = T.volta; if (n.tipo !== 'arbusto') lascas(n.x, n.y - 8, ['#dba869', '#8cc152', '#c3cbc9'], 16); }
     S.inv[tf.r] += ganho; S.colhido[tf.r] = (S.colhido[tf.r] || 0) + ganho; tf.feito += ganho;
@@ -1980,13 +1984,13 @@ function pinta() {
   const cena = [];
   const poe = (img, x, y, w, base = 3) => cena.push({ y, f: () => { if (w) sombra(x, y, w); ctx.drawImage(img, Math.round(x - img.width / 2) + ox, Math.round(y - img.height + base) + oy); } });
   for (const n of nos) {
-    if (!existe(n)) continue;
+    if (!existe(n) || fila[0] && fila[0].esconde === n) continue;
     const x = n.x + (n.treme ? Math.round(Math.sin(n.treme * 60)) : 0), cheio = n.q > 0;
     if (n.tipo === 'arbusto') { if (n.q) n.chato = false; poe(n.chato ? OBJ.arbustoChato : OBJ.arbusto[n.q], x, n.y, 24); }
     else if (n.tipo === 'arvore' || n.tipo === 'palmeira') {
       // Árvore na frente do personagem fica transparente, pra ele nunca sumir.
       const tapa = cheio && !(fila[0] && fila[0].no === n && !fila[0].andando) && n.y > S.y && n.y - S.y < 58 && Math.abs(n.x - S.x) < 32;
-      const img = cheio ? OBJ[n.tipo] : OBJ.toco, w = !cheio || n.tipo === 'palmeira' ? 14 : 26;
+      const img = !cheio ? OBJ.toco : fina(n) ? OBJ.vara[3] : OBJ[n.tipo], w = !cheio || n.tipo === 'palmeira' || fina(n) ? 14 : 26;
       cena.push({ y: n.y, f: () => { sombra(x, n.y, w); if (tapa) ctx.globalAlpha = .4; ctx.drawImage(img, Math.round(x - img.width / 2) + ox, Math.round(n.y - img.height + 3) + oy); ctx.globalAlpha = 1; } });
     }
     else if (n.tipo === 'capim') poe(cheio ? OBJ.capim : OBJ.capimCortado, x, n.y, 0);
