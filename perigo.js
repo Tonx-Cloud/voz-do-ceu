@@ -212,7 +212,12 @@ function pintaVao(hx, hy, tf, r) {
   if (pronta) { r(x0 - 16, hy - 2, x1 - x0 + 34, 9, '#6d4229'); r(x0 - 16, hy - 2, x1 - x0 + 34, 2, '#a5713f'); r(x0 - 16, hy + 5, x1 - x0 + 34, 2, '#4a2c1c'); r(x0 - 19, hy - 1, 5, 7, '#dba869'); for (let i = 0; i < 5; i++) r(x0 - 6 + i * 13, hy + 2, 6, 1, '#4a2c1c'); if (D && D.racha) for (let i = 0; i < 4; i++) r(x0 + 17 + i % 2 * 3, hy - 2 + i * 2, 3, 2, '#1b1420'); }
   else if (D) { ctx.save(); ctx.translate(x0 - 5, hy); ctx.rotate(D.arvore); ctx.drawImage(OBJ.arvore, -OBJ.arvore.width >> 1, -OBJ.arvore.height); ctx.restore(); }
 }
-const silhueta = (im, cor) => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); return c; };
+// Cada silhueta é feita uma vez e guardada junto do desenho de origem: refazer três por quadro travava o golpe em celular fraco.
+const silhuetas = new WeakMap();
+const silhueta = (im, cor) => {
+  let m = silhuetas.get(im); if (!m) silhuetas.set(im, m = {}); if (m[cor]) return m[cor];
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = cor; g.fillRect(0, 0, c.width, c.height); return m[cor] = c;
+};
 const pintaPano = (x, y, r) => { r(x + 1, y - 9, 7, 4, '#efe2c4'); r(x + 1, y - 7, 7, 1, '#d98a7a'); r(x + 7, y - 10, 2, 3, '#efe2c4'); };
 function pintaPerigo(hx, hy, tf, r) {
   const D = perigo, cam = tf.anda * 64, X = w => hx + w - cam, bal = D.treme && !calmo.matches ? Math.round(Math.sin(relogio * 40)) : 0;
