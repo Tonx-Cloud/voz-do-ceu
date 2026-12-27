@@ -80,7 +80,7 @@ Object.assign(DESEJOS, {
   margem: ['O que será que tem do outro lado desse rio? Daqui só dá pra ver mato muito alto.'],
   enxada: ['Cavei em pé, de lado e de cócoras. Minha coluna abriu um processo.'],
   tear: ['Trançar com a mão leva um ano por manga.'],
-  pano: ['Esse algodão é uma nuvem que fica na mão. Mas rasga só de olhar.'],
+  pano: ['A folha da palmeira desfia todinha. É fio de graça, e eu aqui de couro no calor.'],
   panelaB: ['Minha panela de barro ganhou outra rachadura. Já conheço todas pelo nome.'],
   facaB: ['Eu ainda corto carne com caco de pedra. Meu almoço vem com areia.'],
   lancaB: ['Amarrei a ponta nova na vara. Ela foi embora com o peixe.'],
@@ -177,7 +177,7 @@ const AULAS = {
   comer: 'Comida enche a barra verde. Fruta engana a fome; peixe e carne assados sustentam de verdade.',
   dormir: 'Dormir recupera energia e vida. E presta atenção no que você sonhar.',
   pescar: 'Pescar é paciência. Fica parado na beira do rio, espera a sombra chegar perto e espeta.',
-  cacar: 'Cutia e capivara são sua caça. Chega devagar e mira bem, que se errar o bicho foge. E da onça, você corre!',
+  cacar: 'Cutia e capivara são sua caça: chega devagar e mira bem. Da onça, não corre: anda pra trás, de frente pra ela.',
   explorar: 'Tem pistas escondidas nesse lugar. Olha bem o chão, que alguém deixou coisa pra trás.',
   limpar: 'Escolhe um quadrado e corta tudo que tem dentro. Junta material e abre espaço pra construir.',
   guardar: 'O que está no baú não pesa nas costas, e continua valendo pras construções.',
@@ -234,7 +234,7 @@ const AULAS = {
   canoa: 'Põe brasa em cima do tronco e raspa o que queimar. O fogo cava por você.',
   enxada: 'Vira a lâmina pro seu lado e puxa, em vez de empurrar. Assim seu peso ajuda a cavar.',
   tear: 'Como a aranha: estica os fios na moldura e trança por dentro, senão não vira tecido firme.',
-  pano: 'Torce o algodão pra virar fio firme, igual à fibra. Sem torcer, ele desfia no tear.',
+  pano: 'Desfia a folha da palmeira e torce pra fazer o fio. Sem torcer, ele arrebenta na hora de tecer.',
   panelaB: 'Bate, esquenta de novo pra amolecer e bate outra vez, até afinar sem rachar.',
   facaB: 'Afia um lado só, que fica mais firme, e prende bem o cabo. E anda com a ponta pra baixo.',
   lancaB: 'Faz a ponta oca atrás, como um dedal, e enfia a vara dentro dela.',
@@ -334,6 +334,7 @@ function vozDiz(o) {
 
 // Como ele reage quando recebe a tarefa.
 const REACAO = {
+  algodao: ['Vou pentear palmeira. Olha onde a vida me trouxe.', 'Fio de palmeira! Vou lá desfiar com jeitinho.'],
   madeira: ['Lá vou eu brigar com árvore.', 'Madeira. Claro. Sempre madeira.', 'Desculpa aí, árvore. Nada pessoal.', 'Árvore, a gente precisa conversar.', 'Se eu ganhasse um biscoito por tora...', 'Hoje eu durmo com cheiro de serragem.', 'Vou lá. Mas a bolha da minha mão vai junto.', 'Meu ombro ainda lembra da última árvore.', 'Madeira! Hoje eu escolho uma mais fininha.', 'Se a árvore cair pro meu lado, foi um prazer te conhecer.'],
   pedra: ['Pedra de novo? Minhas costas mandam lembranças.', 'Já sei: a mais pesada é a que presta, né?', 'Vou procurar uma com cara de poucos amigos.', 'Pedra. A única coisa aqui mais teimosa que eu.', 'Lá vou eu fazer carinho em pedra.', 'Se cair no meu pé, você vai ouvir daí de cima.', 'Meus joelhos já estão pedindo férias.', 'Vou buscar. Alguém aí tem um carrinho de mão?', 'Quem diria que eu ia ficar exigente com pedra?'],
   fibra: ['Vou arrancar mato. Que carreira gloriosa.', 'Capim eu pego. Só não me pede pra comer.', 'Esse capim corta o dedo da gente. Vou com jeitinho.', 'Mais capim? Vou acabar virando vaca.', 'Eu já tô ficando verde de tanto mato.', 'Lá vou eu pentear o matagal.', 'Agachar, puxar, levantar. Quem precisa de academia?', 'Se sair um sapo daí, eu volto correndo.', 'Vou lá. Já ouço o mato rindo de mim.'],
