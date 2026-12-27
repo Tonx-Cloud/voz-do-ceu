@@ -392,6 +392,8 @@ OBJ.olheiro = desenho(34, 13, ({ r, bola }) => { bola(16, 8, 13, 4, ['#a87a48', 
 OBJ.furos = desenho(70, 16, ({ r }) => { [[4, 4], [20, 10], [38, 11], [54, 5], [62, 10]].forEach(([x, y]) => { r(x, y, 6, 3, '#a87a48'); r(x + 1, y, 4, 2, '#3b2430'); }); });
 OBJ.icasNaPedra = desenho(22, 8, ({ r }) => { [[1, 3], [6, 1], [11, 3], [16, 2]].forEach(([x, y]) => { r(x, y, 4, 4, '#7a4322'); r(x, y, 4, 1, '#b8703a'); r(x + 1, y, 1, 1, '#f0b878'); }); });
 ICONES.ica = desenho(14, 14, ({ r }) => { [[1, 7], [7, 7], [4, 2]].forEach(([x, y]) => { r(x, y, 5, 4, '#7a4322'); r(x, y, 5, 1, '#b8703a'); r(x + 1, y, 1, 1, '#f0b878'); }); });
+// O arbusto fica pra sempre: não pode nascer onde a horta ou a casa ainda vão ser feitas.
+const longeDaObra = (x, y) => !Object.values(LUGAR).some(o => Math.abs(o.x - x) < 44 && y > o.y - 46 && y < o.y + 28);
 const cutiaViva = b => b.k === 'cutia' && !b.some && !b.caido && !(b.volta > 0);
 OBJ.cutia = Object.fromEntries([['dir', 0, 0], ['esq', 1, 0], ['dirCheia', 0, 1], ['esqCheia', 1, 1], ['cava', 0, 2]].map(([k, vira, modo]) => [k, desenho(24, 17, ({ r: R, bola: B }) => {
   const r = (x, y, w, h, c) => R(vira ? 24 - x - w : x, y, w, h, c), b = modo === 2 ? 3 : 0;
@@ -427,7 +429,7 @@ OBJ.polida = desenho(30, 15, ({ r }) => { r(3, 8, 24, 5, '#8f9c9f'); r(3, 8, 24,
 const polindo = (dura, de, ate, ferr) => anima(dura, (p, tf) => { tf.coisas = null; Object.assign(heroi, { pose: 'raspar', dir: 'dir', ferramenta: ferr }); progresso = de + (ate - de) * p; if (Math.random() < .12) lascas(S.x + 14, S.y - 4, ferr === 'polirMar' ? ['#f0d9a0', '#fff8e6'] : ['#9fe0f0', '#fff'], 2); }, tf => { tf.coisas = { polida: { im: OBJ.polida, x: S.x + 21, y: S.y + 1 } }; });
 // Missão que nasce no meio de um serviço: começa na hora em que ele ia fazer, e o serviço espera.
 function comecaMissao(id) {
-  if (!id || viu(id) || hora() < 5 || hora() > SOSSEGO || S.virose || S.enjoo > 0) return false;
+  if (!id || viu(id) || hora() < 5 || hora() > SOSSEGO || tardeAgora() || S.virose || S.enjoo > 0) return false;
   fila.unshift({ t: 'encena', id, i: 0, auto: true }); return true;
 }
 const MISSOES = [
@@ -463,7 +465,7 @@ const MISSOES = [
       diz('vara_cai'), faz(tf => { const g = { B: 4, P: 3 }[melhor('machado').slice(-1)] || 2, q = Math.ceil(g * 4.5); n.q = 0; n.volta = NOS.arvore.volta; S.inv.madeira += q; S.colhido.madeira = (S.colhido.madeira || 0) + q; solta(`+${q}`, 'madeira'); SOM.pega('madeira'); S.viu.vara_solta = S.viu.vara_cai = S.tempo; })];
   } },
   // Ela enterra pra depois e esquece uma parte. Quem ganha com o esquecimento é a árvore, e ele descobre isso sozinho.
-  { id: 'cutia_furto', ok: () => S.nivel >= 3 && S.tempo > DIA && S.inv.fruta >= 3 && hora() > 6 && hora() < 12 && S.fome > 30 && S.sede > 35 && bichos.some(cutiaViva), passos: () => {
+  { id: 'cutia_furto', ok: () => S.nivel >= 3 && S.tempo > DIA && S.inv.fruta >= 3 && hora() > 6 && hora() < 13 && S.fome > 30 && S.sede > 35 && bichos.some(cutiaViva), passos: () => {
     const [x, y] = lugarAberto(130, 0, .26), P = x + 22, T = x + 116, c = { im: OBJ.cutia.esq, x: x + 190, y: y + 3 }, anda = (de, ate, p) => { c.x = de + (ate - de) * p; c.alto = Math.abs(Math.sin(p * Math.abs(ate - de) / 7)) * 3; };
     const cava = p => { c.im = OBJ.cutia.cava; c.alto = Math.abs(Math.sin(p * 24)) * 2; if (Math.random() < .25) lascas(T + 6, y, ['#6b4a2c', '#8a6238'], 2); }, buraco = (tf, k) => { tf.coisas.buraco = { im: OBJ.buraco[k], x: T + 12, y: y + 1 }; };
     const abre = q => [faz(tf => { c.im = OBJ.cutia.esq; tf.coisas.fuga = null; const de = c.x; c.mexe = null; tf.foge = de; }), anima(1.1, (p, tf) => { anda(tf.foge, T + 58, p); c.im = OBJ.cutia.dir; heroi.dir = 'dir'; }, () => { c.im = OBJ.cutia.esq; c.alto = 0; }), sozinho(T - 8, y), { trab: [2.2, 'pegar', null, 'dir'] }, faz(tf => { buraco(tf, q ? 2 : 1); S.inv.fruta += q ? 3 : 6; solta(`+${q ? 3 : 6}`, 'fruta'); SOM.pega(); lascas(T + 12, y - 3, ['#6b4a2c', '#8a6238', '#d8344a'], 12); })];
@@ -478,10 +480,12 @@ const MISSOES = [
         ['Cavar tudo', 'mais frutinha agora', .4, () => [...abre(0), diz('cutia_tudo'), faz(() => { S.viu.cutia_tudo = S.tempo; })]],
         ['Deixar metade', 'metade fica pra ela', .6, () => [...abre(1), diz('cutia_metade'), faz(() => { S.viu.cutia_metade = S.tempo; S.broto = { x: T + 12, y: y + 1, t: S.tempo }; })]]] }];
   } },
-  { id: 'cutia_broto', ok: () => !!S.broto && S.tempo - S.broto.t > 3 * DIA && claro() && !tardeAgora() && S.sede > 35, passos: () => { const { x, y } = S.broto; return [sozinho(x - 30, y + 3), faz(() => { heroi.dir = 'dir'; }), diz('cutia_broto'),
-    faz(() => { S.broto = null; nos.push({ tipo: 'arbusto', x: Math.round(x), y: Math.round(y), q: 0, volta: DIA, treme: 0 }); lascas(x, y - 14, FOLHA, 14); SOM.viva(); })]; } },
+  { id: 'cutia_broto', ok: () => !!S.broto && S.tempo - S.broto.t > 3 * DIA && claro() && !tardeAgora() && S.sede > 35, passos: () => { const { x, y } = S.broto, fica = longeDaObra(x, y), [a, b] = fica ? [x, y] : lugarAberto(0, 30, .26, longeDaObra); return [sozinho(x - 30, y + 3), faz(() => { heroi.dir = 'dir'; }), diz('cutia_broto'),
+    // No meio do caminho da base ele não deixa: arranca com a terra e leva pra um canto livre.
+    ...(fica ? [] : [{ trab: [1.6, 'pegar', null, 'dir'] }, faz(tf => { S.broto = { x: a, y: b, t: S.tempo }; const o = { im: OBJ.broto[1], x, y }; o.mexe = () => Object.assign(o, { x: S.x, y: S.y + 1, alto: 44 }); tf.coisas = { muda: o }; SOM.pega(); }), sozinho(a - 28, b + 3), faz(tf => { Object.assign(tf.coisas.muda, { mexe: null, x: a, y: b, alto: 0 }); }), { trab: [1.4, 'pegar', null, 'dir'] }]),
+    faz(tf => { tf.coisas = null; S.broto = null; nos.push({ tipo: 'arbusto', x: Math.round(a), y: Math.round(b), q: 0, volta: DIA, treme: 0 }); lascas(a, b - 14, FOLHA, 14); SOM.viva(); })]; } },
   // Uma vez por ano, e não espera: quem deixa pra depois encontra o chão vazio. Perdeu, tem de novo na outra primavera.
-  { id: 'ica_sai', denovo: () => !viu('ica_come') && desde('ica_sai') > 2 * DIAS_ESTACAO * DIA, ok: () => outroDia('chuva_chega') && viu('chuva_passa') && ajuda() && estacao() === ESTACOES[0] && !temporal.alvo && hora() > 12 && hora() < 15 && !quebrou('fogueira') && S.sede > 45 && S.fome > 25 && S.energia > 20, passos: () => {
+  { id: 'ica_sai', denovo: () => !viu('ica_come') && desde('ica_sai') > 2 * DIAS_ESTACAO * DIA, ok: () => outroDia('chuva_chega') && viu('chuva_passa') && ajuda() && estacao() === ESTACOES[0] && !temporal.alvo && hora() > 12 && hora() < 14.5 && !quebrou('fogueira') && S.sede > 45 && S.fome > 25 && S.energia > 20, passos: () => {
     const [x, y] = lugarAberto(96, 0, .2), X = x + 38, Y = y + 6, some = tf => Object.keys(tf.coisas).filter(k => k[0] === 'i'), cata = { pose: 'pegar', dir: 'esq', firme: true };
     const nasce = (tf, n) => { for (let k = some(tf).length; k < n; k++) { const voa = k % 3 === 0, o = { x: X, y: Y, a: k * 2.4, r: 10 + k * 7 % 30 }; o.mexe = () => { o.im = OBJ.ica[Math.floor(relogio * (voa ? 16 : 5) + k) % 2]; o.x = X + Math.cos(o.a + relogio * (voa ? 1.5 : .5)) * o.r; o.y = Y + Math.sin(o.a + relogio * (voa ? 1.5 : .5)) * o.r * .34; o.alto = voa ? 12 + Math.abs(Math.sin(relogio * 1.7 + k)) * 26 : 0; }; o.mexe(); tf.coisas['i' + k] = o; } };
     const tira = (tf, sobram) => { const l = some(tf); while (l.length > Math.max(0, sobram)) delete tf.coisas[l.pop()]; };
@@ -492,7 +496,7 @@ const MISSOES = [
       faz(tf => { tf.dele = null; S.dele.fome = Math.min(100, S.dele.fome + PRATOS.ica); alegra(14); S.inv.ica += 8; solta('+8', 'ica'); SOM.viva(); S.viu.ica_come = S.tempo; })];
     const perde = [sozinhos(x - 62, y + 2, 34), faz(tf => { tf.dele = { pose: 'pegar', dir: 'dir', firme: true }; }), anima(3.2, (p, tf) => { Object.assign(heroi, { pose: 'pegar', dir: 'esq' }); progresso = p; if (p > .25) tira(tf, Math.ceil(16 * (1 - (p - .25) / .6))); }), faz(tf => { tf.dele = null; tira(tf, 0); const k = Object.keys(S.estrago)[0]; if (k) delete S.estrago[k]; SOM.pronto(); tf.coisas.furos = { im: OBJ.furos, x: X, y: Y + 4 }; }),
       vai(x, y, 80, 2), diz('ica_perdeu'), faz(() => { S.viu.ica_perdeu = S.tempo; })];
-    return [vai(x, y, 80, 2), faz(tf => { tf.coisas = { olho: { im: OBJ.olheiro, x: X, y: Y } }; }), ...(S.horta.t < 10 && desde('chuva_chega') < 4 * DIA ? [diz('ica_sai', 0, 1)] : []), faz(tf => nasce(tf, 7)), { espera: .8 }, faz(tf => { nasce(tf, 16); heroi.dir = 'dir'; }), diz('ica_sai', 1),
+    return [vai(x, y, 80, 2), faz(tf => { tf.coisas = { olho: { im: OBJ.olheiro, x: X, y: Y } }; }), ...(S.horta.t < 40 && desde('chuva_chega') < 4 * DIA ? [diz('ica_sai', 0, 1)] : []), faz(tf => nasce(tf, 7)), { espera: .8 }, faz(tf => { nasce(tf, 16); heroi.dir = 'dir'; }), diz('ica_sai', 1),
       { decide: 'Elas tão saindo todas de uma vez!', opcoes: [['Catar agora', 'os dois juntos, no pulo', .75, () => pega], ['Arrumar a casa antes', 'depois a gente volta', .25, () => perde]] }];
   } },
 ];

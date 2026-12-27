@@ -541,12 +541,12 @@ const fina = n => n.tipo === 'arvore' && (n.x * 7 + n.y * 13) % 3 === 0;
 const sobraFina = (n, g) => fina(n) && ajuda() && viu('vara_cai') ? Math.floor(g / 2) + (g & n.q & 1) : 0;
 // O lugar mais perto onde nada tampa ele: nem copa de árvore, nem parede, nem moita.
 // largo: quanto espaço livre ele precisa à direita. desde: a que distância começa a procurar.
-function lugarAberto(largo = 0, desde = 0, chao = .08) {
+function lugarAberto(largo = 0, desde = 0, chao = .08, serve = () => true) {
   const coisas = [...nos.filter(n => existe(n) && !(largo && (NOS[n.tipo].solto || n.tipo === 'capim'))).map(n => [n.x, n.y, OBJ[n.tipo]]), ...Object.keys(LUGAR).filter(k => (S.tem[k] || k === 'varal' && S.varal || k === 'tanque' && S.tanque) && !(k === 'abrigo' && S.tem.cabana)).map(k => [LUGAR[k].x, LUGAR[k].y, [].concat(OBJ[k] || PORTE_RODA)[0]])];
   const livre = (x, y) => altura(x, y) > chao && !noRio(x, y, 34) && coisas.every(([cx, cy, im]) => Math.abs(cx - x) > im.width / 2 + 26 || cy < y - 16 || cy - im.height > y + 14), aberto = (x, y) => livre(x, y) && (!largo || livre(x + largo / 2, y) && livre(x + largo, y));
   for (let d = desde; d < 420; d += 14) for (let i = 0; i < 16; i++) {
     const g = i * Math.PI / 8, x = Math.round(S.x + Math.cos(g) * d), y = Math.round(S.y + Math.sin(g) * d * .8);
-    if (x > 50 && x < L - 50 && y > NEBLINA + 60 && y < A - 40 && aberto(x, y)) return [x, y];
+    if (x > 50 && x < L - 50 && y > NEBLINA + 60 && y < A - 40 && aberto(x, y) && serve(x, y)) return [x, y];
   }
   return [S.x, S.y];
 }
