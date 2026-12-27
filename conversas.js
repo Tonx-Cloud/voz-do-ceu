@@ -1,5 +1,7 @@
 // Gerado por roteiro/exporta.mjs: cada cena tem uma ou mais versões, e cada fala é [quem, texto, gesto].
 const CENAS_GENTE = {
+ pedra_teimosa: [[["heroi","Bato de um lado, ela foge pro outro. Isso é pedra ou sabonete?","vergonha"],["heroi","Quer saber? VOA! Vai morar longe daqui!","susto"],["heroi","Ué. Caiu em pé na pedra chata e abriu igual pão.","susto"],["voce","Falei beirada, e essa é redonda, sem beirada. Então põe em pé na pedra chata."],["heroi","Então é em pé e reto. A de baixo segura, a de cima bate. Eu sou o recheio!","feliz"]]],
+ pedra_buraco: [[["heroi","Parou de funcionar! A pancada chega e morre no buraquinho.","pensar"],["heroi","Muda de cantinho... CRAC! Voltou! Era só não cansar a pedra.","feliz"],["voce","Lava a mão antes de coçar o olho. E vira o rosto quando bater, que o caquinho voa."],["heroi","Tarde demais. Tô chorando de talento.","vergonha"]]],
  corpo_calo: [[["heroi","Que calo é esse? Duro, velho, de anos. Eu cheguei aqui outro dia!","susto"],["voce","Isso é calo de quem puxa corda."],["heroi","Eu nunca puxei corda. O máximo que eu puxei foi assunto em fila.","pensar"]]],
  corpo_pesca: [[["heroi","Voz, meu pé já sabia onde pisar. O peixe nem me viu chegar.","pensar"],["voce","Sorte de principiante."],["heroi","Principiante não assobia pra chamar o vento. Eu assobiei. POR QUE eu assobiei?","susto"]]],
  corpo_no: [[["heroi","Minha mão deu um nó sozinha. Eu só fiquei olhando.","susto"],["voce","E segurou?"],["heroi","Segurou um TRONCO! E eu só sabia nó de sapato!","susto"],["voce","Então não atrapalha a mão."]]],

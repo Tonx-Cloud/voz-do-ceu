@@ -175,7 +175,8 @@ const precisaPeixe = () => S.inv.peixe + S.inv.peixeA < 8, aguenta = () => 60 + 
 const daHorta = () => ({ fruta: S.tem.enxada ? 12 : 8, ...(S.tem.pilao ? { mandioca: 4 } : {}) });
 // A carroça só anda em terra: na canoa ela não vai.
 const rendeViagem = E => E.q * (S.tem.carroca && !E.dois ? 2 : 1), passo = () => (S.tem.bota ? 1.2 : 1) * (ferido() ? .85 : 1);
-const rende = k => k === 'caldo' && S.tem.panelaB ? 3 : RECEITAS[k].rende || 1;
+// Pedra em pé na pedra chata abre em duas; de lado, só solta um caco.
+const rende = k => k === 'caldo' && S.tem.panelaB ? 3 : k === 'lasca' && viu('pedra_teimosa') ? 2 : RECEITAS[k].rende || 1, vezes = (k, n) => Math.ceil(n / rende(k));
 const TALHA_CHEIA = 20, TALHA_POUCA = 7, faltaAgua = () => S.tem.talha && S.agua < TALHA_POUCA;
 const comida = () => Object.keys(PRATOS).reduce((a, r) => a + S.inv[r], 0);
 // S.inv é tudo que ele tem; S.bau diz quanto disso está no baú. O resto está com ele.
@@ -323,7 +324,7 @@ function rumoA(k, meta, n = 1) {
   if (R.pede && !S.tem[R.pede]) return rumoA(R.pede, meta);
   const juntos = [], total = R.repete ? {} : Object.fromEntries(materiaisQueFaltam());
   for (const [r, c] of Object.entries(R.c)) {
-    const f = c * n - S.inv[r];
+    const f = c * vezes(k, n) - S.inv[r];
     if (f <= 0) continue;
     if (RECEITAS[r]) return rumoA(r, meta, f);
     if (VEM_DE[r]) return irViajar(VEM_DE[r], meta);
@@ -439,7 +440,7 @@ function sugestoes() {
   S = structuredClone(real);
   for (const f of fila) {
     if (f.t === 'pegar') { const n = f.sempre ? 0 : Math.max(0, f.n - f.feito); S.inv[f.r] += n; S.colhido[f.r] = (S.colhido[f.r] || 0) + n; }
-    else if (f.t === 'fazer') { const R = RECEITAS[f.k], n = f.resta ?? f.n; for (const [r, c] of Object.entries(R.c)) S.inv[r] = Math.max(0, S.inv[r] - c * n); if (R.repete) S.inv[f.k] += n; else S.tem[f.k] = true; S.fez[f.k] = 1; }
+    else if (f.t === 'fazer') { const R = RECEITAS[f.k], n = f.resta ?? f.n; for (const [r, c] of Object.entries(R.c)) S.inv[r] = Math.max(0, S.inv[r] - c * vezes(f.k, n)); if (R.repete) S.inv[f.k] += n; else S.tem[f.k] = true; S.fez[f.k] = 1; }
     else if (f.t === 'expedicao') { S.inv[EXPED[f.k].r] += rendeViagem(EXPED[f.k]); S.viagens[f.k] = 1; }
     else if (f.t === 'horta') { if (S.horta.t >= 40) { S.horta.t = -1; S.colheitas++; for (const [r, n] of Object.entries(daHorta())) S.inv[r] += n; } else if (S.horta.t < 0) S.horta.t = 0; else S.horta.regada = true; }
     else if (f.t === 'explorar') { const i = ACHADOS.findIndex((a, i) => !S.achados.includes(i)); if (i >= 0) S.achados.push(i); }
@@ -535,10 +536,11 @@ function espalhaSoltos() { for (const r in SOLTO) if (naUnha(r)) for (let f = fa
 const TERRENO = { arvore: [.3, 2, 34], palmeira: [.08, .22, 40], pedra: [.1, 2, 30], ferro: [.3, 2, 30], capim: [.26, 2, 18] };
 const existe = n => n.q > 0 || n.tipo === 'arbusto';
 // O lugar mais perto onde nada tampa ele: nem copa de árvore, nem parede, nem moita.
-function lugarAberto() {
+// largo: quanto espaço livre ele precisa à direita. desde: a que distância começa a procurar.
+function lugarAberto(largo = 0, desde = 0) {
   const coisas = [...nos.filter(existe).map(n => [n.x, n.y, OBJ[n.tipo]]), ...Object.keys(LUGAR).filter(k => (S.tem[k] || k === 'varal' && S.varal || k === 'tanque' && S.tanque) && !(k === 'abrigo' && S.tem.cabana)).map(k => [LUGAR[k].x, LUGAR[k].y, [].concat(OBJ[k] || PORTE_RODA)[0]])];
-  const aberto = (x, y) => altura(x, y) > .08 && !noRio(x, y, 34) && coisas.every(([cx, cy, im]) => Math.abs(cx - x) > im.width / 2 + 26 || cy < y - 16 || cy - im.height > y + 14);
-  for (let d = 0; d < 420; d += 14) for (let i = 0; i < 16; i++) {
+  const livre = (x, y) => altura(x, y) > .08 && !noRio(x, y, 34) && coisas.every(([cx, cy, im]) => Math.abs(cx - x) > im.width / 2 + 26 || cy < y - 16 || cy - im.height > y + 14), aberto = (x, y) => livre(x, y) && (!largo || livre(x + largo / 2, y) && livre(x + largo, y));
+  for (let d = desde; d < 420; d += 14) for (let i = 0; i < 16; i++) {
     const g = i * Math.PI / 8, x = Math.round(S.x + Math.cos(g) * d), y = Math.round(S.y + Math.sin(g) * d * .8);
     if (x > 50 && x < L - 50 && y > NEBLINA + 60 && y < A - 40 && aberto(x, y)) return [x, y];
   }
@@ -879,7 +881,7 @@ function requisitos(k, n) {
   if (R.pede) l.push({ ic: R.pede, nome: RECEITAS[R.pede].n, ok: !!S.tem[R.pede], nota: S.tem[R.pede] ? 'pronta' : 'ainda não tem', botao: { txt: 'Fazer antes', ficha: { k: R.pede, n: 1 } } });
   if (R.onde) l.push({ ic: R.onde, nome: RECEITAS[R.onde].n, ok: !!S.tem[R.onde], nota: S.tem[R.onde] ? 'pronta' : 'ainda não tem', botao: { txt: 'Fazer antes', ficha: { k: R.onde, n: 1 } } });
   for (const [r, c] of Object.entries(R.c)) {
-    const precisa = c * n, falta = precisa - S.inv[r], x = { ic: r, nome: NOMES[r][1], nota: `${Math.min(S.inv[r], precisa)} de ${precisa}`, ok: falta <= 0 };
+    const precisa = c * vezes(k, n), falta = precisa - S.inv[r], x = { ic: r, nome: NOMES[r][1], nota: `${Math.min(S.inv[r], precisa)} de ${precisa}`, ok: falta <= 0 };
     if (RECEITAS[r]) x.botao = { txt: `Fazer ${falta}`, ficha: { k: r, n: falta } };
     else if (VEM_DE[r]) {
       const E = EXPED[VEM_DE[r]], indo = fila.some(f => f.t === 'expedicao' && f.k === VEM_DE[r]), sem = E.com && !melhor(E.com) ? E.com : E.pede && !S.tem[E.pede] ? E.pede : null;
@@ -1089,7 +1091,7 @@ function impede(k, n) {
   if (R.onde && !S.tem[R.onde]) return { ficha, diz: `E eu faço isso onde, no joelho? Primeiro precisa de ${RECEITAS[R.onde].art === 'o' ? 'um' : 'uma'} ${RECEITAS[R.onde].n}.` };
   if (R.onde && quebrou(R.onde)) return { diz: 'Não dá. A chuva quebrou isso, e eu preciso consertar antes.', menu: [irArrumar(R.onde)], pergunta: 'Conserto primeiro?' };
   if (R.pede && !S.tem[R.pede]) return { ficha, diz: `Falta uma peça importante: ${RECEITAS[R.pede].art} ${RECEITAS[R.pede].n}.` };
-  const falta = Object.entries(R.c).map(([r, c]) => [r, c * n - S.inv[r]]).filter(([, f]) => f > 0);
+  const falta = Object.entries(R.c).map(([r, c]) => [r, c * vezes(k, n) - S.inv[r]]).filter(([, f]) => f > 0);
   if (!falta.length) return null;
   const oque = lista(falta.map(([r, f]) => qtd(r, f)));
   return { ficha, diz: varia('falta', [`Gostei! Só que ainda faltam: ${oque}.`, `E eu vou fazer com o quê, com vento? Faltam: ${oque}.`, `Tô dentro! Mas a conta não fecha. Faltam: ${oque}.`,
@@ -1419,6 +1421,7 @@ const FAZ = {
     const campo = obraDe(tf.k), [ax, ay] = campo ? campo[0] : [l.x - (alvo === 'cabana' || alvo === 'horta' ? 40 : 30), l.y + 2];
     if (!andaAte(tf, ax, ay, dt)) return false;
     heroi.dir = campo ? campo[0][2] : 'dir'; if (campo) obraRoda(tf);
+    if (tf.k === 'lasca' && comecaMissao(!viu('pedra_teimosa') ? 'pedra_teimosa' : S.fez.lasca && 'pedra_buraco')) return false;
     if (!fabrica(tf, dt, campo ? DURA_CAMPO : Oficina.dura(tf.k, tf.resta < tf.n))) { if (campo) return false; closeDe = { k: tf.k, p: progresso, x: l.x, y: l.y }; return false; }
     }
     // Montou na bancada, mas o lugar é outro: leva a peça pronta até lá.
@@ -1431,12 +1434,12 @@ const FAZ = {
     // Só gasta o material quando termina: se mandar parar no meio, não perde nada.
     if (Object.entries(R.c).some(([r, c]) => S.inv[r] < c)) return impede(tf.k, 1);
     for (const [r, c] of Object.entries(R.c)) S.inv[r] -= c;
-    if (R.repete) { S.inv[tf.k] += rende(tf.k); solta(`+${rende(tf.k)}`, tf.k); } else S.tem[tf.k] = true;
+    if (R.repete) { S.inv[tf.k] += rende(tf.k); tf.saiu = (tf.saiu || 0) + rende(tf.k); solta(`+${rende(tf.k)}`, tf.k); } else S.tem[tf.k] = true;
     S.fez[tf.k] = (S.fez[tf.k] || 0) + 1; if (S.fez[tf.k] === 1) tf.novo = true;
     ganhaXp(R.repete ? 3 : 8); SOM.pronto(); lascas(lugar.x, lugar.y - 16, ['#ffd45c', '#fff', '#ff9b3d'], 14);
     tf.resta -= rende(tf.k); if (tf.resta > 0) return false;
     if (S.alvo && S.alvo.k === tf.k) { S.alvo = S.alvo.pai || null; if (!S.alvo) aberto = !auto; }
-    return { diz: tf.novo && FEITO[tf.k] ? FEITO[tf.k] : tf.k === 'roupa' ? 'Finalmente vestido! Descanse em paz, tanguinha.' : `${rabugento() ? varia('fizRab', ['Pronto. Satisfeito?', 'Tá aí. Não precisa agradecer, você nunca agradece.', 'Fiz. Ficou bom, infelizmente.']) : varia('fiz', ['Eu que fiz!', 'Ficou melhor do que eu esperava.', 'Pode aplaudir, voz.', 'Obra-prima!', 'Nem doeu. Mentira, doeu.', 'Ficou torto só de um lado.', 'Minhas mãos merecem um descanso depois dessa.', 'Isso aqui devia ir pra um museu.', 'Nem eu acreditei que ia dar certo.'])} ${tf.n > 1 ? `Saíram ${qtd(tf.k, tf.n)}.` : `Olha só que ${R.n}!`}`, pose: rabugento() && tf.k !== 'roupa' ? 'falar' : 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && (tf.novo || !R.repete) && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
+    return { diz: tf.novo && FEITO[tf.k] ? FEITO[tf.k] : tf.k === 'roupa' ? 'Finalmente vestido! Descanse em paz, tanguinha.' : `${rabugento() ? varia('fizRab', ['Pronto. Satisfeito?', 'Tá aí. Não precisa agradecer, você nunca agradece.', 'Fiz. Ficou bom, infelizmente.']) : varia('fiz', ['Eu que fiz!', 'Ficou melhor do que eu esperava.', 'Pode aplaudir, voz.', 'Obra-prima!', 'Nem doeu. Mentira, doeu.', 'Ficou torto só de um lado.', 'Minhas mãos merecem um descanso depois dessa.', 'Isso aqui devia ir pra um museu.', 'Nem eu acreditei que ia dar certo.'])} ${tf.saiu > 1 ? `Saíram ${qtd(tf.k, tf.saiu)}.` : `Olha só que ${R.n}!`}`, pose: rabugento() && tf.k !== 'roupa' ? 'falar' : 'feliz', festa: tf.k, cartao: CARTAO[tf.k] && (tf.novo || !R.repete) && { selo: 'Novo!', ic: tf.k, nome: R.n, txt: CARTAO[tf.k][0], efeitos: CARTAO[tf.k][1] } };
   },
   horta(tf, dt) {
     if (!S.tem.horta) return responde({ t: 'horta' });
