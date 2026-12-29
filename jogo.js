@@ -1123,7 +1123,7 @@ function pintaLicao(hx, hy) {
 function ganhaXp(n) {
   S.xp += n;
   while (S.xp >= xpDoNivel(S.nivel)) {
-    S.xp -= xpDoNivel(S.nivel); S.nivel++; S.pontos += 3; SOM.nivel();
+    S.xp -= xpDoNivel(S.nivel); S.nivel++; S.pontos += 3; SOM.nivel(); window.Medicao?.envia('nivel_alcancado', { nivel: S.nivel });
     const nv = S.nivel;
     conversa(async () => {
       if (S.aulas.nivel) return fala('heroi', `Nível ${nv}! ${varia('nivel', NIVEIS)}`, 'feliz');
@@ -1142,7 +1142,7 @@ function confereMissao() {
 }
 const falaMissao = () => desejo();
 // Voltar no tempo: guarda um retrato do jogo a cada seis horas do dia dele. O primeiro de cada dia fica; os outros só por perto.
-const VERSAO = 50;
+const VERSAO = 51;
 let retratos = [], ultimoQuarto = null, viajando = false;
 try { retratos = JSON.parse(localStorage.getItem('ilhaDias')) || []; } catch { /* guardado estragado: começa outro */ }
 const quartoDe = t => Math.floor(t / (DIA / 4)), diaDe = t => Math.floor(t / DIA) + 1, quandoFoi = t => `Dia ${diaDe(t)}, ${Math.floor(t % DIA / DIA * 24)}h`;
@@ -2508,7 +2508,9 @@ function inicia(continuar) {
     S = Object.assign(novoEstado(), salvo, { tempo: salvo.tempo * k, ultimoSonho: (salvo.ultimoSonho || 0) * k, durDia: DIA });
     if (S.mapa) nos.splice(0, nos.length, ...S.mapa.map(([tipo, x, y, q, volta]) => ({ tipo, x: noRio(x, y) ? Math.round(rioX(y)) + 22 : x, y, q, volta, treme: 0 })).filter(n => !noMorro(n))); S.inv = { ...novoEstado().inv, ...S.inv }; atualizaSalvo(); aPreguica().volta = S.viu.lerdeza_golpe !== undefined ? 1e9 : 0; if (S.achouRio && !S.tem.filtro) S.cru = Math.max(1, S.cru); cam = { x: S.x, y: S.y }; comecaJogo('Olha quem voltou! Achei que tinha me largado aqui, voz.'); }
   else intro();
+  window.Medicao?.pausa(auto); window.Medicao?.envia('comecou_a_jogar', { nivel: S.nivel });
 }
+window.Medicao?.aviso($('avisoMedicao'));
 
 $('novo').onclick = () => { retratos = []; localStorage.removeItem('ilhaDias'); inicia(false); };
 $('versao').textContent = `Versão ${VERSAO}`;
@@ -2560,7 +2562,7 @@ $('fechaDiario').onclick = () => $('diario').close();
 function trocaSom() { vozLigada = !vozLigada; localStorage.setItem('ilhaSom', vozLigada ? 'sim' : 'nao'); pintaMenu(); }
 let auto = localStorage.getItem('ilhaAuto') === 'sim', esperaAuto = 0;
 function trocaAuto() {
-  auto = !auto; aberto = !auto; localStorage.setItem('ilhaAuto', auto ? 'sim' : 'nao'); esperaAuto = 0;
+  auto = !auto; aberto = !auto; localStorage.setItem('ilhaAuto', auto ? 'sim' : 'nao'); esperaAuto = 0; window.Medicao?.pausa(auto);
   if (auto) abreMenu('raiz'); else pintaMenu();
   pintaControles();
 }
