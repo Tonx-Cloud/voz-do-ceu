@@ -2508,7 +2508,7 @@ function inicia(continuar) {
     S = Object.assign(novoEstado(), salvo, { tempo: salvo.tempo * k, ultimoSonho: (salvo.ultimoSonho || 0) * k, durDia: DIA });
     if (S.mapa) nos.splice(0, nos.length, ...S.mapa.map(([tipo, x, y, q, volta]) => ({ tipo, x: noRio(x, y) ? Math.round(rioX(y)) + 22 : x, y, q, volta, treme: 0 })).filter(n => !noMorro(n))); S.inv = { ...novoEstado().inv, ...S.inv }; atualizaSalvo(); aPreguica().volta = S.viu.lerdeza_golpe !== undefined ? 1e9 : 0; if (S.achouRio && !S.tem.filtro) S.cru = Math.max(1, S.cru); cam = { x: S.x, y: S.y }; comecaJogo('Olha quem voltou! Achei que tinha me largado aqui, voz.'); }
   else intro();
-  window.Medicao?.pausa(auto); window.Medicao?.envia('comecou_a_jogar', { nivel: S.nivel });
+  window.Medicao?.envia('comecou_a_jogar', { nivel: S.nivel });
 }
 window.Medicao?.aviso($('avisoMedicao'));
 
@@ -2561,8 +2561,9 @@ function abreDiario() {
 $('fechaDiario').onclick = () => $('diario').close();
 function trocaSom() { vozLigada = !vozLigada; localStorage.setItem('ilhaSom', vozLigada ? 'sim' : 'nao'); pintaMenu(); }
 let auto = localStorage.getItem('ilhaAuto') === 'sim', esperaAuto = 0;
+window.Medicao?.pausa(auto);
 function trocaAuto() {
-  auto = !auto; aberto = !auto; localStorage.setItem('ilhaAuto', auto ? 'sim' : 'nao'); esperaAuto = 0; window.Medicao?.pausa(auto);
+  auto = !auto; aberto = !auto; localStorage.setItem('ilhaAuto', auto ? 'sim' : 'nao'); esperaAuto = 0; window.Medicao?.pausa(auto); if (!auto) window.Medicao?.envia('comecou_a_jogar', { nivel: S.nivel });
   if (auto) abreMenu('raiz'); else pintaMenu();
   pintaControles();
 }
