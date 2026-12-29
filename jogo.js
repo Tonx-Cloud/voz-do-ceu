@@ -730,7 +730,7 @@ function fala(quem, texto, pose) {
 
 /* ================= MENU DE AÇÕES ================= */
 const PEDE = { rodaE: 'Montar', rodaP: 'Pregar', rodaC: 'Montar', rodaM: 'Montar', canoa: 'Cavar', tear: 'Montar', carroca: 'Montar', defumador: 'Construir', abrigo: 'Montar', filtro: 'Montar', bau: 'Montar', armadilha: 'Montar', bancada: 'Montar', horta: 'Montar', fogueira: 'Acender', cabana: 'Construir', fornoBarro: 'Construir', fornoMetal: 'Construir' };
-let menuAtual = 'raiz', opcoes = [], pintado = '', quanto = 5, aberto = true, mais = false;
+let menuAtual, opcoes = [], pintado = '', quanto = 5, aberto = true, mais = false;
 const custo = k => Object.entries(RECEITAS[k].c).map(([r, n]) => ({ r, n, falta: Math.max(0, n - (S.inv[r] || 0)) }));
 const abrir = (m, txt, ic, sub) => ({ txt, icone: ic, sub, menu: m, categoria: true });
 
@@ -805,6 +805,7 @@ const MENUS = {
     ['Como você está?', 'estado'], ['O que você tem?', 'inventario'], ['Há quanto tempo você está aqui?', 'tempo'], ['Do que você se lembra?', 'lembra'], ['O que você acha deste lugar?', 'lugar'], ['Qual é o plano?', 'missao'],
   ].map(([txt, k]) => ({ txt, ordem: { t: k } })) },
 };
+menuAtual = MENUS.raiz;
 
 function abreMenu(m, pergunta) {
   if (Array.isArray(m)) aberto = !auto;
